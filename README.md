@@ -1,40 +1,67 @@
 # 🚀 Revolution · 具有革命性的unity客户端框架
 ## 一万年以后还会有革命
 
-**Revolution 就是「革命」。** 这套 Unity 客户端框架把 📐 **按规矩写代码**、🛠️ **在编辑器里把功能接好** 和 🧪 **进游戏验证结果** 连成一条开发流程。给游戏加个「领取奖励」按钮，你说清楚什么条件能领、应当到账多少，AI 就可以沿着项目已有的入口写代码、接好界面、启动游戏点按钮，再把实测余额交给你。💰
+**Revolution 的核心竞争力，不是再凑一套 UI、事件、对象池，而是让 AI 把功能接进 Unity、亲自操作游戏、在安卓真机上验收，再拿实际数据回答「到底做对了没有」。** 给游戏加一个「领取奖励」按钮，AI 不只写回调：它能接好控件，点真实按钮，核对钱包首次到账、重复领取被拒绝和退场后的状态。框架提供工具，项目声明规则与预期，不把「编译通过」冒充「玩家用起来正确」。
 
-🎮 **RevGame（围棋史莱姆）是这套框架的实践项目。** 它有六章战役、围棋棋盘、Boss、无尽模式和独立剧情。Revolution 从游戏里的真实问题积累做法。关卡要换场景、图集要跨平台打包、AI 要真的落一颗棋子，每件事都有源码或验收记录可查。📚 [RevGame 项目与作者说明][rg-project]
+🎮 **[RevGame（围棋大作战）](https://github.com/Yokino337088/RevGame) 是公开的实践工程，不是一张商业案例海报。** 六章远征、棋盘、Boss、无尽和剧情都有对应源码；怎么接框架、怎么测、哪里失败、怎样回到框架修复，都有入口可追。你既可以[先玩游戏](https://yokino337088.github.io/RevGame/)，也可以沿[新手代码导读][rg-code-guide]学习。 [RevGame 项目与作者说明][rg-project]
 
 [![框架面向 Unity 2022.3](https://img.shields.io/badge/Unity-2022.3-blue?logo=unity&logoColor=white)](RevolutionFrameWork_Unity/Assets/Revolution/package.json)
 [![自动化工具需要 Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](Revolution.RevCLI/README.md)
 [![MIT 许可](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-- 🧭 [为什么在 AI 参与的 Unity 项目里优先选 Revolution](#why-revolution)
+- 🧭 [TEngine、QFramework 差在哪里，Revolution 强在哪里](#why-revolution)
 - 🧱 [第一章 · 把架构规范锁进工程，换个 AI 也能接着做](#architecture)
 - 🛠️ [第二章 · 用 RevCLI 把 Unity 操作变成可重跑的步骤](#unity-automation)
 - 🧪 [第三章 · 用 RevMCP 和 RevGM 真玩、真测、真定位](#ai-testing)
-- 🎮 [旮旯给木 Revolution.Gal](#gal) · 🧩 [其他框架能力](#modules) · 📦 [安装与文档](#getting-started)
+- [安卓真机 · 手机测试 App 怎样连电脑，让 AI 测真正的游戏包](#android-testing)
+- 🎮 [旮旯给木 Revolution.Gal](#gal) · 🧩 [其他框架能力](#modules) · 📦 [自己的项目怎样安装](#getting-started)
 
 <a name="why-revolution"></a>
 
-## 🧭 为什么在 AI 参与的 Unity 项目里优先选 Revolution？
+## 🧭 TEngine、QFramework 差在哪里，Revolution 强在哪里？
 
-🎯 **如果你的团队希望 AI 能从接需求做到真实游玩验收，Revolution 最值得优先试。** 例如改「领取奖励」，团队可以从仓库找到这条规则，到 Unity 里接好按钮，再进游戏核对余额、重复领取的结果和退出后的状态。换一位开发者或换个 AI 会话，仍能从相同的入口接着做。
+**如果最后仍要开发者自己进游戏、点按钮、看余额、查退场，再插手机重测，那么 AI 只是帮你写了一部分代码，并没有替你完成交付。** Revolution 要补上的正是这段最费时间、也最容易被「已完成」三个字掩盖的工作。
 
-| 框架 | 公开工具和做法的重点 | 适合优先考虑的需求 |
+### 先把「核心竞争力」翻译成新手能验的三件事
+
+1. **AI 能真的玩，而不是只看源码猜。** 用 `RevMCP` 发现当前游戏的 UI、GM 和业务查询，沿玩家入口选牌、落子、开战；操作后读回额度、占格、血量和结果，按明确预期检查。RevGame 的第一章实时游玩记录有 **11 个胜利回合、61 次成功落子、2 次被拒绝的操作**。这是操作与后置结果，不是生成一段测试代码就宣布成功。 [第一章 AI 实测][rg-play-report]
+2. **测试能到安卓真机，而不是停在 Editor。** `Revolution.Android` 提供原生安卓测试 App 与电脑 HTTPS 服务。手机主动连接电脑，电脑 Agent 经 RevMCP 下发动作和测试计划，手机把真实 Player 的状态、截图和性能数据回传。局域网模式无需 USB 调试；另有 USB/ADB 路线。**「支持打 Android 包」和「AI 能在手机上测这个包」是两件事。** [通信与安装](Revolution.Android/Android_APP/README.md) · [真机测试详解](#android-testing)
+3. **新手有一款公开游戏可以照着查，不必凭空猜整套系统怎么合作。** 在 RevGame，你能从 `GameBootstrap` 查初始化，从 `GameFlow` 查切场和作用域，从 HUD 查显示与点击，从 GM/业务查询查验收，从报告查失败与清理。**框架 API 告诉你零件叫什么，开源游戏告诉你零件怎样组成一台能跑的机器。** [启动源码][rg-bootstrap] · [流程源码][rg-flow] · [新手导读][rg-code-guide]
+
+### 为什么 TEngine、QFramework 在这条赛道上已经落后？
+
+这里比较的是 **AI 驱动的游戏业务交付、安卓真机自动验收和可追溯实践**，不是凭空宣布谁的每个模块都更快。以下按 **2026-11-29 核查的官方公开入口**比较；「未展示」表示这些入口未给出对应的完整可复跑链，不等于断言所有社区项目都不可能实现。
+
+| 你真正需要的交付能力 | TEngine | QFramework | Revolution + RevGame |
+| --- | --- | --- | --- |
+| 规范写代码、操作 Unity、查编译 | 已有 AGENTS、Skill、Unity CLI/Pipeline 和验证流程，不能说它「没有 AI」。 | 有四层架构、Command、事件和 UIKit/ResKit 等工具，核心可以轻量接入。 | 规则、Skill、RevCLI 和当前能力发现一起工作；制作后继续进入业务验收。 |
+| AI 走玩家输入，断言真实游戏结果，失败定位并清理 | 已支持 EditMode/PlayMode 测试和桌面 Player 入口；所查官方入口未展示与 RevGame 同类的完整游戏业务实测链。 | 所查官方入口未展示随框架交付的同类 AI 业务测试计划与实测链。 | RevMCP + RevGM + 项目业务/输入适配；第一章游玩和收藏书有公开实测，包含拒绝、重入与资源归还。 |
+| 安卓测试 App ↔ 电脑服务 ↔ 游戏包，真机断言与性能回读 | 集成的 Runtime Pipeline 文档当前正式支持桌面 Player，其他平台尚未正式支持；未展示同类安卓测试 App 接线。 | 所查官方入口未展示同类安卓测试 App、电脑接线器与业务计划链。 | 安卓测试台、HTTPS 配对、运行时端点、RevMCP 计划，以及可选 ADB；业务结果与真机帧时一起回读。 |
+| 开源游戏怎么参考，证据能追到哪里 | 有飞机大战 Demo 和社区塔防 Demo；商业上架说明不等于公开那些游戏的业务源码与验收过程。 | 有 FlappyBird、ShootingEditor2D 等示例，也有 **CrazyCar 开源联机赛车游戏**；不能说「没有开源游戏」。 | RevGame 由框架维护者作为业务验证工程持续维护，公开规则、业务源码、测试入口、历史报告和构建记录，并将共用问题回灌框架。 |
+
+来源：[TEngine 官方项目][te-project] · [TEngine AI 工作流][te-ai] · [TEngine Runtime 支持边界][te-runtime] · [QFramework 官方项目][qf-project] · [CrazyCar 开源游戏][qf-crazycar]。Revolution 的实现与 RevGame 证据均在本页对应链接中。
+
+**TEngine 的短板：成熟组件的成绩单，不等于集成后整款游戏的成绩单。** HybridCLR、YooAsset、Luban 的价值是真实的，现有 AI/CLI 工作流也是真实的。但你要验的是「点完有没有到账、切场有没有旧回调、手机上有没有慢帧」，不是这些组件名字能不能排成一行。**如果交付到此为止，剩下的业务与真机验证成本就仍由你的团队承担。** 在这段可公开复跑的交付证据上，所查入口没有交出与 RevGame 同等级的答卷。
+
+**QFramework 的短板：分层图能约束代码依赖，不能代替游戏验收。** Controller、System、Model、Command 能帮助理清职责；不到千行的核心也有价值。但画出了正确的箭头，并不会自动得到「启动手机游戏 → 点玩家按钮 → 查真实状态 → 检查存档 → 收尾」这条链。**当需求已经是 AI 自动交付游戏功能，只拿分层和工具箱来回答，就少交了一整段能力。** CrazyCar 等开源案例值得读，但不能因此把框架默认具备的自动验收能力算出来。
+
+**最没有说服力的，是让读者把产品宣传当工程证据。** 「有商业项目使用」可以说明有人采用；商店链接却不能让新手看到资源怎样装配、退出怎样收、测试怎样跑。**框架源码开源，不等于采用它的商业游戏用法也已公开；那些未公开的业务部分，对学习者仍是黑盒。** Demo 和社区游戏提供了参考，但不是天然就有同版本的测试计划、真机回执和缺陷修复链。Revolution 的优势不在于否认别人有案例，而在于把这条证据链放在 RevGame 里，让你可以亲自审查。
+
+**所以，「落后」落在交付方式上：只把代码组织好、工程编译过，已经不足以证明 AI 把游戏功能做好了。** 如果你的首要目标是让 AI 从制作一直做到真实游戏验收，Revolution 值得优先试；如果你只需要既有热更组合或轻量分层，仍按那个需求选。不要把这个取舍偷换成未经同条件测量的全模块性能排名。
+
+### 🧰 Revolution 怎样把这条链连起来？
+
+| 一次开发要过哪一关 | 用什么 | RevGame 可以查什么 |
 | --- | --- | --- |
-| **TEngine** | 把 HybridCLR 热更新、YooAsset 资源管理、Luban 导表和客户端模块装在一起。它也提供项目 Skill、Unity CLI，以及本地和 CI（自动检查）共用的 AI 验证流程。 [TEngine 官方项目](https://github.com/Alex-Rachel/TEngine) | 项目准备直接采用这套资源、热更和配置组合，需要现成的商业客户端起步流程。 |
-| **QFramework** | 用 Controller、System、Model 和 Utility 分工，用 Command 改状态，用查询读数据，再用事件或可绑定属性通知画面。可从单文件核心起步，按需使用 UIKit、ResKit 等工具。 [QFramework 官方项目](https://github.com/liangxiegame/QFramework) | 已有 Unity 工具链，想优先理顺界面、业务和数据的分工，或者希望小项目从轻量架构开始。 |
-| **Revolution** | 把业务入口和生命周期约定接到编辑器操作、游戏内验证和结果回读上。团队可以在同一份任务里检查「怎么接进去」和「玩家用起来怎样」。 [业务自动交付契约](Skills/revolution-framework/references/automatic-delivery.md) | 人和 AI 会轮流改界面、场景、资源和玩法，需要把真实业务状态、回归和清理交接给下一位。 |
+| 换人、换 AI 会话后还能按同一套规矩做 | 项目规则、Skill、公开门面、FSM + RevScope | [项目规则][rg-agents]、[启动装配][rg-bootstrap]、[流程与域][rg-flow]。 |
+| 脚本、Prefab、资源引用确实接进 Unity | RevCLI 查询、制作、导表、构建与本轮编译检查 | [资源构建][rg-resource-build]、[台词从 Excel 到真实 PC AB 的验收][rg-export-report]。 |
+| 不是「命令成功」，而是「业务确实正确」 | RevMCP 发现真实能力、玩家输入、GM/查询、`expect`、`until`、`finally` | [第一章实时游玩][rg-play-report]、[六章收藏书 191 步与 5 步清理][rg-memory-report]。 |
+| Editor 的结果能继续到手机核对 | 安卓测试台或 ADB + 同一游戏的运行时注册表 | [安卓普通局实测][rg-android-normal]、[第四章 81 棋可复跑计划](Revolution.Android/examples/revgame-perf.json)。 |
+| 问题和结果能追到正式修法与游戏包 | 源码、报告、构建身份与平台资源核对 | [粉屏修复回灌框架][rg-pink-report]、[云端构建与验包][rg-build-wiki]。 |
 
-### 🧰 同一个功能，Revolution 能接住哪几步？
+例如名为 `first-chapter-delivery.json` 的交付计划，实际覆盖**无尽域进退、旧请求取消、迟到回调拦截、隔离存档与资源归还**；它是一份可审查计划，不是第一章通关记录，也不凭文件存在就算执行通过。 [域退出交付计划][rg-delivery-plan]
 
-1. 📚 **新会话知道从哪儿接手。** 项目规则和 Skill 随 Git 提交更新。`RevUI`、`RevScene` 等公开入口给出可查的调用路径，`RevScope` 让阶段内的逻辑、监听和计时有明确的所有者。退出战斗后，可以沿同一条路径查谁负责清理。 [项目规则与工具](Plugin/README.md) · [业务自动交付契约](Skills/revolution-framework/references/automatic-delivery.md)
-2. 🛠️ **源码能接进真实 Unity 工程。** RevCLI 可以查询目标 Editor 实际注册的动作，处理场景、预制件、组件绑定、导表和资源检查，然后回读本轮编译结果。开页条件、业务规则和保存时机仍由项目声明。 [RevCLI 使用说明](Revolution.RevCLI/README.md)
-3. 🧪 **进游戏能验到具体业务结果。** RevMCP 用 `rev_discover` 查当前版本提供的动作，用 `rev_run` 在授权的测试入口执行计划。计划可以检查界面、规则结果或存档，写下断言（可实际检查的预期），再用 `finally` 收尾。以领取奖励为例，可验证首次到账、重复领取被拒绝、关页后状态正确，并在结束时归还测试状态。 [RevMCP 使用说明](Revolution.RevMCP/README.md)
-4. 📦 **实测结果能追到版本和交付包。** RevGame 把同一项目里的真实玩法、资源清单和云端构建串起来。开发者可以沿 Git 提交、Unity 构建报告和 Actions 运行核对正在测的是哪一版。 [RevGame 构建过程](https://github.com/Yokino337088/RevGame/wiki/GitHub%E4%BA%91%E7%AB%AF%E6%80%8E%E6%A0%B7%E6%8A%8ARevGame%E6%89%93%E6%88%90%E6%B8%B8%E6%88%8F%E5%8C%85)
-
-📎 **说服力来自可以点进去看、也可以回去重跑的记录。** RevGame 公开了从大厅进第一章并清理状态的计划，也记录了安卓真机六章 **60 个有效采样窗口、24,096 帧**。这一轮沿真实手牌和回合找到了满盘压测容易漏掉的慢帧。需要选型时，可以先用一个实际功能跑通「接线、验结果、清理」，再用相同设备和同一场景量各自项目的帧率和内存。 [第一章交付计划](https://github.com/Yokino337088/RevGame/blob/6e5f7bbb4107a1da3904cebdd961b19783b92500/tools/automation/first-chapter-delivery.json) · [安卓普通局实测](https://github.com/Yokino337088/RevGame/wiki/81%E6%A3%8B%E6%B5%8B%E5%BE%97%E9%A1%BA%E6%97%B6%E5%AE%89%E5%8D%93%E6%99%AE%E9%80%9A%E5%B1%80%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E4%BC%9A%E5%8D%A1)
+**这套说服力也必须约束 Revolution 自己。** 历史报告只证明标注的版本、设备和条件；一款开源游戏不是所有游戏的生产担保。安卓真机实测也会公开未达标窗口，不会把 Windows 的帧率写成手机成绩。没有注册的业务要先补最小受控入口，未跑过的平台就明确写未验证。下面三章说明开发链，[安装章节](#getting-started)则把这套能力接到你自己的工程。
 
 <a name="architecture"></a>
 
@@ -283,7 +310,7 @@ flowchart TD
 
 🔢 Revolution 自带的 `RevAutomationDemo` 用按钮和 GM 操作同一个计数。完整步骤是 **归零 → 找到按钮并点击 → 读到 1 → GM 加 2 → 读到 3 → 截图、查日志 → 最后归零**。只要把「计数」换成自己游戏能查询的真实状态，就能理解更大的测试怎么组织。 [示例场景](RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevAutomation.Demo/RevAutomationDemo.unity) · [完整计划](Revolution.RevMCP/examples/ui-gm.plan.json)
 
-💻 在已连接且处于编辑模式的教学工程上，可以从 Revolution 仓库根目录用终端复跑这份计划。命令行 `run` 输出 JSON 回执路径，MCP 的 `rev_run` 还会生成对应的 HTML 证据报告。
+💻 在已连接且处于编辑模式的教学工程上，可以从 Revolution 仓库根目录用终端复跑这份计划。命令行 `run` 默认直接返回 JSON，MCP 的 `rev_run` 默认返回实际步骤、断言和清理结果。明确要求文件报告时，在计划设置 `report: true` 或 `reportDirectory`，再从 `evidencePath` 领取 HTML；下面的原始计划不默认导出报告。
 
 ```powershell
 $revProject = (Resolve-Path './RevolutionFrameWork_Unity').Path
@@ -329,6 +356,52 @@ finally
 
 🎞️ 书页卷曲、纸背和阴影怎么动，报告里有真实拖曳 GIF。进度和引用数值则由状态查询核对。一个功能里，按钮、动画、业务数据、存档与回收各有对应的证据，接手的人可以顺着同一用例复跑。 [拖页与状态接线][rg-memory-automation] · [报告及实拍动图][rg-memory-report]
 
+<a name="android-testing"></a>
+
+### 安卓真机 · 手机测试 App 怎样连电脑，让 AI 测真正的游戏包？
+
+**不是把 Editor 截图放到手机上，也不是替手机点几个坐标。** 安卓测试台是一款独立的原生 App；真正被测的，是你自己构建并安装到手机上的 Unity 测试游戏。电脑 Agent 经已配对的连接操作游戏登记的 UI、GM 和业务能力，再读取那个 Player 的结果。
+
+```text
+电脑 Agent → RevMCP → 电脑接线器（HTTPS，默认端口 18767）
+                              ↑ 手机主动连接，沿此连接收指令、回结果
+                         安卓测试台 App
+                              ↕ 游戏回环 HTTP（127.0.0.1）
+                         真实 Unity 测试 Player → UI / RevGM / 业务查询
+```
+
+| 哪一端装什么 | 它负责什么 | 不要混淆什么 |
+| --- | --- | --- |
+| 手机：Revolution 安卓测试台 App | 选择测试游戏、配对电脑、启动游戏、转发工单与回执；可用悬浮窗查看采样和 Agent 操作记录。 | **测试台 APK 不等于游戏 APK**，手机要分别安装。 |
+| 手机：你自己的 Unity 测试包 | 带框架运行时桥，执行当前版本登记的动作，返回游戏状态和采样。 | 任意正式游戏不会因为装了测试台就能被测；必须由自己的测试构建接入。 |
+| 电脑：接线器 + RevMCP | HTTPS 接收手机连接，核对运行身份，为 Agent 发布本机 `runtime.json` 端点，发现并执行能力。 | IP 与端口负责接线；端点包含本轮凭据，不是可以上传到 Git 的公共配置。 |
+
+**第一次上手，让 AI 处理电脑侧，手机只做选择与配对。** 在[安装好框架和工具](#getting-started)后，可以直接提出：
+
+> 给我的 Unity 工程准备安卓自动化测试包，沿项目自己的 Android 资源和构建流程，不动正式存档。启动安卓测试台的电脑服务，给我实际 IP、端口和配对提示。手机连接后核对包名和 Build ID，绑定该端点，发现游戏能力；先测正常按钮和拒绝路径，再采一轮前台性能，最后恢复测试状态。需要报告时保存到本项目已有的测试文档目录。
+
+手机上的步骤：
+
+1. 安装[安卓测试台 APK](https://github.com/Yokino337088/Revolution/raw/refs/heads/main/Revolution.Android/Android_APP/dist/Revolution-Android-Test-Companion.apk)，支持 Android 8.0+；再安装自己的游戏测试 APK。
+2. 手机和电脑在同一局域网。电脑运行 `Revolution.Android/Android_APP/start-test-service.cmd`，或用下面安装章节的 Python 命令起服务。手机在「局域网 HTTPS」填**电脑窗口实际显示的 IP 与端口**，不是 `127.0.0.1`。
+3. 点「连接电脑」，核对证书指纹，输入电脑当前显示的八位配对码，确认授权。点「启动测试游戏」；已运行的旧游戏先正常退出，让冷启动读取本轮参数。
+4. 电脑核对包名、Android 平台、启动号、进程与 Build ID，随后打印私有端点路径。将 Unity 工程路径与这个端点交给 Agent；插件用 `rev_bind` 的 `runtimeEndpoint`，独立 RevMCP 用 `--runtime-endpoint`。`target=editor` 仍到电脑编辑器，`game`/`gm` 到手机。
+5. 游戏保持前台。测试计划通过真实动作造局、只读查询核对、`expect` 断言、`finally` 收尾。局域网接线不用 USB 调试；网络受限时，另选[USB/ADB 方案](Revolution.Android/README.md)，两种路线不要混配。
+
+**接入条件要讲明白。** 游戏包必须带 `DEVELOPMENT_BUILD` 或 `REV_AUTOMATION`，保留 Android 启动 Intent，并有 `INTERNET` 权限。RevCLI `build player --automation` 会为该测试构建准备权限，性能采样可加 `--frame-timing`。正式发布默认不开放运行时测试桥；项目测试动作也应限制在开发/测试环境。测试台不是绕过游戏权限的通用控制器。 [构建与验包要求](Revolution.Android/README.md) · [完整接线说明](Revolution.Android/Android_APP/README.md)
+
+#### RevGame 实践：不只测满盘，还按真实手牌跑六章
+
+**2026-11-28，荣耀 DIO-AN00 上的 RevGame 测试包 `ffdd5c87`**请求 60 FPS，走选关、真实手牌落子、留子、交火和 Boss 回合。六章得到 **60 个有效采样窗口、24,096 帧**，六个 Boss 自然施法，失焦帧和运行错误均为零。GM 攻防与攻速协助只放在采样窗外；两个跨回合窗口被剔除并补采。 [设备、版本与实测复盘][rg-android-normal]
+
+这轮最有价值的不是一串「通过」：**第四章 Boss 为 48.43 FPS，整帧 P95 为 35.33 ms。** P95 表示约 95% 的帧间隔在这个值以内；平均帧率看着接近目标，慢的几帧仍可能影响手感。用同一批数据按「平均至少 45 FPS、P95 严格小于 40 ms」重判，硬线是 **56/60**，不是全过。报告公开改过的验收口径与未达标窗口，没有靠换标准宣称产生了优化收益。
+
+随后用固定 81 棋的背景 **开 → 停绘 → 恢复**对照，第四章 GPU 帧时 P95 是 **32.50 → 13.27 → 30.80 ms**，把背景绘制定位出来。那是固定负载下的 GPU 诊断，**不是普通局整帧成绩，也不是新版已经验收通过**；诊断轮的帧率请求与普通局不同。新的代码和 APK 必须按自己的 Build ID 再测。 [逐回合数据与定位][rg-android-normal]
+
+你也可以阅读框架随附的[RevGame 第四章 81 棋计划](Revolution.Android/examples/revgame-perf.json)：它核对 Android 与隔离会话，准备 81 棋，预热 5 秒、采样 120 秒，检查前后棋数、失焦和错误，最后回大厅并检查 Logic 与棋子资源引用归零。**这是可复跑计划，不是用计划文件替代本次实测。** 新手学的是「同一负载怎么准备、结果怎么判、退出怎么收」；自己的游戏需要注册自己的业务入口。
+
+电脑和手机都可开始采样。测试台悬浮窗能发起 30 秒窗口；Agent 也可组织正常操作、失败和重入测试，并取 FPS、P95/P99、长帧、PSS（进程内存分摊值）、电池温度和热状态。GPU 数据依赖设备、驱动和 Frame Timing Stats，有效样本缺失时明确保留无效标记，不拿 CPU 或 Editor 统计代替。通用采样计划只测当前前台场景，不自动替任何游戏宣布性能达标。 [通用 Android 采样计划](Revolution.Android/Android_APP/examples/android-performance.json)
+
 ### 🧾 测完交什么，发现 Bug 又怎么给修改建议？
 
 📄 **平时直接在对话看测试结果。** RevMCP 默认返回实际步骤、断言和清理结果。编辑器优先走内存通道，确需临时工单时在系统临时目录或项目忽略目录使用，领取结果后立即彻底删除。工具目录 `Revolution.RevMCP/results/` 已停用。
@@ -361,7 +434,7 @@ finally
 
 > 🎮 按 Revolution 和 RevGame 当前规则做这个功能。查公开入口和同类实现，完成必要的代码和 Unity 接线。🧪 用玩家入口验证正常操作、相关拒绝和退出重进。请出一份带必要截图的 HTML 测试报告，保存到 `RevGame_Client/文档/AI自动化测试报告/本次功能`。🔧 发现问题就定位源码、按本任务授权修复，重新完整编译并复跑原失败用例与相关回归，最后检查清理。
 
-📚 本文的 RevGame 源码链接固定在已提交版本 `71c55916`，历史报告按各自标注日期解读。阅读时可以把「源码已经怎样接」「当时在哪个环境跑过」对照起来，自己项目继续沿实际版本、平台和注册表验收。 [功能完整性与缺陷闭环](Skills/revolution-ai-automation/references/defect-closure.md)
+📚 本文早期业务源码与历史报告链接固定在已提交版本 `71c55916`；第一章游玩和收藏书报告在较新的主干中已移除，保留历史提交链接才能读到原记录。项目介绍与新手导读固定在 `31dc6daa`，域退出计划固定在 `6e5f7bbb`；安卓案例按正文标明的 `ffdd5c87` 与设备解读，不把旧测试包的结果算到新包上。阅读时对照「源码怎样接」和「当时在哪个环境跑过」，自己的项目仍沿实际版本、平台和注册表验收。 [功能完整性与缺陷闭环](Skills/revolution-ai-automation/references/defect-closure.md)
 
 <a name="gal"></a>
 
@@ -451,47 +524,228 @@ RevAsset 将资源采集、原生 AB、首包分配与签名热更新装在同�
 
 <a name="getting-started"></a>
 
-## 📦 新手从哪开始？先做一个能复跑的小功能
+## 📦 在自己的项目安装：核心 → 工具 → AI 配置 → 第一个验收
 
-### 🎮 第一次体验，直接打开完整源码工程
+**默认姿势是让 AI 按下面的顺序接好，不要求新手先背命令。** 可以把这段需求交给助手；各步命令作为手动排障和 CI 的兜底。
 
-💻 获取本仓库，用 Unity Hub 添加 `RevolutionFrameWork_Unity/`。框架面向 Unity 2022.3，本文历史记录使用 `2022.3.15f1c1`。初次打开会导入资源和编译，完成后在 `Assets/Revolution.Demo/` 选一个模块场景进 Play。先试按钮、计时器或自动化计数，很快就能把入口和效果对应起来。 [Demo 索引](RevolutionFrameWork_Unity/Assets/Revolution.Demo/README.md)
+> 在当前 Unity 工程安装 Revolution 核心和同版本 RevCLI/RevMCP，保留已有代码、资产与 Skill。先识别真正的 Unity 工程根目录，再把核心接到启动入口，配置项目级开发/编辑器/自动化手册。连接这个工程，读回本轮编译、场景和真实能力，最后用一个按钮验证首次成功、重复拒绝与退场清理。先不装用不到的扩展，不用 RevGame 的专用 GM 冒充本项目能力。
 
-📂 完整仓库里，`Assets/Revolution` 是核心，`Assets/Revolution.Gal` 是视觉小说扩展，`Assets/Revolution.HotUpdate` 是资源热更扩展。根目录的 `Revolution.RevCLI` 与 `Revolution.RevMCP` 是自动化工具，`Skills` 和 `Plugin` 给 AI 提供当前工作手册和工具安装包。
+### 0. 先分清装在哪：不是把所有目录塞进 Assets
 
-### 🧱 已有 Unity 游戏，按需装核心和扩展
+| 要装的东西 | 装到哪里 | 为什么要它 |
+| --- | --- | --- |
+| **Revolution 核心** | 自己的 Unity 工程 `Assets/Revolution` | C# 门面、资源/UI/生命周期，以及 Editor 和运行时自动化桥。 |
+| **RevCLI + RevMCP** | Unity 工程外的工具目录，或工程内但 **Assets 之外**的 `Tools/Revolution` | Python 进程负责与 Unity 通信；RevMCP 依赖相邻的 RevCLI，不能只拿一个 `rev_mcp.py`。 |
+| **项目 Skill / 可选 Codex 插件** | 所用 Agent 的项目 Skill 目录或插件目录 | 告诉 AI 当前架构、真实入口、制作与验收规程；**装 Skill 不等于装了 Unity 桥**。 |
+| **可选 Revolution.Android** | 电脑工具目录；手机分别安装测试台与游戏测试 APK | 把电脑 Agent 接到安卓真机，电脑接线器不是游戏里的 C# 模块。 |
 
-📦 在自己的 Unity 工程根目录，可以把核心、Gal 和资源热更分别安装到 `Assets`。下面三条命令各下载一个包，按项目需要选择。
+**最省事怎么选：** Codex 用户走第 1 步核心 + 第 3 步 A 插件，插件已带工具，可以省去第 2 步独立下载；连接时用插件返回的 `bundledRevCli`。其他 Agent 走第 1、2、3 步 B。安卓是第 5 步的可选项，两条路线都不要求先把所有扩展装一遍。
+
+RevGame 就按这个边界组织：Unity 工程是 `RevGame_Client/UnityProject/RevGame.Unity`，核心在其 `Assets/Revolution`；Python 工具在相邻的 `RevGame_Client/UnityProject/Revolution.RevCLI`、`Revolution.RevMCP`。业务源码在 `Assets/GameScripts`，不写进框架快照。 [RevGame 目录与上手][rg-project]
+
+### 1. 在自己的 Unity 工程装核心，并接到启动入口
+
+准备 **Unity 2022.3、Git、Python 3.10+**。RevGame 历史验收使用 `2022.3.15f1c1`。下面的 `python` 必须实际指向 3.10+；电脑有多个 Python 时，让 AI 选择合适解释器的绝对路径，不要让旧版本抢到 PATH。先用 `python --version` 核对。
+
+在**自己项目里 `Assets`、`Packages`、`ProjectSettings` 同级的目录**执行。目标目录应当尚未安装；已有框架不要覆盖重克隆。
 
 ```powershell
 git clone -b package --depth 1 https://github.com/Yokino337088/Revolution.git Assets/Revolution
+```
+
+如果项目已经用 Git 管理、希望团队明确记录框架提交，改用子模块；**与上一条二选一**，不要在同一路径重复安装。
+
+```powershell
+git submodule add -b package https://github.com/Yokino337088/Revolution.git Assets/Revolution
+```
+
+打开这个 Unity 工程，等资源导入和编译完成。核心包已带 `Editor/RevAutomation` 与 `Runtime/RevAutomation`，**不是再下载一套不明桥接插件**。在自己的既有启动脚本调用一次 `RevInitialize.Initialize()`；没有启动入口时，再让 AI 建并挂载最小的 `MyGameBootstrap`。最小脚本可这样写：
+
+```csharp
+using Revolution;
+using UnityEngine;
+
+public sealed class MyGameBootstrap : MonoBehaviour
+{
+    private void Awake()
+    {
+        RevInitialize.Initialize();
+    }
+}
+```
+
+把新脚本挂到启动场景的一个对象上；已有启动脚本只加初始化调用，不重复建宿主。初始化装配资源策略，**不会替你创建奖励业务、场景或面板**。需要资源时按项目规划设置资源根，常用约定是 `Assets/GameRes`。RevGame 的 `GameBootstrap` 正是在初始化后登记自己的流程、战斗、图集与存档服务。 [真实启动装配][rg-bootstrap] · [核心安装、UPM 与生成目录说明](RevolutionFrameWork_Unity/Assets/Revolution/README.md)
+
+### 2. 同时装 RevCLI 和 RevMCP，一次下载两块工具
+
+仍在自己的 Unity 工程根目录执行。`revmcp` 发布分支已经包含两块相邻工具，不必再克隆 `automation` 来凑依赖。
+
+```powershell
+git clone -b revmcp --depth 1 https://github.com/Yokino337088/Revolution.git Tools/Revolution
+```
+
+装完应该看到：
+
+```text
+你的 Unity 工程/
+├── Assets/Revolution/                          核心与 Unity 桥
+├── Packages/
+├── ProjectSettings/
+└── Tools/Revolution/
+    ├── Revolution.RevCLI/rev.py                命令行入口
+    └── Revolution.RevMCP/rev_mcp.py             MCP 入口
+```
+
+**RevCLI/RevMCP 本身用 Python 标准库，不要求装 UniTask 或额外 pip 包。** 工具可以换到工程外，但要保留这两个目录的相邻关系；路径变化后同步 MCP 配置。安卓 HTTPS 接线器的证书依赖是另一回事，见第 5 步。 [RevCLI](Revolution.RevCLI/README.md) · [RevMCP](Revolution.RevMCP/README.md)
+
+先连**自己这份工程**，不是框架教学工程。在本步骤的 Unity 工程根目录运行：
+
+```powershell
+$project = (Resolve-Path '.').Path
+$revCli = (Resolve-Path './Tools/Revolution/Revolution.RevCLI/rev.py').Path
+$revMcp = (Resolve-Path './Tools/Revolution/Revolution.RevMCP/rev_mcp.py').Path
+
+python $revCli --project $project doctor
+python $revCli --project $project connect
+python $revCli --project $project --mode live commands --live --query scene.
+python $revCli --project $project --mode live scene list
+python $revMcp --project $project discover
+```
+
+`doctor` 查依赖，`connect` 找对应 Editor、等就绪并起常驻服务。若从未打开过工程、找不到 Unity 版本，先用 Unity Hub 打开一次，或在 `connect` 前加 `--unity '<Unity Editor 可执行文件绝对路径>'`。确认场景路径属于自己的项目；这几条只证明连接与能力发现，**不证明你的玩法已经通过测试**。
+
+### 3. 把规矩交给 AI，并配置 MCP
+
+**方式 A：Codex 插件，最省事。** 对支持这些插件命令的 Codex，安装市场与 Revolution 插件：
+
+```powershell
+codex plugin marketplace add Yokino337088/Revolution --ref codex-plugin
+codex plugin add revolution@revolution-tools
+```
+
+插件已经带 Skill、RevCLI、RevMCP；有插件工具可直接复用，不必为它再造另一套连接。自己项目仍要装第 1 步的核心。新会话让 Agent 用 `rev_bind` 指定**自己 Unity 工程的绝对路径**。只有开发 RevGame 才额外装 `revgame@revolution-tools`，不要把 RevGame 业务规则装成自己游戏的通用规则。Hook 按宿主的 Review hooks 流程审核启用。 [插件完整说明](Plugin/README.md)
+
+**方式 B：支持 stdio MCP 的其他 Agent，使用第 2 步的独立工具。** 在客户端的 MCP 设置中合并下面这项，不覆盖已有服务。`<...>` 全部替换为真实绝对路径；配置中的路径不是自动展开的变量。
+
+```json
+{
+  "mcpServers": {
+    "revolution": {
+      "command": "<Python 3.10+ 的可执行文件绝对路径>",
+      "args": [
+        "<自己 Unity 工程绝对路径>/Tools/Revolution/Revolution.RevMCP/rev_mcp.py",
+        "--project",
+        "<自己 Unity 工程绝对路径>",
+        "--compact-tools",
+        "serve"
+      ]
+    }
+  }
+}
+```
+
+路径用 `/`，或在 JSON 中把 `\` 写成 `\\`。客户端用 TOML 时，把同样的 `command` 与 `args` 写进其 MCP 服务项；以该客户端配置格式为准。服务由 AI 客户端启动，**不是把 `serve` 敲进终端就自动给所有 AI 连好了**。`--compact-tools` 暴露 `rev_discover`、`rev_call`、`rev_run` 三个稳定入口，实际能力按需发现。独立服务没有插件专用的 `rev_bind`，用启动参数 `--project` 绑定工程。 [配置示例](Revolution.RevMCP/examples/mcp-config.example.json)
+
+没有插件时，再把完整的 `revolution-framework`、`revolution-unity-editor`、`revolution-ai-automation` 目录放进所用 Agent 的**项目级 skills 目录**，保留各自 `SKILL.md`、`references` 与模板。源目录可从 [skill 分支](https://github.com/Yokino337088/Revolution/tree/skill) 获取，具体目录映射见 [Skills 安装说明](Skills/README.md)。已有 skills 目录就逐项合并缺少的专题，不用整目录覆盖。项目入口文件写清 Unity 工程、业务目录、构建方式和验收要求，参考 [RevGame 的项目规则][rg-agents]，不复制其章节数值或专用 GM。
+
+装好后的第一次请求可以是：
+
+> 确认当前连接的就是我的 Unity 工程。先用 RevCLI 列场景、核对本轮编译；再用 rev_discover 查 editor 能力。没有编译错误再进 Play，查当前 UI、GM 和业务目录。把真实路径、可用能力和缺失接线告诉我，不要替我假造命令或宣称业务已通过。
+
+### 4. 给自己的第一个功能接验收，不复制 RevGame 的命令名
+
+**安装工具不会让 AI 自动知道你的金币、任务和存档规则。** UI 用框架入口查询和点击；关键业务通过 `RevGM.Register` 或 `RevRuntimeAutomation.Register` 开放最小受控动作与只读状态。后者只在开发/测试环境登记，退出时按 owner 清理。玩家输入有自己的手势链，就像 RevGame 的棋盘指针和收藏书拖页那样提供项目适配。 [自动化接入](Skills/revolution-framework/references/automation-integration.md) · [RevGame GM][rg-gm] · [指针输入][rg-pointer]
+
+例如「领取奖励」先写清三个预期：首次按配置到账、重复领取不再发奖、关页或退场后旧请求和监听收掉。让 AI 点玩家按钮后读实际余额与领取记录，再测拒绝和重入；失败追源码，修完核对完整编译并重跑同一用例。`rev_run` 用 `expect` 断言、只读 `until` 等待、`finally` 收尾。**测试夹具可以准备局面，不能直接把余额改成期望值来制造通过。**
+
+RevGame 的 `RevGame/进入战斗`、`game.performance.*`、`memories.drag` 都是它自己的业务，不是装核心就附送的通用命令。你学的是接线方式和验收契约；自己的项目先发现自己的目录。 [玩家与业务接口](Skills/revolution-framework/references/automation-integration.md) · [缺陷闭环](Skills/revolution-ai-automation/references/defect-closure.md)
+
+### 5. 可选：把同一套验收接到安卓测试 App
+
+**最省事：让 AI 用框架完整工具包准备电脑服务与游戏测试包，自己在手机选择与配对。** 第 2 步的精简 `revmcp` 分支不包含安卓 App 工程。需要手机测试时，可以将完整工具源仓库放到 Assets 之外；这里仍从自己 Unity 工程根执行，目录应当空闲：
+
+```powershell
+git clone -b main --depth 1 https://github.com/Yokino337088/Revolution.git Tools/RevolutionSource
+```
+
+这份完整源仓库已包含相邻的 RevCLI、RevMCP、Revolution.Android 和安卓测试台。**不要再把它的教学 Unity 工程复制覆盖自己的工程。** 已有完整框架仓库或插件的同版本安卓电脑工具时直接复用，不必重下。
+
+Windows 可以打开 `Tools/RevolutionSource/Revolution.Android/Android_APP/start-test-service.cmd`；脚本检查 Python 与证书依赖，首次缺少时在工具目录准备虚拟环境，再显示 IP、端口和配对提示。喜欢手动控制或用于排障时，等价流程是在自己的 Unity 工程根执行：
+
+```powershell
+$source = (Resolve-Path './Tools/RevolutionSource').Path
+python -m venv "$source/Revolution.Android/Android_APP/.venv"
+$phonePython = "$source/Revolution.Android/Android_APP/.venv/Scripts/python.exe"
+& $phonePython -m pip install -r "$source/Revolution.Android/Android_APP/requirements.txt"
+& $phonePython "$source/Revolution.Android/Android_APP/connect.py" lan --stay-open
+```
+
+这段是 **Windows PowerShell**；macOS/Linux 的虚拟环境解释器在 `.venv/bin/python`。证书依赖 `cryptography` 仅用于 HTTPS 接线器，不是给 RevCLI/RevMCP 另加的基础依赖。
+
+手机安装[测试台 APK](https://github.com/Yokino337088/Revolution/raw/refs/heads/main/Revolution.Android/Android_APP/dist/Revolution-Android-Test-Companion.apk)与自己的游戏测试包，按[真机章节](#android-testing)选择、配对和冷启动。先将自己的 Editor 切到 Android，按项目流程准备该平台 AB；需要本机出测试包时，使用下列兜底命令。`Builds/AndroidAutomation` 应当是为本轮准备的空输出目录，实际出包前核对场景、包名与存档隔离：
+
+```powershell
+$project = (Resolve-Path '.').Path
+$source = (Resolve-Path './Tools/RevolutionSource').Path
+$apk = Join-Path $project 'Builds/AndroidAutomation/MyGame-test.apk'
+python "$source/Revolution.RevCLI/rev.py" --project $project --mode live --timeout 3600 build player --target Android --path $apk --backend il2cpp --automation --frame-timing
+```
+
+RevGame 的日常交付优先用已有 [GitHub GameCI 测试包流程][rg-build-wiki]，本机打包是工具链排障兜底；自己的游戏也应优先沿既有构建配方。把本轮 `rev-build.json` 与手机实际 Build ID 对齐，不凭 APK 文件名认版本。
+
+服务窗口打印端点后，插件让 Agent 绑定 `project` 与 `runtimeEndpoint`。独立 MCP 将服务参数中的目标切到手机；下面是启动参数的排障形式，客户端配置使用相同参数：
+
+```powershell
+$endpoint = '<电脑接线器实际打印的 runtime.json 绝对路径>'
+python "$source/Revolution.RevMCP/rev_mcp.py" --project $project --runtime-endpoint $endpoint --compact-tools serve
+```
+
+不能把 `runtime.json` 上传、提交或发到公共文档；每轮重连按实际端点重新绑定。通用 [30 秒采样计划](Revolution.Android/Android_APP/examples/android-performance.json)可测当前前台场景，自己的业务流程另由项目注册。USB 情况按 [Android 接线说明](Revolution.Android/README.md)选 ADB，别把 USB 转发参数加到局域网配对流程里。
+
+### 6. 先体验 Demo，或直接沿 RevGame 学真实工程
+
+**只想先看效果，不急着接自己的游戏：** 克隆完整源码，用 Unity Hub 打开其中的 `RevolutionFrameWork_Unity/`，等编译，在 `Assets/Revolution.Demo/` 选模块场景。`RevAutomationDemo` 可验证按钮计数、GM、查询和最后归零。 [Demo 索引](RevolutionFrameWork_Unity/Assets/Revolution.Demo/README.md) · [UI + GM 计划](Revolution.RevMCP/examples/ui-gm.plan.json)
+
+**想学完整游戏怎样用框架：** 在准备放参考工程的目录克隆 RevGame，再用 Unity Hub 打开它真正的 Unity 工程。
+
+```powershell
+git clone https://github.com/Yokino337088/RevGame.git RevGame
+```
+
+打开 `RevGame/RevGame_Client/UnityProject/RevGame.Unity`，用项目要求的 Unity 版本，等编译，运行 `Assets/Scenes/StartScene.unity`。它已含自己的框架快照与相邻工具，**不需要再往里面重复 clone 一个核心**。先看 [新手代码导读][rg-code-guide]，再沿「启动 → 大厅 → 选关 → 战斗 → 结算 → 回大厅」追源码与报告；学习时区分编辑器直读、真实 PC AB 与 Android AB，不能拿一种模式的结果冒充另一种。
+
+### 🗺️ 按需下载与后续更新
+
+| 要什么 | 对应入口 | 怎么选 |
+| --- | --- | --- |
+| 核心 | [package](https://github.com/Yokino337088/Revolution/tree/package) | 第 1 步；只含 Unity 核心与桥，不含电脑 Python 工具。 |
+| RevCLI + RevMCP | [revmcp](https://github.com/Yokino337088/Revolution/tree/revmcp) | 新手需要两块工具时选它，已经保持相邻。 |
+| 仅 RevCLI | [automation](https://github.com/Yokino337088/Revolution/tree/automation) | 只走 CLI 时可选，独立包根是 `rev.py`，不是再套一层 `Revolution.RevCLI`。 |
+| Skill / Codex 插件 | [skill](https://github.com/Yokino337088/Revolution/tree/skill) · [codex-plugin](https://github.com/Yokino337088/Revolution/tree/codex-plugin) | 规则与工具安装，不替代核心。 |
+| 安卓测试台、电脑服务、完整教程与 Demo | [main](https://github.com/Yokino337088/Revolution/tree/main) · [测试台安装](Revolution.Android/Android_APP/README.md) | 第 5 步；手机 APK 也可从对应 Actions 制品取得。 |
+| 可选 Gal / 资源热更 | [gal](https://github.com/Yokino337088/Revolution/tree/gal) · [hotupdate](https://github.com/Yokino337088/Revolution/tree/hotupdate) | 游戏确实需要再装到 `Assets/Revolution.Gal`、`Assets/Revolution.HotUpdate`；与核心版本配对。 |
+
+扩展的首次安装命令同样在自己的 Unity 工程根执行，按需选，不是每个项目都要两条全跑：
+
+```powershell
 git clone -b gal --depth 1 https://github.com/Yokino337088/Revolution.git Assets/Revolution.Gal
 git clone -b hotupdate --depth 1 https://github.com/Yokino337088/Revolution.git Assets/Revolution.HotUpdate
 ```
 
-🔧 核心也支持 Git 子模块和 Unity Package Manager。选择 UPM 时，先阅读资源目录与生成目录的使用约定。扩展版本和核心一起核对，项目更新后重新编译，再验证自己使用的资源和入口。 [核心安装说明](RevolutionFrameWork_Unity/Assets/Revolution/README.md) · [Gal 安装](RevolutionFrameWork_Unity/Assets/Revolution.Gal/README.md) · [热更安装](RevolutionFrameWork_Unity/Assets/Revolution.HotUpdate/README.md)
-
-### 🤖 给 AI 装好插件、规则和目标工程
-
-1. 🧰 **Codex 用户安装 Revolution 插件。** 它带 Skills、RevCLI 和 RevMCP。开发 RevGame 时可同时装 RevGame 插件，让会话找到项目自己的规则与专题。Hook 按宿主流程审核并启用。 [插件安装与使用](Plugin/README.md)
-2. 📚 **其它 Agent 按所用工具安装完整 Skill 目录。** 连同 `references` 一起保留，项目规则和版本随仓库维护。选择框架、编辑器、自动化或 Gal 专题，就能找到当前职责对应的做法。 [Skills 安装说明](Skills/README.md)
-3. 🔌 **目标 Unity 工程要装对应桥接代码。** 单独下载时，让 `Revolution.RevCLI` 和 `Revolution.RevMCP` 保持相邻。外部工具用 Python 3.10+ 标准库，MCP 客户端可以参照配置示例启动服务。 [MCP 配置示例](Revolution.RevMCP/examples/mcp-config.example.json)
-4. 🎯 **先说清工程和预期。** 比如「在这个工程做领取奖励，第一次加 100，第二次被拒绝，回大厅再进下一局可以重新领」。AI 才能把实现、编辑器接线与测试结果放到同一份要求上。💰
-
-### 🗺️ 只想下载其中一块，到对应分支找
-
-| 📦 要下载什么 | 🌿 发布分支 |
-| --- | --- |
-| 🧱 框架本体与模块示例 | [package](https://github.com/Yokino337088/Revolution/tree/package) · [demo](https://github.com/Yokino337088/Revolution/tree/demo) |
-| 🎮 按需安装的扩展 | [gal](https://github.com/Yokino337088/Revolution/tree/gal) · [hotupdate](https://github.com/Yokino337088/Revolution/tree/hotupdate) |
-| 🛠️ Unity 与 AI 自动化工具 | [automation（RevCLI）](https://github.com/Yokino337088/Revolution/tree/automation) · [revmcp](https://github.com/Yokino337088/Revolution/tree/revmcp) |
-| 📚 AI 工作手册与 Codex 插件 | [skill](https://github.com/Yokino337088/Revolution/tree/skill) · [codex-plugin](https://github.com/Yokino337088/Revolution/tree/codex-plugin) |
-
-🌱 功能开发与维护在 `main`，这些发布分支由仓库工作流从对应源码导出。复用到自己的项目时，可以把框架、工具、Skill 和项目规则的版本一起记录，方便以后查某项行为从哪一版开始生效。🔎 [框架变更记录](RevolutionFrameWork_Unity/Assets/Revolution/CHANGELOG.md)
+**更新要记录核心、工具、Skill 和游戏的版本，并做增量核对。** 生成分支可能从主干重建，不靠盲目 `pull`、强制重置或镜像覆盖更新自己的项目。保护项目生成的 `RevResPath.cs`、`ResMap.txt` 和既有 `.meta`/GUID；按改动范围同步，随后核对本轮编译与原验收用例。RevGame 的框架层修复回 Revolution 源仓库，再按范围同步到游戏，不在游戏快照里另养一套内核。 [框架变更记录](RevolutionFrameWork_Unity/Assets/Revolution/CHANGELOG.md) · [RevGame 项目约定][rg-agents]
 
 📚 [在线文档站](https://yokino337088.github.io/Revolution/) · [仓库文档导航](Revolution.Document/README.md) · [RevGame 实践工程][rg-project] · [反馈问题](https://github.com/Yokino337088/Revolution/issues) · [MIT 许可证](LICENSE)
 
-[rg-project]: https://github.com/Yokino337088/RevGame/blob/71c55916dfdf9eb9a752b98c4a2b2835bb66c2c2/README.md
+[te-project]: https://github.com/Alex-Rachel/TEngine
+[te-ai]: https://github.com/Alex-Rachel/TEngine/blob/main/Books/AI-Development-Workflow.md
+[te-runtime]: https://github.com/Alex-Rachel/TEngine/blob/main/UnityProject/Packages/com.unity.pipeline/Documentation~/runtime-setup.md
+[qf-project]: https://github.com/liangxiegame/QFramework
+[qf-crazycar]: https://github.com/TastSong/CrazyCar
+[rg-code-guide]: https://github.com/Yokino337088/RevGame/blob/31dc6daa/RevGame_Client/文档/架构/RevGame代码阅读指南-新手版.html
+[rg-delivery-plan]: https://github.com/Yokino337088/RevGame/blob/6e5f7bbb4107a1da3904cebdd961b19783b92500/tools/automation/first-chapter-delivery.json
+[rg-android-normal]: https://github.com/Yokino337088/RevGame/wiki/81%E6%A3%8B%E6%B5%8B%E5%BE%97%E9%A1%BA%E6%97%B6%E5%AE%89%E5%8D%93%E6%99%AE%E9%80%9A%E5%B1%80%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E4%BC%9A%E5%8D%A1
+[rg-build-wiki]: https://github.com/Yokino337088/RevGame/wiki/GitHub%E4%BA%91%E7%AB%AF%E6%80%8E%E6%A0%B7%E6%8A%8ARevGame%E6%89%93%E6%88%90%E6%B8%B8%E6%88%8F%E5%8C%85
+[rg-project]: https://github.com/Yokino337088/RevGame/blob/31dc6daa/README.md
 [rg-agents]: https://github.com/Yokino337088/RevGame/blob/71c55916dfdf9eb9a752b98c4a2b2835bb66c2c2/AGENTS.md
 [rg-policy]: https://github.com/Yokino337088/RevGame/blob/71c55916dfdf9eb9a752b98c4a2b2835bb66c2c2/.codex/rev-policy.json
 [rg-precommit]: https://github.com/Yokino337088/RevGame/blob/71c55916dfdf9eb9a752b98c4a2b2835bb66c2c2/.githooks/pre-commit
