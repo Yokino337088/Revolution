@@ -7,6 +7,8 @@
 
 **Revolution 的核心竞争力，不是再凑一套 UI、事件、对象池，而是让 AI 把功能接进 Unity、亲自操作游戏、在安卓真机上验收，再拿实际数据回答「到底做对了没有」。** 给游戏加一个「领取奖励」按钮，AI 不只写回调：它能接好控件，点真实按钮，核对钱包首次到账、重复领取被拒绝和退场后的状态。框架提供工具，项目声明规则与预期，不把「编译通过」冒充「玩家用起来正确」。
 
+**这条链不是架在一个空壳上。** Revolution 自带资源、UI/动效、输入、音频、计时、事件、池、异步、状态机、作用域、服务、配置和存档等常用客户端能力，业务通过同源公开入口组合它们；编程规范再约定谁拥有、谁能提交、谁收尾、怎样验。[门面覆盖矩阵](#facade-coverage)、[编程合同](#programming-contracts)和[依赖成本对比](#dependency-cost)一起看，才能看懂它为什么不仅是“给 Unity 接了几个 AI 工具”。
+
 🎮 **[RevGame（围棋大作战）](https://github.com/Yokino337088/RevGame) 是公开的实践工程，不是一张商业案例海报。** 六章远征、棋盘、Boss、无尽和剧情都有对应源码；怎么接框架、怎么测、哪里失败、怎样回到框架修复，都有入口可追。你既可以[先玩游戏](https://yokino337088.github.io/RevGame/)，也可以沿[新手代码导读][rg-code-guide]学习。 [RevGame 项目与作者说明][rg-project]
 
 [![框架面向 Unity 2022.3](https://img.shields.io/badge/Unity-2022.3-blue?logo=unity&logoColor=white)](RevolutionFrameWork_Unity/Assets/Revolution/package.json)
@@ -14,11 +16,12 @@
 [![MIT 许可](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 - 🧭 [TEngine、QFramework 差在哪里，Revolution 强在哪里](#why-revolution)
-- 🧱 [第一章 · 把架构规范锁进工程，换个 AI 也能接着做](#architecture)
+- [第三方依赖与工程成本](#dependency-cost) · [八个选型维度对比](#engineering-comparison)
+- 🧱 [第一章 · 把架构规范锁进工程，换个 AI 也能接着做](#architecture) · [九条编程合同](#programming-contracts)
 - 🛠️ [第二章 · 用 RevCLI 把 Unity 操作变成可重跑的步骤](#unity-automation)
 - 🧪 [第三章 · 用 RevMCP 和 RevGM 真玩、真测、真定位](#ai-testing)
 - [安卓真机 · 手机测试 App 怎样连电脑，让 AI 测真正的游戏包](#android-testing)
-- 🎮 [旮旯给木 Revolution.Gal](#gal) · 🧩 [其他框架能力](#modules) · 📦 [自己的项目怎样安装](#getting-started)
+- 🎮 [旮旯给木 Revolution.Gal](#gal) · 🧩 [二十一类通用能力](#facade-coverage) · 📦 [自己的项目怎样安装](#getting-started)
 
 <a name="why-revolution"></a>
 
@@ -26,15 +29,16 @@
 
 **如果最后仍要开发者自己进游戏、点按钮、看余额、查退场，再插手机重测，那么 AI 只是帮你写了一部分代码，并没有替你完成交付。** Revolution 要补上的正是这段最费时间、也最容易被「已完成」三个字掩盖的工作。
 
-### 先把「核心竞争力」翻译成新手能验的三件事
+### 先把「核心竞争力」翻译成新手能验的四件事
 
 1. **AI 能真的玩，而不是只看源码猜。** 用 `RevMCP` 发现当前游戏的 UI、GM 和业务查询，沿玩家入口选牌、落子、开战；操作后读回额度、占格、血量和结果，按明确预期检查。RevGame 的第一章实时游玩记录有 **11 个胜利回合、61 次成功落子、2 次被拒绝的操作**。这是操作与后置结果，不是生成一段测试代码就宣布成功。 [第一章 AI 实测][rg-play-report]
 2. **测试能到安卓真机，而不是停在 Editor。** `Revolution.Android` 提供原生安卓测试 App 与电脑 HTTPS 服务。手机主动连接电脑，电脑 Agent 经 RevMCP 下发动作和测试计划，手机把真实 Player 的状态、截图和性能数据回传。局域网模式无需 USB 调试；另有 USB/ADB 路线。**「支持打 Android 包」和「AI 能在手机上测这个包」是两件事。** [通信与安装](Revolution.Android/Android_APP/README.md) · [真机测试详解](#android-testing)
 3. **新手有一款公开游戏可以照着查，不必凭空猜整套系统怎么合作。** 在 RevGame，你能从 `GameBootstrap` 查初始化，从 `GameFlow` 查切场和作用域，从 HUD 查显示与点击，从 GM/业务查询查验收，从报告查失败与清理。**框架 API 告诉你零件叫什么，开源游戏告诉你零件怎样组成一台能跑的机器。** [启动源码][rg-bootstrap] · [流程源码][rg-flow] · [新手导读][rg-code-guide]
+4. **通用底座和使用合同一起交付。** 加载、开页、异步、计时、输入、资源归还和退局不用各造一套；对应门面、失败反馈、owner 与作用域、编程规范都有出处。**能调用不够，还得知道何时能调用、失败怎样处理、退出时谁负责。** [能力矩阵](#facade-coverage) · [编程规范](#programming-contracts)
 
 ### 为什么 TEngine、QFramework 在这条赛道上已经落后？
 
-这里比较的是 **AI 驱动的游戏业务交付、安卓真机自动验收和可追溯实践**，不是凭空宣布谁的每个模块都更快。以下按 **2026-11-29 核查的官方公开入口**比较；「未展示」表示这些入口未给出对应的完整可复跑链，不等于断言所有社区项目都不可能实现。
+这里比较的是 **核心依赖控制、客户端通用合同、AI 驱动交付、安卓真机验收与可追溯实践**，不是凭空宣布谁的每个模块都更快。以下按 **2026-11-29 核查的官方公开入口**比较；「未展示」表示这些入口未给出对应的完整可复跑链，不等于断言所有社区项目都不可能实现。
 
 | 你真正需要的交付能力 | TEngine | QFramework | Revolution + RevGame |
 | --- | --- | --- | --- |
@@ -45,9 +49,60 @@
 
 来源：[TEngine 官方项目][te-project] · [TEngine AI 工作流][te-ai] · [TEngine Runtime 支持边界][te-runtime] · [QFramework 官方项目][qf-project] · [CrazyCar 开源游戏][qf-crazycar]。Revolution 的实现与 RevGame 证据均在本页对应链接中。
 
-**TEngine 的短板：成熟组件的成绩单，不等于集成后整款游戏的成绩单。** HybridCLR、YooAsset、Luban 的价值是真实的，现有 AI/CLI 工作流也是真实的。但你要验的是「点完有没有到账、切场有没有旧回调、手机上有没有慢帧」，不是这些组件名字能不能排成一行。**如果交付到此为止，剩下的业务与真机验证成本就仍由你的团队承担。** 在这段可公开复跑的交付证据上，所查入口没有交出与 RevGame 同等级的答卷。
+<a name="dependency-cost"></a>
 
-**QFramework 的短板：分层图能约束代码依赖，不能代替游戏验收。** Controller、System、Model、Command 能帮助理清职责；不到千行的核心也有价值。但画出了正确的箭头，并不会自动得到「启动手机游戏 → 点玩家按钮 → 查真实状态 → 检查存档 → 收尾」这条链。**当需求已经是 AI 自动交付游戏功能，只拿分层和工具箱来回答，就少交了一整段能力。** CrazyCar 等开源案例值得读，但不能因此把框架默认具备的自动验收能力算出来。
+### TEngine：你接入的不是一个独立底座，而是一组必须维护的技术栈
+
+**把 HybridCLR、YooAsset、Luban、UniTask 接起来，是集成能力，不是把这些核心技术都自研出来了。** TEngine 有自己的模块、UI、事件和流程代码；不能把它说成「只复制几份源码」。但代码热更、资源后端、配置生成、异步基础依赖外部组件也是事实。**明星组件的成绩单不能直接算成集成框架的成绩单；把名字排满一页，更不能代替对整套版本组合负责。** [TEngine 官方依赖与起步流程][te-project]
+
+| 关键环节 | TEngine 采用什么 | 这笔成本最终由谁承担 |
+| --- | --- | --- |
+| C# 代码热更 | HybridCLR | 使用这条线的项目要维护 Unity/IL2CPP 与热更构建组合，核对安装、代码生成、DLL 和最终包；不是导入框架就免除这些工序。 |
+| 资源与资源包 | YooAsset | 团队要理解外部资源模式、句柄与释放约定，同时理解 TEngine 如何封装；升级或替换后端需要沿项目资源链复测。 |
+| 配置表 | Luban | 源表、模板、生成代码与运行时数据必须配套；改管线要核对生成和加载两端，不能只换一个程序就宣布迁移完成。 |
+| 业务异步 | UniTask | 等待、取消和异常的底层行为来自另一套库；涉及退出与资源迟到时，仍需检查项目与外部异步契约怎样接。 |
+
+**所谓「东拼西凑」最值得批评的，不是复用第三方，而是把组合成本藏在“开箱即用”后面。** 只要项目采用这条技术栈，就必须回答：谁固定版本组合？谁验证升级？故障在业务、TEngine 封装还是外部组件？跨层修改怎样回到正式维护源？这些责任不会因为 README 写了「商用级」就消失。
+
+- **新手门槛被低估。** 官方起步流程已经列出 HybridCLR 安装、启用、生成与热更 DLL，以及 YooAsset 构建。若游戏只是本地资源、无代码热更，团队就应该评估是否需要这整条启动链，而不是为一个按钮先背一套发布工具栈。
+- **替换不是删目录那么简单。** 项目一旦围绕既有生成物、资源模式和程序集边界写业务，换组件就要核对调用、资产、构建和回归。模块可替换是设计目标，不等于任何已接好的项目都能零成本替换。
+- **排错边界更长。** UI 没显示，可能落在面板、资源封装、外部加载器、构建产物或平台条件；查清哪层负责，比只知道「用到了某个成熟库」重要。**依赖不是免费的外包，组合出了问题，玩家只会找你的游戏。**
+- **现成验证仍有覆盖缺口。** TEngine 的 AI 工作流明确说明：默认用例不代表全部游戏测试，当前场景资产检查不遍历场景内部内容，文中描述的工作流 CI 尚未在该仓库配置。编译、Prefab 检查和所选测试不能顺手扩写成整款游戏已验收。 [官方验证边界][te-ai]
+
+**Revolution 选择另一条路：常用运行时底座在同一份源码里维护。** 资源用 `RevResManager`，异步用 `RevTask`，UI 与动效用 `RevUI`/`RevUIAnim`，Excel 导表和运行时表由自带工具接起来，不要求先安装同职责的第三方框架。核心包未声明第三方包依赖，核心运行时程序集也没有第三方程序集引用；它仍依赖 Unity 与 .NET，**不是脱离引擎的万能库**。 [核心包清单](RevolutionFrameWork_Unity/Assets/Revolution/package.json) · [运行时程序集](RevolutionFrameWork_Unity/Assets/Revolution/Runtime/Revolution.Runtime.asmdef) · [UI 动效设计](Revolution.Document/UI系统/UI系统架构解析.md)
+
+同源的收益是**修改点、失败约定和回归入口更集中**，不是「手写必然比成熟库快」。代价也要自己承担：内核维护、兼容性与回归由 Revolution 负责。核心不提供 HybridCLR 式代码热更；若项目必须热更 C#，TEngine 的现成组合仍是有价值的选项。安卓 HTTPS 接线器使用 `cryptography`，云发布工具使用 COS SDK，真实业务也可按需用第三方；这里说的是**核心底座不强绑上述技术栈**，不是整个仓库、每个游戏都零第三方。
+
+### QFramework：轻量核心能管分层，不能替你补齐重型工程的责任
+
+**不到千行的核心是低接入成本，不是完整客户端能力的证明。** `QFramework.cs` 主要提供 Architecture、System/Model/Utility、Command/Query、事件与可绑定属性；Toolkits 则另有 UIKit、ResKit、AudioKit、ActionKit、PoolKit 等工具。它不是「只有四层接口」，也不是一到大项目就必然失效。**真正的短板是：当你需要一套完整交付底座时，轻量核心之外还有多少合同要由团队自己设计、拼接和验收。** [官方产品边界][qf-project] · [单文件核心][qf-core]
+
+- **模块数量不等于协作完成。** 有 UI、有资源、有事件，不自动回答「关的是哪一轮面板、取消的是哪个请求、跨场景共享资源谁还持有、旧回调能否写入新一局」。QFramework 确有事件注销触发器，ResKit 也有引用计数与加载器回收；但这些机制不能直接当作同一条覆盖 Timer、输入、服务、资源与异步交付的游戏域合同。
+- **生命周期跨度需要额外规划。** 当前单文件核心提供 Architecture/System/Model 的初始化和 Deinit，并不统一接管游戏的一局资源、计时器与输入。原场景没卸载、池中对象没销毁、共享服务仍在时，只以 GameObject 销毁或场景卸载为边界就未必符合玩法寿命；团队必须另定解绑、取消、复用和提交策略，而不是假设一个事件解绑扩展会包办退局。
+- **默认分层不是项目门禁。** 官方文档明确允许按项目需要放宽能力接口，例如让 Controller 发送事件。这种灵活性有价值，但多人或多个 AI 同时开发时，必须把「允许怎么放宽」写成同版本规则并落实检查。**每个人都能解释一遍的架构，不等于所有人解释的是同一套架构。** [官方架构规则与放宽说明][qf-rules]
+- **扩展性不能当作现成功能交付。** 「能接自己的资源发布、配置管线、测试适配」说明可以继续建设，不说明这些已经交付。工具包、项目扩展、外部插件与自己的规范都要算入总成本；不能只拿核心行数来比较一套完整客户端底座。
+- **规模问题要按需求判，不能按标签判。** 百张面板、反复切场、多域共享、长时间运行和多人协作，需要的是依赖边界、寿命、诊断和回归。**轻量没有消灭这些问题，只是没有替你承诺全部解决。** 有能力补齐这些工程合同的团队可以把 QFramework 用到更大的项目；没有准备的人会发现，少写的框架代码最终变成了自己要维护的外围代码。
+
+Revolution 针对这些需求提供**按生存期选承载点 + 显式 owner + 游戏域收尾 + 失败与取消合同**：当前屏幕用面板，一段无界面玩法用 `RevLogicBase`，跨阶段共享用 `RevServices`；FSM 控制阶段，`RevScope` 管登记在这一段寿命里的工作。新需求先复用现有门面，不另造一批职责重叠的 Manager。**它强在少让项目重复建设这些合同，而不是给 QFramework 编造一个未经测试的容量上限。** [官方编程规范](Revolution.Document/编程范式/Revolution官方编程架构规范.md) · [作用域合同](Revolution.Document/作用域系统/作用域系统使用说明.md)
+
+<a name="engineering-comparison"></a>
+
+### 再把其他差距摊开：看维护责任，不看宣传形容词
+
+| 选型维度 | TEngine 的代价或待核对项 | QFramework 的代价或待核对项 | Revolution 给出的具体路径 |
+| --- | --- | --- | --- |
+| 依赖与修改控制 | 接受多组件版本组合；修改要判断框架封装与外部维护源的边界。 | 核心轻量；选了哪些工具和外部插件，团队要另记完整组合。 | 常用核心同源，按门面职责定位；共用缺陷回源仓库改，扩展按需接入。 |
+| 业务组织 | 已有模块、程序集和流程；不能拿热更启动流程代替所有玩法许可与退场政策。 | 已有四层与 Command；业务寿命和跨场景协作仍需项目设计。 | 屏幕/局内 Logic/长期服务按寿命分工，FSM 与域有明确进入、退出和准备期。 |
+| 跨模块收尾 | UI 已有资源和事件自动清理；其他模块与游戏阶段的联动须查具体合同。 | 已有事件解绑、加载器回收；不能把各自局部释放当作一局完整结案。 | owner、域和资源租约配对；关域报告、迟到回调丢弃及失败交接检查。 |
+| 取消与失败 | 核对外部异步、加载和项目状态之间的失败/取消语义。 | Command/Query 可组织业务，但不会自动生成业务拒绝与补偿策略。 | 资源句柄、UI 打开结果、受控 GM、域请求和场景交接都有对应反馈；项目声明提交与恢复。 |
+| 配置与资源发布 | Luban 与 YooAsset 提供成熟能力，但生成、包与程序集组合仍须验。 | ResKit 可加载资源；完整版本发布、跨表业务校验按所用工具与项目方案验。 | Excel → 强类型表 → 业务校验 → 同平台 AB/映射 → 真包回读；可选资源热更。 |
+| 人与 AI 的统一规范 | 已有 AGENTS/Skill/验证工作流；具体门禁部署与覆盖仍需确认。 | 可组合接口和修改规则；团队须把最终约定固化，而非每次口头讨论。 | 公开门面、项目规则、Skill、Hook 提醒与实际配置的 Git/CI 检查共同落实。 |
+| 制作到设备的验收 | Editor/桌面工具不是安卓测试台的替代品，所查链路仍有覆盖边界。 | 架构与工具箱不是默认具备的 AI 真玩/真机交付链。 | RevCLI 制作与构建，RevMCP 业务断言，安卓测试台连接实际测试 Player。 |
+| 学习与复现 | Demo 和商业说明有用；未公开的商业业务与其验收仍无法照着查。 | 示例与 CrazyCar 有用；其成绩不自动代表所有模块与默认测试能力。 | RevGame 源码、项目规则、历史失败/实测和构建身份连到同一实践。 |
+
+TEngine 的 UI 生命周期与自动清理有官方文档依据，不能抹掉；QFramework 的引用计数、事件解绑和扩展能力也不能抹掉。比较的重点是**哪些工作已由框架接好，哪些只是可以接，剩余合同由谁写、谁维护、谁实测**。 [TEngine UI 机制][te-ui] · [QFramework 核心与规则][qf-rules]
+
+**Revolution 更值得优先选的组合条件是：你既要常用底座可控，又要人和 AI 遵循同一套编程合同，还要把制作、真玩、真机与回归连起来。** 单一需求仍要单独比较：代码热更、成熟第三方配置生态、特定平台或项目既有工具链，不会因为本页写了「更好」就自动被 Revolution 替代。没有同设备、同负载、同功能的跨框架测试，就不写“更快”“永不泄漏”或“大项目全部兜住”。
 
 **最没有说服力的，是让读者把产品宣传当工程证据。** 「有商业项目使用」可以说明有人采用；商店链接却不能让新手看到资源怎样装配、退出怎样收、测试怎样跑。**框架源码开源，不等于采用它的商业游戏用法也已公开；那些未公开的业务部分，对学习者仍是黑盒。** Demo 和社区游戏提供了参考，但不是天然就有同版本的测试计划、真机回执和缺陷修复链。Revolution 的优势不在于否认别人有案例，而在于把这条证据链放在 RevGame 里，让你可以亲自审查。
 
@@ -92,6 +147,28 @@
 | ⏳ 等待中碰到切场景怎么办？ | 业务异步使用 `RevTask`，等待结束再核对当前请求和对象寿命。 | 玩家退出时取消或终止相关流程，先前的等待结果按原所有者清理。 |
 | 📊 策划要把 100 金币调到 150 呢？ | 数值从 Excel 导出，`RevDataTableManager` 加载强类型表，项目启动时校验业务约束。 | 发多少从关卡表读。「领过就拒绝」是业务规则。缺表或数字越界时写出原因。 |
 | 🧯 出错怎么找？ | 业务返回可读的失败结果，`RevLog` 按级别和模块记录现场。 | 「奖励已领」「关卡配置没加载」「面板被关闭」各有处理方式，测试也能断言对应结果。 |
+
+<a name="programming-contracts"></a>
+
+### 编程规范强在哪里：不只规定放哪一层，还规定怎样活、怎样失败、怎样交付
+
+**Revolution 不把“分层正确”当成项目正确的全部条件。** [官方编程架构规范](Revolution.Document/编程范式/Revolution官方编程架构规范.md)规定业务职责，[业务自动交付契约](Skills/revolution-framework/references/automatic-delivery.md)规定启动、场景、请求、UI 和保存的提交与收尾，[代码与注释规范](Skills/revolution-framework/references/code-style.md)要求把原因与边界写在实现旁。三个层面一起约束，才不是一张好看的架构图。
+
+| 工程合同 | 默认做法 | 防止哪类反复发生的问题 |
+| --- | --- | --- |
+| 通用能力只走公开入口 | 先查现有 `Rev` 门面，不绕 `Core/Implementation`，不另造同职责的加载器、事件总线或 Manager。 | 不同模块各写一套底座，维护者不知道哪个实现才算数。 |
+| 业务按寿命承载 | 当前屏用 `RevUIPanel`；一段无界面玩法用 `RevLogicBase`；跨阶段共享用 `RevServices`，服务集中装配。 | 面板装进所有业务，或长期服务持有上一局短寿命对象。 |
+| 阶段与退出只有明确所有者 | FSM 管合法转移，状态持有自己的域句柄；异步准备与真正交割分开，失败由业务声明恢复。 | 按钮、GM、加载回调各切一次流程，旧域提前销毁。 |
+| 工作必须有回收归属 | 监听、Timer、帧回调、服务标 owner 或登记到活动域；资源获取与归还配对，池中实例按原使用者归还。 | 退局后仍刷新 HUD、发旧事件、持有图集或调用已释放服务。 |
+| 跨帧结果必须核对身份 | 业务异步统一用 `RevTask`；请求看原域、取消令牌与业务版本，迟到资源按原租约归还。 | 上一局的加载或回包写进下一局，取消了却继续提交。 |
+| 显示与改规则分开 | `OnBindView` 装配，`OnRefreshView` 只落屏，点击交业务；声明式按钮与状态绑定复用现有入口。 | 刷 UI 顺便发奖，或多个监听对同一次点击重复提交。 |
+| 数值与校验有源头 | 策划会调的数值走 Excel、生成表与 `RevDataTableManager`；项目启动补跨表、资源键和业务范围校验。 | 文案与实际奖励不同、缺表仍放玩家进场、只改代码不更新数据。 |
+| 失败与拒绝可观察 | 按对应句柄/结果检查原因，`RevLog` 留现场；业务提供查询、动作与拒绝入口，不能只用日志或静默 return 代替后置结果。 | AI 把“调用成功”当发奖成功，开发者无法复现首次失败。 |
+| 资产、规范与验收能交接 | 保留 `.meta`/GUID，注释讲职责与边界，规则/Skill 随项目版本维护；接好检查器、完整编译和真实正反例回归。 | 换个人就换架构，移动资产后引用全断，旧编译结果被当成新功能通过。 |
+
+**关键不是“规矩更多”，而是把容易漏掉的责任从聊天提醒变成工程合同。** RevGame 的 `GameBootstrap` 集中注册和注销服务，`BattleLogic` 随战斗域起停，HUD 用自己的 owner 管刷新和监听；这些是新手可以沿真实源码追的默认姿势，不是空泛的“请注意内存”。 [启动装配][rg-bootstrap] · [战斗 Logic][rg-battle-logic] · [HUD][rg-hud]
+
+规范也必须说清不会替你做什么：**暂停域 Tick 不会顺带暂停 Timer/Event；进域不代表所有资源自动配对；传入容器的外部实例不会被容器擅自 Dispose。** 正因为这些边界有明文，团队才知道该检查什么，而不是把“自动管理”当魔法。Git/CI 只拦它能判断的规则，编译检查类型，运行测试检查本次状态，业务语义仍需审查；**Hook 提醒不是硬门禁，装 Skill 更不是所有规则已经执行。** [作用域边界](Revolution.Document/作用域系统/作用域系统使用说明.md) · [服务释放责任](Revolution.Document/服务定位器/服务定位器使用说明.md)
 
 ### 🧩 用一扇结算面板看懂分工
 
@@ -480,33 +557,41 @@ finally
 
 <a name="modules"></a>
 
-## 🧩 还有哪些现成能力？做游戏时按需求找
+<a name="facade-coverage"></a>
 
-🧰 三章里的开发流程建立在一套可用的客户端功能上。平时从公开门面调用，具体签名按当前版本查源码和使用说明。下面列出每项能力会帮你处理什么，也标出在 RevGame 中容易看到的落点。🎮
+## 🧩 通用能力矩阵：从启动到退出，不只交一套分层接口
 
-| 🎯 想完成什么 | 🧰 Revolution 提供什么 | 🎮 在 RevGame 里怎么看 |
+**Revolution 覆盖的是游戏客户端反复要用的基础设施：装配 → 加载 → 交互与演出 → 规则编排 → 保存 → 退场与诊断。** 下表列出 21 类常见需求，公开入口、使用合同和 RevGame 落点都能查。UI、资源、音频、配置、池和场景并非互不相干的孤岛：它们沿同一套加载入口、业务寿命和失败反馈协作，AI 制作与测试也使用这些真实入口。
+
+| 常见通用需求 | Revolution 的入口与合同 | 在 RevGame 里怎么看 |
 | --- | --- | --- |
-| 🏁 初始化游戏 | `RevInitialize` 在组合根装配框架。 | `GameBootstrap` 初始化一次，再注册项目服务和开发态诊断。 |
-| 🚦 管阶段和局内逻辑 | `RevLightFSM`、`RevLightStackFSM`、`RevHeavyFSM` 提供状态组织方式。`RevScope` 和 `RevLogic` 管域与域内业务单元。 | `GameFlow` 管屏幕，`BattleLogic` 绑定战斗域，敌人和 Boss 有各自的状态行为。 |
-| 🗺️ 加载真正的场景 | `RevScene` 提供异步加载、进度和失败反馈。 | StartScene 与 GameScene 的交接还会经过项目的资源预载和画面就绪检查。 |
-| 🎨 打开界面、返回和做动画 | `RevUI` 管打开、关闭、层级、遮罩和返回。`RevUIPanel` 接数据与交互，`RevUIAnim` 做面板和控件动效。 | 大厅、准备、HUD、奖励、剧情、设置和结算走同一套面板生命周期。 |
-| 📦 加载图标、Prefab、配置和音频 | `RevResManager` 按逻辑路径加载，管理引用和资源组。支持编辑器直读与 AB 后端。 | 项目图集、场景预载和媒体租约复用该入口，退场时按原引用归还。 |
-| 🏷️ 打资源包并检查依赖 | RevAB 工具有分包浏览、映射生成、依赖检查、包体积与快照对比，CLI 可构建并发布增量产物。 | 项目配方集中维护 PC / Android 资源归属、Sprite 图集和共享 Shader。 |
-| ⏱️ 到点执行、每隔一段时间执行 | `RevTimer` 有时间域、句柄和 owner 清理方式。 | HUD 刷新、玩法节拍和临时任务明确自己的所属对象或域。 |
-| ⏳ 编排异步业务 | `RevTask` 提供等待、组合和取消等基础能力。 | GameFlow 的加载、Gal 打开和资源等待在流程结束时核对原请求寿命。 |
-| 🔁 让纯 C# 对象每帧更新 | `RevMono` 提供帧回调与协程宿主。 | 业务对象按需获得更新入口，回调随所属对象或域清理。 |
-| 📣 模块之间发通知 | `RevEvent` 负责事件登记、派发和移除。 | 命中、死亡、积分和屏幕变化可以通知相关显示，监听归属可追踪。 |
-| 🤝 装配与取用共享服务 | `RevServices` 提供注册、获取、注销，进阶隔离可用 `RevServiceLocator`。框架也有单例基类。 | 战斗、流程、音量、图集和进度从启动装配点查得到来源。 |
-| ♻️ 复用频繁创建的东西 | `RevPool` 复用 GameObject，`RevRefPool` 复用纯 C# 对象。 | 棋子、弹道、飘字和效果的使用者归还实例，并处理回池后的旧回调。 |
-| 🎮 把键鼠、手柄和触屏接到业务动作 | `RevInput` 提供动作绑定、屏蔽、改键和手势。 | 玩家交互沿既有动作与阶段门禁，自动化输入再接到同一条业务路径。 |
-| 🔊 播音乐和音效 | `RevSound` 提供 BGM、2D/3D 音效与分类音量。 | 章节音乐、战斗声音和玩家音量设置由对应宿主管理。 |
-| 🎬 串起一段演出 | `RevSequence` 组织顺序、等待、并行和取消收尾。 | Boss 入场与退场由项目流程编排，离开时处理演出占用的显示和资源。 |
-| 📊 读取策划配置 | Excel 导表工具生成表类和数据。`RevDataTableManager` 负责运行时加载与访问。 | 棋子、关卡、奖励、战斗参数、鸦鸦互动等沿项目的配置装配校验读取。 |
-| 🧯 记录故障和状态 | `RevLog` 有等级、标签、重复抑制和最近日志。`RevGM` 提供命令入口，RevMCP 控制台展示工具活动。 | 调用前后查状态、查新增 Error/Exception，再把实测结果放到报告。 |
-| 📱 应对切后台和构建裁剪 | `RevAppLifecycle` 提供暂停、恢复与退出事件，`RevStripGuard` 帮助启动自检。 | 玩家切回游戏时，业务按自己的连接、计时和资源策略恢复。 |
-| 📈 观察运行时性能 | 自动化桥可采样帧时和有效的渲染统计，项目面板也能用 `RevRuntimeAutomation.PerformanceSnapshot()` 读取同一份快照。 | 固定负载、分辨率和采样条件，观察这次改动对稳态与资源回收的实际影响。 |
+| 初始化游戏 | `RevInitialize` 在组合根装配资源策略，其余模块沿框架生命周期启动。 [使用说明](Revolution.Document/一键初始化/一键初始化说明.html) | [GameBootstrap][rg-bootstrap] 初始化一次，再登记自己的流程、图集、配置和诊断。 |
+| 启动依赖与失败补偿 | `RevStartupPlan` 声明步骤/依赖，执行前检查缺失与循环，失败逆序尝试本轮补偿。 [合同](Skills/revolution-framework/references/automatic-delivery.md) | 从真实启动代码查哪些服务和表要先到位；需要声明式启动时复用这项能力，不照搬游戏依赖。 |
+| 游戏阶段与敌人状态 | `RevLightFSM`、`RevLightStackFSM`、`RevHeavyFSM` 按线性、返回式或复杂状态需求选。 [使用说明](Revolution.Document/状态机/状态机使用说明.md) | [GameFlow][rg-flow] 管屏幕，敌人/Boss 的状态属于游戏规则。 |
+| 一段玩法的生命周期 | `RevScope`、`RevLogic` 管域与局内单元，按归属收尾并给关域反馈。 [使用说明](Revolution.Document/作用域系统/作用域系统使用说明.md) | [BattleLogic][rg-battle-logic] 随战斗域起停，回大厅核对旧工作归零。 |
+| 场景与首屏交接 | `RevScene` 管加载、进度和反馈，场景交接入口按项目声明的预热、就绪与提交编排。 [使用说明](Revolution.Document/场景系统/场景系统使用说明.md) | [跨场景交接][rg-flow-scenes] 等场景、资源与画面就绪，不把加载返回当开战条件。 |
+| UI、返回与控件动效 | `RevUI`/`RevUIPanel` 管层级、遮罩、返回、绑定、刷新与复用；`RevUIAnim` 自带动效。 [使用说明](Revolution.Document/UI系统/UI系统使用说明.md) | 大厅、HUD、奖励、剧情与设置沿同一生命周期；[HUD][rg-hud] 显示与业务分开。 |
+| 资源加载与引用归还 | `RevResManager` 用逻辑路径、句柄、分组与引用配对，支持编辑器直读和 AB 后端。 [使用说明](Revolution.Document/资源加载系统/资源加载系统使用说明.md) | 图集、预载与媒体按实际模式加载，各使用者归还自己取得的引用。 |
+| 分包、映射与资源发布 | RevAB 工具检查包归属、依赖、映射与快照，RevCLI 构建/发布增量产物。 [资源合同](Skills/revolution-framework/references/resource-and-ab.md) | [GameResourceBuild][rg-resource-build] 维护同平台资源配方，真实 AB 验收核对字节和映射。 |
+| 延时、重复与倒计时 | `RevTimer` 提供时间域、句柄和 owner 清理，不让业务散落不可追踪的计时器。 [使用说明](Revolution.Document/计时器系统/计时器系统使用说明.md) | HUD 的刷新、玩法节拍和临时工作按自己的寿命停止。 |
+| 异步等待、组合与取消 | `RevTask` 作为业务异步基建，跨帧提交仍须核对原请求身份。 [API 与纪律](Skills/revolution-framework/references/modules-core.md) | 加载、开 Gal 与等待资源复用这一条异步线，退场处理迟到结果。 |
+| 纯 C# 对象的帧驱动 | `RevMono` 统一帧回调与旧协程桥接，回调登记所属 owner。 [使用说明](Revolution.Document/公共Mono模块/公共Mono模块使用说明.md) | 业务对象无需各建隐藏 Mono 宿主，按对象或域释放。 |
+| 跨模块通知 | `RevEvent` 登记、派发、按 owner 移除；同名事件维持一种签名。 [使用说明](Revolution.Document/事件系统/事件系统使用说明.md) | 命中、死亡、阶段切换通知相关显示，监听者归属可追。 |
+| 共享服务与实例隔离 | 默认 `RevServices` 注册/获取/注销；确需并行实例才用 `RevServiceLocator` 的独立容器/作用域。 [使用说明](Revolution.Document/服务定位器/服务定位器使用说明.md) | 战斗、音量、图集与进度从启动装配点查来源，注销按创建责任处置。 |
+| 高频对象复用 | `RevPool` 管 GameObject，`RevRefPool` 管纯 C# 对象，取用与回池按契约配对。 [使用说明](Revolution.Document/对象池/对象池使用说明.md) | 棋子、弹道、飘字和特效回池，不让旧回调污染下一次使用。 |
+| 键鼠、手柄、触屏与门禁 | `RevInput` 提供动作、改键、屏蔽和手势，业务走事件入口。 [使用说明](Revolution.Document/输入系统/输入系统使用说明.md) | 游戏指针与拖页适配自己的玩家链；过场/弹窗不能越权落子。 |
+| BGM、音效与分类音量 | `RevSound` 提供 BGM、2D/3D 音效与音量控制，媒体生命周期按宿主管理。 [使用说明](Revolution.Document/音效系统/音效系统使用说明.md) | 章节音乐与玩家音量设置复用对应服务和加载合同。 |
+| 多步演出与取消收尾 | `RevSequence` 组织顺序、等待、并行及收尾，不要求另引一套序列框架。 [使用说明](Revolution.Document/动作序列/动作序列使用说明.md) | Boss 入退场与剧情演出结束或取消时归还显示和资源。 |
+| 配置生产与强类型读取 | 自带 Excel 导表工具生成代码/数据，`RevDataTableManager` 读取；业务校验由项目声明。 [使用说明](Revolution.Document/导表工具/导表工具使用说明.md) | 棋子、章节、奖励与台词由[GameConfig][rg-config] 校验装配，[台词案例][rg-export-report]追到真实包与画面。 |
+| 本机保存与检查点 | `RevFileSave` 处理文件槽、备份与读回校验，`RevSaveCheckpoint` 合并脏数据提交；编码/迁移由项目决定。 [合同](Skills/revolution-framework/references/automatic-delivery.md) | 参考项目的隔离存档与退出重进要求；不同存储后端仍按平台适配。 |
+| 日志、GM 与业务自动验收 | `RevLog` 统一日志，`RevGM` 提供受控命令，`RevRuntimeAutomation`/RevMCP 回读真实状态。 [日志](Revolution.Document/日志系统/日志系统使用说明.md) · [GM](Revolution.Document/GM指令/GM指令使用说明.md) | [真实 GM][rg-gm]、第一章与收藏书报告把动作、失败、后置与清理放在一起。 |
+| 后台、裁剪与设备诊断 | `RevAppLifecycle` 提供前后台事件，`RevStripGuard` 启动自检，自动化桥采帧时和有效设备指标。 [生命周期](Revolution.Document/应用生命周期/应用生命周期使用说明.md) · [裁剪](Revolution.Document/代码裁剪/代码裁剪使用说明.md) | 目标包核对裁剪、显示、失焦、运行错误与资源回收，不以 Editor 成绩代替手机。 |
 
-📚 每个模块都有使用说明，资源、UI、状态机、动作序列等还有架构解析。按今天正在做的功能读对应入口，就能把项目里的同类实现与框架契约对上。 [模块文档导航](Revolution.Document/README.md) · [核心门面速查](Skills/revolution-framework/references/modules-core.md) · [内容模块速查](Skills/revolution-framework/references/modules-content.md)
+**「全面」指常见客户端通用需求有现成入口、合同和实践，不指“任何品类、任何规模、任何平台都自动满足”。** 联网协议、服务器权威、支付与平台 SDK、游戏玩法仍由项目设计；C# 代码热更不是核心能力。Gal、RevAsset、资源热更按需装，不把没用的能力强塞进核心。大规模配置 schema、全项目本地化或特殊渲染管线须按实际要求核对，不因有一个表系统或 UI 模块就宣称全覆盖。
+
+**模块齐的价值在于能组合，不在于数量。** 例如做一个关卡入口：`RevInput`/`RevUI` 接点击，业务核对许可，FSM 与域编排，`RevResManager`/`RevScene` 等到资源和首屏就绪，`RevLogic` 推规则，`RevEvent` 通知 HUD，配置/保存记录进度，退出沿原 owner 收尾，最后 RevMCP 查真实后置。这正是 RevGame 的[流程][rg-flow]与[交接][rg-flow-scenes]可供学习的原因。
+
+📚 [Revolution.Document 模块导航](Revolution.Document/README.md)把《使用说明》与《架构解析》分别列出：前者讲怎么用，后者讲为什么这么设计；具体 API 以安装版本源码为准。部分纯 C# 内核能离线断言，但不代表 `RevTask` 调度、Unity 资产、AB、图形和设备行为都已脱离 Unity 验证。 [核心门面速查](Skills/revolution-framework/references/modules-core.md) · [内容门面速查](Skills/revolution-framework/references/modules-content.md)
 
 ### 📊 Unity 与 Windows 都能导表
 
@@ -743,7 +828,10 @@ git clone -b hotupdate --depth 1 https://github.com/Yokino337088/Revolution.git 
 [te-project]: https://github.com/Alex-Rachel/TEngine
 [te-ai]: https://github.com/Alex-Rachel/TEngine/blob/main/Books/AI-Development-Workflow.md
 [te-runtime]: https://github.com/Alex-Rachel/TEngine/blob/main/UnityProject/Packages/com.unity.pipeline/Documentation~/runtime-setup.md
+[te-ui]: https://github.com/Alex-Rachel/TEngine/blob/main/Books/3-5-UI%E6%A8%A1%E5%9D%97.md
 [qf-project]: https://github.com/liangxiegame/QFramework
+[qf-core]: https://github.com/liangxiegame/QFramework/blob/master/QFramework.cs
+[qf-rules]: https://github.com/liangxiegame/QFramework/blob/master/Doc.md
 [qf-crazycar]: https://github.com/TastSong/CrazyCar
 [rg-code-guide]: https://github.com/Yokino337088/RevGame/blob/31dc6daa/RevGame_Client/文档/架构/RevGame代码阅读指南-新手版.html
 [rg-delivery-plan]: https://github.com/Yokino337088/RevGame/blob/6e5f7bbb4107a1da3904cebdd961b19783b92500/tools/automation/first-chapter-delivery.json
