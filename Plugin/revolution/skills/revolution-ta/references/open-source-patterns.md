@@ -17,3 +17,19 @@
 1. 先找到需要解决的表现问题与版本匹配的源码。写下要借鉴的是数据输入、参数面板、预览样例、批处理、Pass 边界还是验证方法。
 2. 保留项目现用的管线、素材风格、资源所有权与玩家路径，写一个同资产、同场景的小改动。分别对照图集 UV、颜色、混合、兼容和资源释放。外部代码或素材确实需要引入时，先核对该项许可和依赖。
 3. 用 [同条件验收](diagnosis-and-verification.md) 比较前后画面、目标帧成本和包体。外部项目的结果只支持它自己的测试条件。RevGame 的已测结果集中在 [实践案例](revgame-cases.md)。
+
+## candycat1992 的图形学实验
+
+2026-11-30 盘点该账号的 15 个公开仓库。下列专题把有可复用内容的项目落到了制作步骤或验收样本，正文链接固定到本次阅读的源码提交。 [GitHub 公开仓库](https://github.com/candycat1992?tab=repositories)
+
+| 来源 | 用到哪一部分 |
+|---|---|
+| `GetStartedWithShaders`、`NPR_Lab`、`PencilDrawing` | [风格化着色](stylized-shading.md) 的分层材质、导数抗锯齿、轮廓、排线和离线调子 |
+| `LookdevCalibration`、`LightmapperToy` | [外观校准与光照烘焙](lookdev-and-baking.md) 的双端材质对照、LUT 往返和烘焙表达选择 |
+| `Unity_Shaders_Book`、`Shadertoy_Lab`、`2DFluidSim` | [相机和程序化效果](camera-and-procedural-effects.md) 的深度与渲染阶段、输入绑定、局部图形与流体状态 |
+| `OIT_Lab`、`LinkedListOIT` | [透明合成](transparency-and-oit.md) 的加权混合、深度剥离和每像素链表 |
+| `candycat1992.github.io`、`dxbc_reader` | [烟雾序列帧](camera-and-procedural-effects.md#程序化图形与序列帧) 和 [抓帧排错](diagnosis-and-verification.md#从错误像素追到具体绘制) |
+
+`MobileCartoonModeling` 无公开提交，`Virtual-SQL` 以数据保存为主，`sequential-vs-parallel-sort` 是 CUDA 排序算法对比。这三项没有直接对应的技术美术配方。
+
+Unity 源例以 Built-in 和旧版 Post Processing 为主，Houdini、MATLAB 与图形实验代码各有自己的运行环境。按目标 Unity 版本、管线、图形 API 与真实 AB 重建输入、输出及验证。引用仅用于技术学习和追溯。复制或分发实现时核对代码许可与单独素材条款，公开可读的仓库须有明确授权才能复用其代码或资产。
