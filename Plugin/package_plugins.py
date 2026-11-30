@@ -11,7 +11,7 @@ PLUGIN = ROOT / "Plugin/revolution"
 REVGAME_PLUGIN = ROOT / "Plugin/revgame"
 # 插件按显式清单分发完整 Skill 目录，保证主题入口和相对引用一同安装。
 SKILLS = (
-    "revolution-framework", "revolution-unity-editor", "revolution-ai-automation",
+    "revolution-workflow", "revolution-framework", "revolution-unity-editor", "revolution-ai-automation",
     "revolution-performance", "revolution-automation-tester", "revolution-gal", "revolution-ta",
     "revolution-android-testing", "revolution-revasset", "fantasy-net",
 )
@@ -47,8 +47,10 @@ def sources():
                  "Android_APP/start-test-service.cmd", "Android_APP/requirements.txt", "Android_APP/README.md",
                  "Android_APP/examples/android-performance.json"):
         yield ROOT / "Revolution.Android" / name, PLUGIN / "tools/Revolution.Android" / name
-    yield ROOT / "LICENSE", PLUGIN / "LICENSE"
-    yield ROOT / "LICENSE", REVGAME_PLUGIN / "LICENSE"
+    # 两个安装目录相互独立，各带一份同源提示词路由。
+    for target in (PLUGIN, REVGAME_PLUGIN):
+        yield ROOT / "Plugin/hooks/skill_routing.py", target / "hooks/skill_routing.py"
+        yield ROOT / "LICENSE", target / "LICENSE"
 
 
 def main():

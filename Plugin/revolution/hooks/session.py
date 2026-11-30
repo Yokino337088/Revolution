@@ -1,8 +1,14 @@
-"""在 Revolution 工程的会话启动和压缩后补充短指引。"""
+"""给 Revolution 会话补充项目约定，并按每轮请求提供技能入口。"""
 
 import json
 import sys
 from pathlib import Path
+
+from skill_routing import framework_intent, revgame_root, roots_for, routing_context
+
+
+# 插件离开源码树安装后，从随包 skills 读取与当前版本相同的入口。
+PLUGIN = Path(__file__).resolve().parents[1]
 
 
 def uses_revolution(root):
@@ -31,22 +37,34 @@ def uses_revolution(root):
 
 
 def main():
-    """只用会话工作目录定位工程，输出 Codex SessionStart 支持的上下文。"""
+    """区分会话规则与本轮路由。同一个 RevGame 工程只由它的项目插件注入。"""
     event = json.load(sys.stdin.buffer)
-    cwd = Path(event["cwd"]).resolve()
-    roots = (cwd, *cwd.parents)
-    # RevGame 由仓库规则和项目插件负责。即使当前目录在嵌套 Unity 工程中，也不重复注入。
-    if any((root / "AGENTS.md").is_file()
-           and (root / ".codex/rev-policy.json").is_file()
-           and (root / ".codex/skills/revgame-development/SKILL.md").is_file()
-           for root in roots):
+    if not isinstance(event, dict):
         return
-    if not any(uses_revolution(path) for path in roots):
+    roots = roots_for(event)
+    if revgame_root(roots) is not None:
+        return
+    # 在框架原仓库内用可编辑的源 Skill。依赖工程用实际项目或插件快照。
+    source = next((root for root in roots if (root / "Plugin/package_plugins.py").is_file()
+                   and (root / "Skills/revolution-workflow/SKILL.md").is_file()), None)
+    project = source or next((root for root in roots if uses_revolution(root)), None)
+    name = event.get("hook_event_name", "SessionStart")
+    if name == "UserPromptSubmit":
+        prompt = event.get("prompt")
+        if project is None and not framework_intent(prompt):
+            return
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": name,
+            "additionalContext": routing_context(prompt, PLUGIN, project),
+        }}))
+        return
+    if name != "SessionStart" or project is None:
         return
     print(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "SessionStart",
+        "hookEventName": name,
         "additionalContext": (
-            "Revolution 工程：写业务前读 revolution-framework 的 RevGame 工程实践索引，"
+            "Revolution 工程。按本轮用户意图通过 revolution-workflow 选相关技能。"
+            "写业务前读 revolution-framework 的 RevGame 工程实践索引，"
             "先查职责相近的真实入口、提交和验收，再按当前安装版本、规则、平台及资源归属适配。"
             "场景交接、域内异步、界面命令、启动、保存和校验交付依业务自动交付契约使用已安装的入口。"
             "写代码按 revolution-framework 的新手注释规范。新增或修改的类型、接口、字段和方法逐项写中文注释。"

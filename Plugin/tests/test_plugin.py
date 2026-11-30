@@ -173,7 +173,7 @@ class PluginTests(unittest.TestCase):
                     self.assertTrue((root / manifest[name]).exists())
         self.assertEqual(
             {path.parent.name for path in (FRAMEWORK / "skills").glob("*/SKILL.md")},
-            {"revolution-framework", "revolution-unity-editor", "revolution-ai-automation",
+            {"revolution-workflow", "revolution-framework", "revolution-unity-editor", "revolution-ai-automation",
              "revolution-performance", "revolution-automation-tester", "revolution-gal", "revolution-ta",
              "revolution-wiki", "revolution-android-testing", "revolution-revasset", "fantasy-net"},
         )

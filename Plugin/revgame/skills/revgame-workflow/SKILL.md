@@ -1,9 +1,11 @@
 ---
 name: revgame-workflow
-description: 在 RevGame 围棋史莱姆仓库中定位项目规范、资源检查、游戏验收和缺陷修复回归入口。用于 RevGame 的玩法、UI、资源与 Unity 自动化工作。
+description: 在 RevGame 围棋大作战仓库按用户意图选用项目与框架技能，覆盖玩法、UI、资源、Boss 特效、真机性能、缺陷回归和 Wiki。保留 RevGame 的工具通道与项目规范。
 ---
 
 # RevGame 项目入口
+
+用户直接说玩法现象、画面目标或验收任务时，先确认本轮目标，从项目的 `.codex/skills/revgame-development/SKILL.md` 及 `.codex/skills/revolution-workflow/SKILL.md` 选择主技能和后续阶段。例如“低端安卓测六章的 P95 并写 Wiki”要接真机、跑业务断言、采性能并写 Wiki。只做原生 AB 时查项目分包与 RevCLI。明确点名、排除和授权按本轮要求，局内玩法用已装的功能。
 
 编写或验收业务前，先查目标仓库的 `.codex/skills/revolution-framework/references/revgame-practice-map.md` 和命中的实际源码。用 [框架参考](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-framework/references/revgame-practice-map.md) 找跨阶段、UI、内容、联机和交付先例，当前项目保持自己的规则和版本。自动交付在仓库同专题查看实际接口。
 
