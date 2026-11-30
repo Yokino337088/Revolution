@@ -144,8 +144,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
   <div class="wrap">
     <span class="kicker">使用说明 · 从零到能写业务</span>
     <h1>RevModel 数据模型 · 使用说明</h1>
-    <p>玩家捡到一枚金币，背包和屏幕上的数字都应该跟着加一。<b>用 RevModel 记住这个数字，改一次，关心它的界面就会收到通知。</b></p>
-    <p class="meta">动手目标 · 复制脚本跑出第一个金币模型 · 让界面自动刷新 · 选对退局回收和保存方式</p>
+    <p>点一下「捡金币」，屏幕上的数字从 <b>0</b> 变成 <b>1</b>。跟完这个小例子，你就能看清金币数在哪一行改变，屏幕上的字又在哪一行改变。</p>
+    <p class="meta">动手目标 · 一个按钮加一个数字，亲眼看见数据怎么更新到界面</p>
   </div>
   <div class="deco" aria-hidden="true"></div>
 </header>
@@ -154,239 +154,163 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 
   <nav class="toc" aria-label="目录">
     <ol>
-      <li><a href="#intro">〇、它是干什么的</a></li>
-      <li><a href="#quickstart">一、3 分钟跑起来（可粘贴）</a></li>
-      <li><a href="#demo">二、Demo 拆解 · 为什么只会打印三次</a></li>
-      <li><a href="#api">三、「我想做什么」对照表</a></li>
-      <li><a href="#wire">四、接到自己的界面和存档</a></li>
-      <li><a href="#revgame">五、实战案例 · RevGame 的音量设置</a></li>
-      <li><a href="#troubleshooting">六、新手排错 · 数字没变、重开没存怎么办</a></li>
+      <li><a href="#intro">〇、点一次按钮，发生了什么</a></li>
+      <li><a href="#quickstart">一、动手跑一遍 · 让按钮真的改屏幕数字</a></li>
+      <li><a href="#demo">二、刚打开怎么显示，之后怎么刷新</a></li>
+      <li><a href="#revgame">三、换到真实项目 · 音量设置也是这三步</a></li>
+      <li><a href="#wire">四、把这套接法用到自己的功能</a></li>
     </ol>
   </nav>
 
   <section id="intro">
-    <h2><span class="num">〇</span>它是干什么的</h2>
-    <p class="lead">把 RevModel 想成几个界面共用的一份金币账本。账本由负责金币规则的业务持有。</p>
+    <h2><span class="num">〇</span>点一次按钮，发生了什么</h2>
+    <p class="lead">想成两样东西就行。一个是账本上真正有多少金币，一个是屏幕上写了多少。</p>
 
-    <div class="plain">
-      <span class="tag">人话</span>
-      <p><b>金币有几个地方要显示，真正的数字只留一份。</b> 玩家捡到金币后，金币业务确认可以加一，把新值交给模型。背包和屏幕上的计数各自读取这份新值。</p>
+    <div class="flow">
+      <span class="n">点「捡金币」</span>
+      <span class="ar" aria-hidden="true">→</span>
+      <span class="n">账本记下 1</span>
+      <span class="ar" aria-hidden="true">→</span>
+      <span class="n">RevModel 通知刷新</span>
+      <span class="ar" aria-hidden="true">→</span>
+      <span class="n on">屏幕显示 1</span>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">代码里的名字</th><th scope="col">看懂它就够了</th></tr></thead>
-        <tbody>
-          <tr><td>写侧 <code>RevModelStore&lt;T&gt;</code></td><td>业务持有的账本。用 <code>Set</code> 把新值记进去。<code>T</code> 是账本里数据的类型，金币数量可直接用 <code>int</code>。</td></tr>
-          <tr><td>只读视图 <code>RevModelView&lt;T&gt;</code></td><td>给界面用的读数入口。用 <code>Read</code> 读当前值，需要跟着变化时用 <code>Subscribe</code>。</td></tr>
-          <tr><td>快照</td><td>模型当前保存的一份值。例如金币数是 <code>3</code>。音量和静音也可以合在一起，读一次就能拿到两项。</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <ol>
+      <li><b>按钮先叫 <code>PickUpCoin()</code>。</b> 它从账本读出 <code>0</code>，加一放进 <code>nextCount</code>，然后执行 <code>_coins.Set(nextCount)</code>，把 <code>1</code> 记进去。<b>这一行改的是金币数据。</b></li>
+      <li><b>RevModel 先记下 <code>1</code>，再叫 <code>RefreshCoinText()</code>。</b> 因为我们提前用 <code>_view.Subscribe(RefreshCoinText)</code> 告诉它，金币变化后就叫一下这个函数。</li>
+      <li><b><code>RefreshCoinText()</code> 再从账本读出 <code>1</code>。</b> 它把 <code>1</code> 写进 <code>_coinText.text</code>，原来写着 <code>0</code> 的控件就显示 <code>1</code>。<b>这一行改的是屏幕文字。</b></li>
+    </ol>
 
     <div class="callout good">
-      <span class="t">先记住三步</span>
-      <p>创建账本 → 界面读取并订阅 → 业务用 <code>Set</code> 交付新值。第一次读到什么，由你传入的初始值决定。</p>
+      <span class="t">记住这两行</span>
+      <p><code>_coins.Set(...)</code> 是改账本。<code>_coinText.text = ...</code> 是改屏幕。<b>把两行接在一起的，是 <code>Subscribe</code> 登记的刷新函数。</b> 屏幕上的文字这一块，就是常说的「表现层」。</p>
     </div>
 
   </section>
 
   <section id="quickstart">
-    <h2><span class="num">一</span>3 分钟跑起来（可粘贴）</h2>
-    <p class="lead">这个金币 Demo 用 Unity Console 代替屏幕计数，只需一个空物体和一个脚本。</p>
+    <h2><span class="num">一</span>动手跑一遍 · 让按钮真的改屏幕数字</h2>
+    <p class="lead">在已经导入 Revolution 的 Unity 工程里，准备一个按钮、一段文字和一个脚本。</p>
 
     <ol>
-      <li>打开已导入 Revolution 的 Unity 工程。在 <code>Assets</code> 下创建 <code>RevModelCoinDemo.cs</code>，把下面这段完整代码粘进去。</li>
-      <li>在空场景里建一个空的 GameObject，把 <code>RevModelCoinDemo</code> 拖到这个物体上。打开 <code>Window → General → Console</code>，点击 Play。</li>
-      <li>确认 Console 里本示例依次打印 <code>金币：0</code>、<code>金币：1</code>、<code>金币：2</code>。连着两次写 <code>1</code>，只会看到一条 <code>金币：1</code>。</li>
+      <li>在空场景中用 <code>GameObject → UI → Legacy → Button</code> 建按钮。Unity 会帮你建好 Canvas 和 EventSystem。可以把按钮下的文字改成 <code>Pick up</code>。</li>
+      <li>选中 Canvas，再用 <code>GameObject → UI → Legacy → Text</code> 建一个独立文字。把文字的 <code>Rect Transform</code> 中 <code>Pos Y</code> 改为 <code>70</code>，让数字显示在按钮上方。</li>
+      <li>在 <code>Assets</code> 下创建 <code>RevModelCoinDemo.cs</code>，粘贴下面的完整代码。把脚本挂到一个空 GameObject 上，在 Inspector 里把按钮拖进 <code>Pickup Button</code>，把文字拖进 <code>Coin Text</code>。</li>
+      <li>点 Play，先看到 <b>0</b>。在 Game 窗口点击按钮一次，数字变成 <b>1</b>，再点一次变成 <b>2</b>。</li>
     </ol>
 
     <pre tabindex="0"><span class="k">using</span> Revolution;
 <span class="k">using</span> UnityEngine;
+<span class="k">using</span> UnityEngine.UI;
 
-<span class="c">/// &lt;summary&gt;按一次 Play，观察金币读取、变化通知和重复值过滤。&lt;/summary&gt;</span>
+<span class="c">/// &lt;summary&gt;点一次按钮，金币加一，屏幕上的数字跟着更新。&lt;/summary&gt;</span>
 <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> RevModelCoinDemo : MonoBehaviour
 {
-    <span class="c">/// &lt;summary&gt;进入场景后跑一遍金币流程，示例结束时归还模型和订阅。&lt;/summary&gt;</span>
+    <span class="c">/// &lt;summary&gt;从场景拖进来的捡金币按钮。&lt;/summary&gt;</span>
+    [SerializeField] <span class="k">private</span> Button _pickupButton;
+
+    <span class="c">/// &lt;summary&gt;从场景拖进来的金币数字文字。&lt;/summary&gt;</span>
+    [SerializeField] <span class="k">private</span> Text _coinText;
+
+    <span class="c">/// &lt;summary&gt;保存真正的金币数。捡金币的逻辑负责修改它。&lt;/summary&gt;</span>
+    <span class="k">private</span> RevModelStore&lt;<span class="k">int</span>&gt; _coins;
+
+    <span class="c">/// &lt;summary&gt;刷新文字用的只读入口。&lt;/summary&gt;</span>
+    <span class="k">private</span> RevModelView&lt;<span class="k">int</span>&gt; _view;
+
+    <span class="c">/// &lt;summary&gt;保存这次刷新登记，销毁时用它取消通知。&lt;/summary&gt;</span>
+    <span class="k">private</span> RevModelSubscription _subscription;
+
+    <span class="c">/// &lt;summary&gt;把按钮和模型接好，再把初始的 0 写到屏幕上。&lt;/summary&gt;</span>
     <span class="k">private</span> <span class="k">void</span> Start()
     {
-        <span class="k">using</span> <span class="k">var</span> coins = RevModel.Create(<span class="n">0</span>);
-        RevModelView&lt;<span class="k">int</span>&gt; view = coins.View;
+        _coins = RevModel.Create(<span class="n">0</span>);
+        _view = _coins.View;
+        _subscription = _view.Subscribe(RefreshCoinText);
+        _pickupButton.onClick.AddListener(PickUpCoin);
+        RefreshCoinText();
+    }
 
-        <span class="c">// 先接上变化通知，再主动显示初值。</span>
-        <span class="k">using</span> <span class="k">var</span> subscription = view.Subscribe(Render);
-        Render();
+    <span class="c">/// &lt;summary&gt;点按钮时，先算出新金币数，再交给模型。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> PickUpCoin()
+    {
+        <span class="k">int</span> nextCount = _coins.Read() + <span class="n">1</span>;
+        _coins.Set(nextCount);
+    }
 
-        coins.Set(<span class="n">1</span>);
-        coins.Set(<span class="n">1</span>); <span class="c">// 和当前值一样，这次没有新通知。</span>
-        coins.Set(<span class="n">2</span>);
+    <span class="c">/// &lt;summary&gt;从模型读最新金币数，改掉屏幕上的文字。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> RefreshCoinText()
+    {
+        <span class="k">int</span> currentCount = _view.Read();
+        _coinText.text = currentCount.ToString();
+    }
 
-        <span class="c">/// &lt;summary&gt;模拟界面显示，始终从只读视图取当前金币数。&lt;/summary&gt;</span>
-        <span class="k">void</span> Render()
+    <span class="c">/// &lt;summary&gt;销毁演示物体时先拆掉按钮和通知，再释放模型。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> OnDestroy()
+    {
+        if (_pickupButton != null)
         {
-            Debug.Log(<span class="s">$&quot;金币：{view.Read()}&quot;</span>);
+            _pickupButton.onClick.RemoveListener(PickUpCoin);
         }
+
+        _subscription.Dispose();
+        _coins?.Dispose();
     }
 }</pre>
-
-    <div class="callout good">
-      <span class="t">Console 应该出现</span>
-      <p>三条来自本脚本的消息。最后一次 <code>Set(2)</code> 通知到达后，<code>Render</code> 读取的是 <code>2</code>。</p>
-    </div>
-
-    <pre tabindex="0">金币：0
-金币：1
-金币：2</pre>
 
   </section>
 
   <section id="demo">
-    <h2><span class="num">二</span>Demo 拆解 · 为什么只会打印三次</h2>
-    <p class="lead">跟着 Console 的顺序看一遍，再把 Render 换成自己的界面更新。</p>
+    <h2><span class="num">二</span>刚打开怎么显示，之后怎么刷新</h2>
 
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">执行到这里</th><th scope="col">发生了什么</th></tr></thead>
-        <tbody>
-          <tr><td><code>RevModel.Create(0)</code></td><td>创建金币模型，当前金币为 0。</td></tr>
-          <tr><td><code>view.Subscribe(Render)</code> 后调用 <code>Render()</code></td><td>订阅只登记后续通知。手动调用这次 <code>Render()</code>，所以一开始显示 0。</td></tr>
-          <tr><td>第一次 <code>coins.Set(1)</code></td><td>模型先记下 1，再调用 <code>Render()</code>，所以打印 1。</td></tr>
-          <tr><td>再次 <code>coins.Set(1)</code></td><td>值相同，<code>Set</code> 返回 <code>false</code>，没有新日志。</td></tr>
-          <tr><td><code>coins.Set(2)</code></td><td>值变为 2，再通知一次。</td></tr>
-          <tr><td><code>Start</code> 方法结束</td><td><code>using var</code> 会在当前方法结束时自动调用 <code>Dispose()</code>，先解绑本次订阅，再释放模型。</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <h3>刚打开时，用一次 RefreshCoinText 画出 0</h3>
 
-    <div class="callout">
-      <span class="t">动手改一行</span>
-      <p>把最后的 <code>coins.Set(2)</code> 改为 <code>coins.Set(10)</code>。重新 Play，前两条日志仍是 0 和 1，最后一条变成 10。实际游戏中，捡金币的业务代码会用规则算出这个新值。</p>
-    </div>
+    <p><code>Subscribe</code> 的意思是「以后有变化，叫一下这个函数」。刚建好的金币数是 <code>0</code>，还没有发生变化。所以 <code>Start()</code> 最后主动调用一次 <code>RefreshCoinText()</code>，屏幕一开始就有数字。</p>
+
+    <h3>以后点按钮，由 RevModel 叫刷新函数</h3>
+
+    <p>按钮点下去，每次都走 <code>PickUpCoin()</code>。函数只算新数、写账本。账本更新后，RevModel 根据之前的 <code>Subscribe</code> 调用刷新函数。<b>所以加金币的代码里不用自己再写一遍改文字。</b></p>
 
     <div class="callout warn">
-      <span class="t">正式对局要把账本活到退局</span>
-      <p>这个 Demo 故意在 <code>Start</code> 内跑完。金币要在整局随时读取时，由对局宿主持有模型，并用 <code>RevModel.CreateScoped(0, matchScope)</code> 绑定当前对局。退局时 <code>RevScope</code> 会负责收回。</p>
+      <span class="t">数字不动时，先找断在哪一段</span>
+      <p>在 <code>PickUpCoin()</code> 的 <code>Set</code> 后加一句 <code>Debug.Log(_coins.Read());</code>。如果 Console 已打印 <code>1</code>，屏幕还是 <code>0</code>，先检查 <code>Subscribe</code> 那行有没有执行，以及 <code>Coin Text</code> 有没有拖到正确的文字控件。</p>
     </div>
 
-  </section>
-
-  <section id="api">
-    <h2><span class="num">三</span>「我想做什么」对照表</h2>
-    <p class="lead">先决定数据要活多久，再决定界面怎么读它。</p>
-
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">我想做什么</th><th scope="col">调用什么</th><th scope="col">需要记住</th></tr></thead>
-        <tbody>
-          <tr><td>临时记一个数</td><td><code>RevModel.Create(initial)</code></td><td>创建者在寿命结束时调用 <code>Dispose()</code>。常驻服务可在自身的 <code>Dispose()</code> 中释放模型。</td></tr>
-          <tr><td>进入对局建账，退局回收</td><td><code>RevModel.CreateScoped(initial, scope)</code></td><td>传入流程开启的域句柄。省略时使用当前有效域。域关闭后旧视图失效。</td></tr>
-          <tr><td>重开游戏也能恢复</td><td><code>RevModel.CreatePersistent(restore, save, ...)</code></td><td>提供读取和写入函数。有显式 <code>scope</code> 时归该域，否则归创建者。</td></tr>
-          <tr><td>界面先显示，再跟着变</td><td><code>view.Read()</code>、<code>view.Subscribe(Refresh)</code></td><td><code>Read()</code> 取当前值。手动订阅会返回一个句柄，关页时释放。</td></tr>
-          <tr><td>判断数据有没有改</td><td><code>store.Set(next)</code></td><td>值变了返回 <code>true</code>。相同值返回 <code>false</code>。</td></tr>
-          <tr><td>网络或异步结果晚回来</td><td><code>view.TryRead(out value, out version)</code>、<code>store.TrySet(version, next)</code></td><td>用原模型和原版本完成条件写入。失效时返回 <code>false</code>，同版本的相同值仍算接收成功。</td></tr>
-          <tr><td>关窗或结算前存一次</td><td><code>store.Flush()</code></td><td>持久模型有待保存的值才写入。显式写入失败时由调用者处理。</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-  </section>
-
-  <section id="wire">
-    <h2><span class="num">四</span>接到自己的界面和存档</h2>
-    <p class="lead">继续用这个金币数，从 Console 走到界面，再走到本地存档。</p>
-
-    <h3>4.1 在已有 RevUIPanel 里绑定金币标签</h3>
-
-    <p>在面板的 <code>OnOpen</code> 中，把业务提供的 <code>RevModelView&lt;int&gt;</code> 和已经绑定好的文本控件传给下面的方法。先调用 <code>Refresh()</code> 显示初始金币。后面的变化自动更新，关闭面板时框架自动解绑。</p>
-
-    <pre tabindex="0"><span class="c">/// &lt;summary&gt;为当前打开的面板接上金币读数，关页时框架会解绑。&lt;/summary&gt;</span>
-<span class="k">private</span> <span class="k">void</span> BindCoins(RevModelView&lt;<span class="k">int</span>&gt; coins, UnityEngine.UI.Text label)
-{
-    <span class="k">var</span> binding = CreateStateBinding(coins);
-    binding.Bind(value =&gt; value, value =&gt; label.text = value.ToString());
-    binding.Refresh();
-}</pre>
-
-    <h3>4.2 让金币在下次启动时恢复</h3>
-
-    <p>下面是业务初始化处的接法。<code>PlayerPrefs</code> 是 Unity 的本地键值存储。<code>restore</code> 在创建时读取一次，<code>save</code> 在保存时写入框架传来的最新值。有旧存档的项目继续用原来的键和值类型。</p>
-
-    <pre tabindex="0"><span class="k">const</span> string key = <span class="s">&quot;RevModel.CoinDemo.v1&quot;</span>;
-RevModelStore&lt;<span class="k">int</span>&gt; coins = RevModel.CreatePersistent(
-    restore: () =&gt; PlayerPrefs.GetInt(key, <span class="n">0</span>),
-    save: (<span class="k">in</span> <span class="k">int</span> value) =&gt;
-    {
-        PlayerPrefs.SetInt(key, value);
-        PlayerPrefs.Save();
-    },
-    mode: RevModelSaveMode.Deferred,
-    delaySeconds: 2f);</pre>
-
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">保存模式</th><th scope="col">什么时候写</th><th scope="col">适合什么</th></tr></thead>
-        <tbody>
-          <tr><td><code>Immediate</code></td><td>每次值有变化时立刻尝试。</td><td>低频记录，例如领完奖励后记已领取。</td></tr>
-          <tr><td><code>Deferred</code></td><td>从首次变化起等一个非缩放时间窗口，把窗口内的变化合成一次写入。</td><td>滑杆、频繁累加的金币或积分。</td></tr>
-          <tr><td><code>Checkpoint</code></td><td>由业务在指定时机调用 <code>Flush()</code>，例如结算确认。</td><td>项目有明确的持久化时机。</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="callout">
-      <span class="t">能看到新值和存盘是两件事</span>
-      <p>界面提交后马上读到新值。默认启用切后台和正常退出保存，模型释放时也会尝试提交待写数据。写入失败时，可在模型仍活跃时再次 <code>Flush()</code>。</p>
-    </div>
+    <p>也可以把 <code>_coins.Set(nextCount)</code> 临时改成 <code>_coins.Set(0)</code> 再点按钮。初值已经是 <code>0</code>，RevModel 判断账本没变，这次就不会通知刷新。</p>
 
   </section>
 
   <section id="revgame">
-    <h2><span class="num">五</span>实战案例 · RevGame 的音量设置</h2>
-    <p class="lead">金币 Demo 只记一个数。实际设置页把音量和静音一起存进一份快照。</p>
-
-    <div class="flow">
-      <span class="n">玩家拖滑杆</span>
-      <span class="ar" aria-hidden="true">→</span>
-      <span class="n">设置服务校验音量</span>
-      <span class="ar" aria-hidden="true">→</span>
-      <span class="n">RevModel 提交设置</span>
-      <span class="ar" aria-hidden="true">→</span>
-      <span class="n on">声音生效，界面读新值</span>
-    </div>
-
-    <ol>
-      <li><code>GameAudioSettings</code> 持有模型。玩家把音量调到 23% 时，服务校验数值范围后，把新音量和当前静音标记一起提交。</li>
-      <li><code>AudioSettingsPanel.OnOpen</code> 从服务拿视图，绑定音量和静音两个字段。初次打开主动显示，提交发生后只更新变化字段。</li>
-      <li>设置用延迟保存合并拖动期间的变化。关页时主动提交待写设置。再打开时，面板重新绑定并读当前值。</li>
-    </ol>
-
-    <div class="callout good">
-      <span class="t">真实 Play 里这样验</span>
-      <p>默认显示 60% → 调到 23% 后马上刷新 → 点恢复默认回到 60% → 关页后用测试命令改为 41% → 重开显示 41%。</p>
-    </div>
-
-    <p><a href="https://github.com/Yokino337088/Revolution/wiki/让游戏数据在更新后自动通知和保存">RevGame 接入实测</a></p>
-
-  </section>
-
-  <section id="troubleshooting">
-    <h2><span class="num">六</span>新手排错 · 数字没变、重开没存怎么办</h2>
-    <p class="lead">从写入入口往后查，先看模型，再看界面和存档。</p>
+    <h2><span class="num">三</span>换到真实项目 · 音量设置也是这三步</h2>
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">现象</th><th scope="col">先查这里</th></tr></thead>
+        <thead><tr><th scope="col">金币 Demo</th><th scope="col">RevGame 设置页</th></tr></thead>
         <tbody>
-          <tr><td>一打开数字是空的</td><td>在 <code>OnOpen</code> 建立绑定后调用 <code>Refresh()</code>。自己用 <code>Subscribe</code> 时，也要先主动读一次。</td></tr>
-          <tr><td>每次给相同数值都想刷新</td><td>相同值会被跳过。需要重新绘制当前界面时，调用绑定的 <code>Refresh()</code>。</td></tr>
-          <tr><td>重开后是初始值</td><td>检查是否用 <code>CreatePersistent</code>、存档键是否一致、有无保存失败日志。需要当场确认时在模型活着时调用 <code>Flush()</code>。</td></tr>
-          <tr><td>回大厅后旧任务还想写数据</td><td>确认任务保存的是原模型和原版本，回到主线程走 <code>TrySet</code>，域退出或版本过期时拒绝。</td></tr>
-          <tr><td>自定义结构体提交时报类型约束错误</td><td>先用 <code>int</code> 跑 Demo。需要多个字段时，用由数值等非托管值组成的小结构体并实现 <code>IEquatable&lt;T&gt;</code>，把观察方关心的字段都纳入比较。</td></tr>
+          <tr><td>点按钮，决定加一枚金币</td><td>拖动滑杆，设置服务决定新音量。</td></tr>
+          <tr><td><code>Set</code> 把数字记进模型</td><td><code>GameAudioSettings.SetVolume</code> 把新音量和当前静音状态一起交给模型。</td></tr>
+          <tr><td>收到通知，<code>RefreshCoinText</code> 写数字</td><td>设置页用 <code>CreateStateBinding</code> 接通知。音量字段变了，框架调用 <code>RenderVolume</code>，它把百分比写到文字控件。</td></tr>
         </tbody>
       </table>
     </div>
 
-    <p><a href="RevModel架构解析.html">继续读架构解析</a> · <a href="../index.html">返回文档总入口</a></p>
+    <p>设置页打开时也会先读一次当前音量。之后拖到 23%，页面收到通知才将字段显示成 <code>23%</code>。关闭设置页时，这次的通知接线会自动拆掉。再打开时，页面会重新接线并读到当前值。</p>
+
+    <p><a href="https://github.com/Yokino337088/Revolution/wiki/让游戏数据在更新后自动通知和保存">RevGame 实测案例</a></p>
+
+  </section>
+
+  <section id="wire">
+    <h2><span class="num">四</span>把这套接法用到自己的功能</h2>
+
+    <ul>
+      <li>先挑一个要显示的数据，比如血量或金币。把它放在负责这个规则的业务里，界面读这份数。</li>
+      <li>在玩家动作真的成功后更新数据。比如捡金币成功后再 <code>Set</code>，屏幕由刷新函数统一更新。</li>
+      <li>只活一局的数，用 <code>RevModel.CreateScoped</code> 交给对局管理。要重开游戏还记得的数，用 <code>RevModel.CreatePersistent</code> 接已有存档。页面上的数字刷新和写入存档是两个时机。</li>
+    </ul>
+
+    <p><a href="RevModel架构解析.html">架构解析与保存细节</a> · <a href="../index.html">返回文档总入口</a></p>
 
   </section>
 
