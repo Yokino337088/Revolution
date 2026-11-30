@@ -33,3 +33,16 @@
 `MobileCartoonModeling` 无公开提交，`Virtual-SQL` 以数据保存为主，`sequential-vs-parallel-sort` 是 CUDA 排序算法对比。这三项没有直接对应的技术美术配方。
 
 Unity 源例以 Built-in 和旧版 Post Processing 为主，Houdini、MATLAB 与图形实验代码各有自己的运行环境。按目标 Unity 版本、管线、图形 API 与真实 AB 重建输入、输出及验证。引用仅用于技术学习和追溯。复制或分发实现时核对代码许可与单独素材条款，公开可读的仓库须有明确授权才能复用其代码或资产。
+
+## 动画、纹理与资产制作项目
+
+2026-11-30 补充的源码入口固定到实际阅读的提交。按下表直接打开制作配方和验收样本。
+
+| 来源 | 可迁移的做法 |
+|---|---|
+| `fuqunaga/VatBaker`、`sideeffects/SideFXLabs` | 固定顶点与帧映射、记录采样与播放参数，匹配烘焙模式和解码器。 [VAT 烘焙与播放](vertex-animation-and-mesh-vfx.md#烘焙和播放共享一份数据约定) |
+| `keijiro/Smrvfx`、`Unity-Technologies/VisualEffectGraph-Samples` | 将变形表面取样和坐标变换共用于不同特效，并用角色极限姿势验证空间与裁剪。 [蒙皮表面特效](vertex-animation-and-mesh-vfx.md#让粒子沿实时蒙皮表面取样) |
+| `Chlumsky/msdfgen`、`Chlumsky/msdf-atlas-gen` | 保留距离范围与图块坐标，在实际输出像素上验证尖角、细线与描边。 [距离场图标](distance-fields-and-texture-processing.md#距离场图标锐角和描边) |
+| `ARM-software/astc-encoder`、`microsoft/DirectXTex` | 按通道语义测试压缩和实际格式，按材质 cutoff 评估 Mip 覆盖率。 [纹理处理](distance-fields-and-texture-processing.md#镂空覆盖透明软边与压缩) |
+| `Parrot222/EndlessMeadow`、`Abdns/ImpostorSystem_Unity`、`Unity-Technologies/Graphics` | 固定草簇根点、世界风场与每相机裁剪，比较各档网格、卡片和多方向替身。 [植被与远景 LOD](vegetation-and-impostors.md) |
+| `jastrz/MATmaker`、`Unity-Technologies/Graphics` | 按材质消费者打包通道，预览、保存和重导入各自验证，用统一规则同步材质状态。 [材质与贴图制作工具](material-authoring-tools.md) |
