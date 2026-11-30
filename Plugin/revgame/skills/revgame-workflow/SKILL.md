@@ -7,13 +7,13 @@ description: 在 RevGame 围棋史莱姆仓库中定位项目规范、资源检�
 
 编写或验收业务前，先查目标仓库的 `.codex/skills/revolution-framework/references/revgame-practice-map.md` 和命中的实际源码。用 [框架参考](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-framework/references/revgame-practice-map.md) 找跨阶段、UI、内容、联机和交付先例，当前项目保持自己的规则和版本。自动交付在仓库同专题查看实际接口。
 
-从工作目录向上找到同时包含 `AGENTS.md` 与 `RevGame_Client/UnityProject/RevGame.Unity` 的仓库根。读取根 `AGENTS.md` 与 `.codex/skills/revgame-development/SKILL.md`，沿后者只加载当前任务需要的专题。它们随 RevGame 版本更新。
+从工作目录向上找到同时包含 `AGENTS.md` 与 `RevGame_Client/UnityProject/RevGame.Unity` 的仓库根。读取根 `AGENTS.md` 与 `.codex/skills/revgame-development/SKILL.md`，沿后者只加载当前任务需要的专题。它们随 RevGame 版本更新。开工查 references/code-knowledge.md 查询 C# 声明、真实目录、GM/action 地址和所有者。references/policy-knowledge.md 汇总代码、编辑器、数据、资源、性能和交付门禁。
 
 编写、修改或审查代码时，先读 RevGame 根目录下的 `.codex/skills/revgame-development/references/code-and-comments.md`。新增或修改的类型、接口、字段、属性、方法和回调逐项写面向新手的中文注释。简短逻辑一句话，关键实现解释原因、顺序、边界和清理。交付前按 diff 和新文件逐项核对，补齐遗漏或过期的注释。
 
 制作或排查 Shader、材质、纹理和渲染特效时，读 RevGame 根目录下的 `.codex/skills/revolution-ta/SKILL.md`，也可用已安装的 Revolution 插件中的 `revolution-ta`。RevGame 自有 Shader 在 `Assets/GameShader/<模块>`，材质在 `Assets/GameRes/Material/<模块>`。按现行采样、分包和实际目标画面验证。
 
-Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。用相邻的 `Revolution.RevCLI/rev.py` 做编辑器操作。实际游戏测试优先已绑定到这个工程的常驻 RevMCP。使用 Revolution 插件内置 MCP 时，先用 `rev_bind` 绑定此工程的绝对路径，再 `rev_discover`。工具调用、业务断言和清理分别核对。
+Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑器操作必须用相邻的 `Revolution.RevCLI/rev.py --mode live`，包括资源、Shader、场景、编译、构建和进出 Play。Play 里的业务测试必须由已绑定的官方 RevMCP 执行。禁止 AI 自写 Python 驱动、直连运行时或用 RevCLI 代跑游戏测试。项目自带的规范检查和资源工具沿用正式入口。使用 Revolution 插件内置 MCP 时，先用 `rev_bind` 绑定此工程的绝对路径，再 `rev_discover`。用 `rev_call` 检查单步业务，用 `rev_run` 执行内联计划和 finally。工具调用、业务断言和清理分别核对。
 
 日常 RevGame 开发使用 Revolution 工具链。编译时从同一在线工程执行 `editor wait`、`editor compilation` 和 `editor console --severity error`，按本次编译回执与源码行列修错并复测。场景、资源和构建走 RevCLI，游戏业务走 RevMCP。桌面控制仅用于用户另行明确要求的任务。实际编译和验收口径见项目的 `.codex/skills/revgame-development/references/project-acceptance.md`。
 
