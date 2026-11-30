@@ -10,6 +10,9 @@
 | UI 过遮罩、层级错误或透明叠加过亮 | uGUI 的 Stencil、Clip 与 Canvas 顺序，或世界 Renderer 的队列、深度和混合 | 用 Frame Debugger 和实际遮挡场景查材质、Stencil 值、Render Queue、Sorting Layer、Order、ZTest、ZWrite 与描边或拖尾的相邻顺序 |
 | 阴影、描边或景深与动画表面不贴合 | 颜色 Pass 与深度、投影或描边 Pass 的输入有差异，或相机阶段采错深度 | 固定同一姿势，分别查看颜色、深度和阴影，核对变形、裁剪和实际相机输入。 [风格化 Pass 一致性](stylized-shading.md#让所有-pass-画出同一表面) · [深度重建与屏幕边缘](camera-and-procedural-effects.md#深度重建与屏幕边缘) |
 | 不同制作工具颜色不一致、亮部截断或金属变灰 | 贴图解码或打包定义，或光照、曝光与输出变换 | 用无光照通道、固定直射光、环境反射、色调映射前后的值逐层对照。 [外观校准](lookdev-and-baking.md#从美术工具校色到-unity) |
+| 距离场图标发彩边，镂空缩小后变稀或遮罩断层 | 数据编码与通道，或 Mip、图集滤波和平台压缩 | 读目标纹理格式和通道，比较线性无压缩基线、实际 Mip 和目标 Player。 [距离场与纹理处理](distance-fields-and-texture-processing.md) |
+| 动画网格漏帧、粒子飘离角色或到画面边缘就消失 | 顶点或帧索引、取样空间，或动态包围盒过小 | 对照已知姿势与粒子落点，固定播放进度和镜头，读实际网格、变换和 bounds。 [VAT 与蒙皮表面特效](vertex-animation-and-mesh-vfx.md) |
+| 远景草木突然变密、变亮或跳变 | LOD 几何或视角图组切换，或镂空覆盖、阴影和混合 | 固定种子与相机路径，抓阈值两侧及过渡重叠期，比较可见数、轮廓、透明覆盖和 GPU 时间。 [植被与远景 LOD](vegetation-and-impostors.md) |
 | 首次正常、第二次旧纹理或效果没清 | 池状态、临时材质、异步回调与资源引用 | 同条件退出再进。查 owner、属性块、事件、Tween、Mesh、RT、池和租约。等待实际完成，核对失败或晚到结果的去向 |
 | 高负载掉帧、包和内存持续上升 | CPU 提交和重建、GPU 片元量、纹理或资源驻留 | 先固定负载对照，查渲染线程、GPU 时间、透明覆盖、SetPass、Batches、贴图页和资产租约。分别报告帧率、AB 磁盘字节、纹理数据量和内存 |
 
