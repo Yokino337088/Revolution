@@ -13,6 +13,33 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/session.py\"",
+            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"python (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'hooks/session.py')\"",
+            "timeout": 5,
+            "statusMessage": "加载 RevGame 验收渠道"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|PowerShell|exec_command|functions\\.exec|mcp__revolution_unity__rev_(call|run))$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/session.py\"",
+            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"python (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'hooks/session.py')\"",
+            "timeout": 5,
+            "statusMessage": "核对 RevGame Unity 操作渠道"
+          }
+        ]
+      }
     ]
   }
 }
