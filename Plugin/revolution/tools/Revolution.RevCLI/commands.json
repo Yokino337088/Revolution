@@ -844,6 +844,98 @@
       "readOnly": true
     },
     {
+      "id": "ui.drag",
+      "keys": [
+        "id",
+        "objectPath",
+        "scene",
+        "screenPoint",
+        "endPoint",
+        "frames"
+      ],
+      "description": "校验 UGUI 命中与遮挡，跨帧注入真实的拖动和释放事件",
+      "environment": "play",
+      "readOnly": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "objectPath": {
+            "type": "string"
+          },
+          "scene": {
+            "type": "string"
+          },
+          "screenPoint": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "endPoint": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "endPoint"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "ui.scroll",
+      "keys": [
+        "id",
+        "objectPath",
+        "scene",
+        "screenPoint",
+        "delta"
+      ],
+      "description": "向命中的 UGUI 滚动接收者投递滚轮事件",
+      "environment": "play",
+      "readOnly": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "objectPath": {
+            "type": "string"
+          },
+          "scene": {
+            "type": "string"
+          },
+          "screenPoint": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "delta": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "delta"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "id": "ui.click",
       "keys": [
         "id",
@@ -883,9 +975,28 @@
     },
     {
       "id": "runtime.screenshot",
-      "keys": [],
-      "description": "游戏帧绘制完成后捕获临时 PNG，调用端领取后回收",
-      "environment": "play"
+      "keys": [
+        "afterFrames",
+        "timeoutSeconds"
+      ],
+      "description": "按指定帧等待绘制完成后领取 PNG，同时记录渲染上下文与相机",
+      "environment": "play",
+      "readOnly": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "afterFrames": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "timeoutSeconds": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
     },
     {
       "id": "scene.list",
@@ -1638,6 +1749,57 @@
       "readOnly": false
     },
     {
+      "id": "render.inspect",
+      "keys": [
+        "id",
+        "objectPath",
+        "scene",
+        "camera",
+        "kind",
+        "includeInactive",
+        "offset",
+        "limit"
+      ],
+      "description": "读取相机、Renderer 共享材质、Shader、贴图及 UGUI Sprite 绑定",
+      "environment": "either",
+      "readOnly": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "objectPath": {
+            "type": "string"
+          },
+          "scene": {
+            "type": "string"
+          },
+          "camera": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "includeInactive": {
+            "type": "boolean"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
       "id": "scene.capture",
       "keys": [
         "id",
@@ -2023,6 +2185,12 @@
   ],
   "contractVersion": 1,
   "parameterTypes": {
+    "endPoint": "array",
+    "delta": "array",
+    "frames": "int",
+    "camera": "string",
+    "afterFrames": "int",
+    "timeoutSeconds": "float",
     "theme": "string",
     "searchFolder": "string",
     "screenPoint": "array",

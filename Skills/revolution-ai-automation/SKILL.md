@@ -44,6 +44,8 @@ description: 在 Revolution Unity 项目中执行真实测试、检查功能完�
 - `until` 仅轮询实时声明 readOnly 的查询，必须有期限；变更不能因为超时就自动重复。普通成功响应不等于业务正确，必须断言数量、状态差、命中、目标或资源回收。
 - `finally` 放清理；取消后仍执行清理。清理失败要保留并继续尝试剩余步骤，不能报整体通过。工具 confirm 字段表示调用参数要求，不增加也不替代用户授权；按照已有任务授权判断。
 - 读取 Editor Console 或 `runtime.logs`，比较本次新增 Error/Exception；画面要求用 `runtime.screenshot` 的真实 PNG/MCP image 证据。截图能证明看到的画面，不能替代业务数值断言。
+- 拖动卡片、滑块和滚动列表时，先发现 `ui.drag`、`ui.scroll`，根据 `ui.raycast` 核对真实命中，再用业务状态或列表位置断言结果。
+- 画面验收用 `runtime.screenshot` 记录帧号、渲染条件和镜头。用 `frame.inspect` 查疑似品红，`frame.compare` 通过 `$ref: "shot#/data"` 对照原始 PNG 的同一区域，再用 `render.inspect` 回查绑定。见 [拖动界面并读懂画面差异](../../Revolution.Document/自动化工具/拖动界面并读懂画面差异.md)。
 
 ## 临时文件用完即删
 

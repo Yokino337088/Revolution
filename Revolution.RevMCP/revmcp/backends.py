@@ -24,7 +24,7 @@ from revautomation.cli import editor_outcome, validate_action
 from .schema import validate, check_schema, object_schema
 from .activity import Activity, safe_text
 from .reporting import check_output_path, workspace_for
-from revautomation import memory_transport, player
+from revautomation import frame, memory_transport, player
 from revautomation.media import consume_runtime_capture, MAX_PNG_BYTES
 
 
@@ -267,7 +267,7 @@ class Hub:
         if cancel is not None and cancel.is_set():
             raise RevCancelled("Capability lookup cancelled")
         if target == "cli":
-            return dict(success=True, actions=player.specs() + external_specs(self.external_manifest), commands=[], unavailable=[])
+            return dict(success=True, actions=player.specs() + frame.specs() + external_specs(self.external_manifest), commands=[], unavailable=[])
         if target != "editor":
             return self.discover(cancel)
         key = self._editor_key()
@@ -318,7 +318,7 @@ class Hub:
         self._editor_catalog = None
         # 编辑模式没有游戏能力时仍可返回 Editor 能力，并把缺项放进 unavailable。
         # 不能拿 commands.json 里的离线说明冒充目标工程已经安装的工具。
-        result = dict(success=True, actions=player.specs(), commands=[], unavailable=[])
+        result = dict(success=True, actions=player.specs() + frame.specs(), commands=[], unavailable=[])
         if self.editor:
             try:
                 response = self.editor.call("editor.capabilities", {}, cancel=cancel)
@@ -397,6 +397,8 @@ class Hub:
         if target == "cli":
             if action in ("player.launch", "player.status", "player.stop"):
                 return player.execute(action, arguments, cancel)
+            if action in ("frame.inspect", "frame.compare"):
+                return frame.execute(action, arguments, cancel)
             return call_external(spec, arguments, confirm, cancel)
         raise RevError("Unknown target")
 

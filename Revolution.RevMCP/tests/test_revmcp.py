@@ -58,6 +58,34 @@ class RevMCPTests(unittest.TestCase):
         full = server._call({"name": "rev_call", "arguments": dict(args, full=True)}, None)
         self.assertEqual(full["structuredContent"]["data"]["log"], original["data"]["log"])
 
+    def test_frame_actions_reuse_capture_results_and_return_heatmap(self):
+        """使用真实 Hub 消费工作流引用，核对 GUI 之外的 PNG 分析入口。"""
+        from revautomation.media import encode_capture, encode_rgb_png
+        from revmcp.server import Server
+
+        hub = Hub(cli_root=ROOT.parent / "Revolution.RevCLI")
+        image = {"width": 1, "height": 1, "captureKind": "game"}
+        encode_capture(image, encode_rgb_png(1, 1, [bytes((255, 0, 255))]))
+        hub.game_call = lambda action, *_args, **_kwargs: (
+            dict(success=True, data={"actions": [{"id": "runtime.screenshot", "readOnly": True,
+                                                  "inputSchema": object_schema()}],
+                                     "gmEnabled": False})
+            if action == "runtime.capabilities" else dict(success=True, data=image))
+        report = run(hub, {"steps": [
+            dict(id="a", target="game", action="runtime.screenshot"),
+            dict(id="b", target="game", action="runtime.screenshot"),
+            dict(target="cli", action="frame.compare",
+                 arguments={"reference": {"$ref": "a#/data"}, "candidate": {"$ref": "b#/data"}, "heatmap": True},
+                 expect=[dict(path="/data/metrics/changedPixels", equals=0)])
+        ]})
+        self.assertTrue(report["success"], report)
+        server = Server(hub, compact_tools=True)
+        reply = server._call({"name": "rev_call", "arguments": {
+            "target": "cli", "action": "frame.compare",
+            "arguments": {"reference": image, "candidate": image, "heatmap": True},
+        }}, None)
+        self.assertTrue(any(item.get("type") == "image" for item in reply["content"]), reply)
+
     def test_schema_distinguishes_bool_and_number(self):
         with self.assertRaises(ValueError):
             validate(True, {"type": "integer"})
@@ -226,8 +254,9 @@ class RevMCPTests(unittest.TestCase):
                 send(dict(jsonrpc="2.0", method="notifications/initialized"))
                 send(dict(jsonrpc="2.0", id=2, method="tools/list"))
                 tools = receive()["result"]["tools"]
-                self.assertEqual(len(tools), 7)
+                self.assertEqual(len(tools), 9)
                 self.assertEqual(sum(t["name"].startswith("cli_player_") for t in tools), 3)
+                self.assertEqual(sum(t["name"].startswith("cli_frame_") for t in tools), 2)
                 tool = next(t for t in tools if t["name"].startswith("cli_echo_"))
                 send(dict(jsonrpc="2.0", id=3, method="tools/call", params=dict(name=tool["name"], arguments=dict(arguments={"seconds": 0}))))
                 result = receive()["result"]
