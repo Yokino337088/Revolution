@@ -1,6 +1,6 @@
 ---
 name: revolution-ta
-description: 在 Unity 与 Revolution 项目中设计、实现、调试和验收 Shader、材质、纹理和渲染特效。涵盖 ShaderLab/HLSL、Shader Graph、风格化着色、校色与材质工具、屏幕空间、贴花和体积效果、透明合成、图集与距离场、VAT 与 VFX Graph、植被 LOD、GPU 驱动绘制、AB 变体及移动端性能。
+description: 在 Unity 与 Revolution 项目中设计、实现、调试和验收 Shader、材质、纹理和渲染特效。涵盖 ShaderLab/HLSL、Shader Graph、风格化与地表分层、校色与法线烘焙、贴花与体积、透明合成、图集与距离场、画面闪烁与 TAA、VAT 与 VFX Graph、植被 LOD、GPU 驱动、AB 变体及移动端性能。
 ---
 
 # Revolution-TA · Unity 技术美术
@@ -16,8 +16,11 @@ description: 在 Unity 与 Revolution 项目中设计、实现、调试和验收
 |---|---|
 | 新增 Shader、调整材质或复用一个视觉效果 | [Shader 与材质制作](references/shader-and-material.md) |
 | 卡通光照分带、描边、线框、素描或排线 | [风格化着色](references/stylized-shading.md) |
+| 地表与岩壁分层、三平面投影、高度混合或去平铺 | [地表分层与三平面投影](references/layered-surface-materials.md) |
+| 高低模法线烘焙、镜像 UV、切线与法线接缝 | [高低模法线烘焙与切线](references/normal-map-baking.md) |
 | 美术工具与 Unity 校色、HDRI、色调映射或光照贴图 | [外观校准与光照烘焙](references/lookdev-and-baking.md) |
 | 相机后处理、场景深度、程序化图形、烟雾或流体 | [相机空间与程序化效果](references/camera-and-procedural-effects.md) |
+| 远处高光闪烁、特效爬边、TAA 拖影或运动向量错位 | [材质抗闪烁与时间抗锯齿](references/material-aliasing-and-taa.md) |
 | 相交透明网格、粒子层叠或评估 OIT | [透明合成与 OIT](references/transparency-and-oit.md) |
 | 地面标记、贴合网格、投影贴花或接收面串色 | [网格贴花与屏幕空间投影](references/decals-and-surface-projection.md) |
 | 局部雾、体积光、云层、低分辨率漏雾或历史拖影 | [体积雾、云与重投影](references/volumetric-effects.md) |
