@@ -1,10 +1,16 @@
-"""为 RevGame 会话恢复项目约定，并在可检查的工具调用上守住 Unity 验收渠道。"""
+"""为 RevGame 恢复项目约定、按请求联动技能并校验 Unity 操作渠道。"""
 
 import json
 import os
 import re
 import sys
 from pathlib import Path
+
+from skill_routing import revgame_root, roots_for, routing_context
+
+
+# 即使只安装 RevGame 插件，也优先读取工作区中随工程同步的 Skill。
+PLUGIN = Path(__file__).resolve().parents[1]
 
 
 # 只匹配明确的 Unity 编辑操作。注册在 editor 目标上的 Play 验收夹具继续允许由 RevMCP 调用。
@@ -25,22 +31,6 @@ PLAY_DRIVER = re.compile(r"revmcp\.backends|revautomation\.(?:client|memory_tran
 PYTHON_COMMAND = re.compile(r"(?<![\w.])(?:python(?:3(?:\.\d+)?)?|py)(?:\.exe)?\b", re.I)
 PYTHON_PATH = re.compile(r'"([^"\r\n]+\.py)"|\'([^\'\r\n]+\.py)\'|([\w./\\:$-]+\.py)', re.I)
 OFFICIAL_TOOLS = {"rev.py", "rev_mcp.py", "check.py", "font-subset.py"}
-
-
-def project_root(event):
-    """从显式工作目录或会话目录识别 RevGame，其他工程沿自己的规则运行。"""
-    payload = event.get("tool_input")
-    workdir = payload.get("workdir") if isinstance(payload, dict) else None
-    cwd = event.get("cwd")
-    if not isinstance(cwd, str):
-        return None
-    base = (Path(cwd) / workdir).resolve() if isinstance(workdir, str) else Path(cwd).resolve()
-    for root in (base, *base.parents):
-        if ((root / "AGENTS.md").is_file()
-                and (root / ".codex/rev-policy.json").is_file()
-                and (root / ".codex/skills/revgame-development/SKILL.md").is_file()):
-            return root
-    return None
 
 
 def editor_action(payload):
@@ -124,10 +114,10 @@ def main():
     event = json.load(sys.stdin.buffer)
     if not isinstance(event, dict):
         return
-    root = project_root(event)
+    name = event.get("hook_event_name", "SessionStart")
+    root = revgame_root(roots_for(event, tool_directory=name == "PreToolUse"))
     if root is None:
         return
-    name = event.get("hook_event_name", "SessionStart")
     if name == "PreToolUse":
         reason = policy_violation(event, root)
         if reason:
@@ -137,15 +127,22 @@ def main():
                 "permissionDecisionReason": reason
             }}))
         return
-    if name in ("SessionStart", "UserPromptSubmit"):
+    if name == "UserPromptSubmit":
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": name,
+            "additionalContext": routing_context(event.get("prompt"), PLUGIN, root, revgame=True),
+        }}))
+        return
+    if name == "SessionStart":
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": name,
             "additionalContext": (
                 "RevGame 规则入口是根目录 AGENTS.md 与 .codex/skills/revgame-development/SKILL.md。"
-                "先查 references/code-knowledge.md 的模块所有者与代码搜索，再读本次命中的资料。"
-                "Unity 编辑、资源、编译和构建用项目 RevCLI live。Play 业务验收必须用 RevMCP，"
-                "先发现能力，按真实入口、精确断言和 finally 清理。禁止自写 Python 驱动 Play 测试。"
-                "代码中文注释逐项覆盖；真实 AB、编译回执与 RevPolicy 门禁按项目规则核对。"
+                "先查代码搜索库定位模块所有者，需交接状态时看 RevGame 工程实践索引和业务自动交付契约。"
+                "按本轮请求用 revolution-workflow 联动相关专题。Unity 编辑、资源、编译和构建用项目 RevCLI live。"
+                "Play 业务验收用 RevMCP 先发现能力，按真实入口、精确断言和 finally 清理。"
+                "禁止自写 Python 驱动 Play 测试。按新手注释守则覆盖声明和关键实现，交付前核对 diff。"
+                "真实 AB、编译回执与 RevPolicy 门禁按项目规则核对。"
             )
         }}))
 

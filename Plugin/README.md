@@ -1,10 +1,16 @@
 # Revolution 与 RevGame Codex 插件
 
-Revolution 插件包含框架、编辑器、AI 自动化、性能、scenario、[Revolution-TA](revolution/skills/revolution-ta/SKILL.md) 和 [Gal 剧情创作与自定义接入](revolution/skills/revolution-gal/SKILL.md) 技能，以及 RevCLI、RevMCP。使用 `$revolution-ta` 查 Shader 和材质制作、图集 UV、粉屏、目标 AB 或真机渲染。RevGame 插件会从项目入口找到这套技术美术流程。两个插件的会话 Hook 都会提醒按改动写面向新手的中文注释并逐项核对。RevGame 的项目规则和检查配置由 RevGame 仓库维护。
+Revolution 插件包含框架、编辑器、AI 自动化、性能、scenario、[Revolution-TA](revolution/skills/revolution-ta/SKILL.md) 和 [Gal 剧情创作与自定义接入](revolution/skills/revolution-gal/SKILL.md) 技能，以及 RevCLI、RevMCP。Shader 和材质制作、图集 UV、粉屏、目标 AB 或真机渲染可在需要时选用 `$revolution-ta`。RevGame 插件会从项目入口找到这套技术美术流程。两个插件的会话 Hook 都会提醒按改动写面向新手的中文注释并逐项核对。RevGame 的项目规则和检查配置由 RevGame 仓库维护。
 
 写战斗、密集 UI/特效及逐帧处理代码时，使用 `$revolution-performance` 核对 CPU、GPU、内存与缓存。它包含 RevGame 的逻辑帧/表现帧、顶点数据分流、缓存失效和按使用范围预加载实践，以及同负载的功能与性能验证方法。 [性能 Skill](revolution/skills/revolution-performance/SKILL.md)
 
 两个插件都随包提供 `$revolution-wiki`。攻坚和高技术含量任务用它写项目 Wiki，把读者看得见的问题、定位过程和实测证据讲给零基础读者。 [Wiki Skill](revolution/skills/revolution-wiki/SKILL.md)
+
+## 一句需求可以联动哪些技能
+
+直接说要做的事。比如“修 Boss 落地特效穿帮，用低端安卓测 P95，再写进 Wiki”。Codex 会按技能的描述选择技术美术、安卓真机、性能、实际回归和 Wiki，制作或编译时再用编辑器技能。用 `$技能名` 可以点名开工。 [技能联动表](revolution/skills/revolution-workflow/SKILL.md)
+
+信任钩子后，两个插件都会在每轮提交时读取本轮提示词并给出符合范围的技能入口。命中的规则让简单请求更快找到真实文件，未覆盖的说法仍交给 Codex 按语义选择。RevGame 工程内由项目插件负责，优先读工程副本和根 AGENTS.md。提示只提供入口与原因，各动作沿用本轮授权。 [Codex 自动技能选择](https://learn.chatgpt.com/docs/build-skills) · [Codex 钩子](https://learn.chatgpt.com/docs/hooks)
 
 ## 安装和使用
 
@@ -28,11 +34,11 @@ codex plugin add revgame@revolution-tools
 
 编辑器制作、导表和构建使用 `Revolution.RevCLI/rev.py`。优先用目标工程相邻工具，也可用 `rev_bind` 返回的 `bundledRevCli`。所有调用显式传 `--project`。RevMCP 通过现有 Hub 分发 Editor、开发态 GM 和测试计划，计划断言、取消与清理沿用 RevMCP。使用项目自己明确配置的外部扩展工具时，继续用项目的独立 RevMCP 启动参数。
 
-功能验收或修 Bug 时，在 Codex 调用 `$revolution-ai-automation`。技能引导 Codex 对照需求覆盖主流程、失败与重入，用 RevMCP 收集预期和实测，读当前源码找根因并给出修改建议。任务授权修复时，Codex 改工程后复跑原用例与受影响的回归，把修前修后证据连到同一缺陷。可在请求中指定“只测试和给建议”或“发现问题后直接修复并复测”。 [缺陷闭环](../Skills/revolution-ai-automation/references/defect-closure.md)
+功能验收或修 Bug 时，Codex 会按任务选用 `$revolution-ai-automation`。也可以点名该技能。技能引导 Codex 对照需求覆盖主流程、失败与重入，用 RevMCP 收集预期和实测，读当前源码找根因并给出修改建议。任务授权修复时，Codex 改工程后复跑原用例与受影响的回归，把修前修后证据连到同一缺陷。可在请求中指定“只测试和给建议”或“发现问题后直接修复并复测”。 [缺陷闭环](../Skills/revolution-ai-automation/references/defect-closure.md)
 
 RevMCP 默认直接返回执行结果。确需临时工单时，消费后立即永久删除。想要文件版报告时请明确告诉 AI，例如「测完请出一份报告，保存到这个项目文档目录」。已指定路径用 `plan.reportDirectory`。只要求报告时用 `plan.report: true` 查已有文档目录。 [报告规范](../Skills/revolution-ai-automation/references/report.md)
 
-在桌面端 **Review hooks** 中审核插件 hooks 后，Codex 才会执行会话提醒。用 Git 检查器和 CI 落实可判定的规则。具体宿主支持范围和审核方式见官方文档。 [插件打包](https://developers.openai.com/plugins/build/plugins) · [Codex Hooks](https://learn.chatgpt.com/docs/hooks)
+在桌面端 **Review hooks** 中审核插件 hooks 后，Codex 才会执行会话提醒和每轮技能路由。用 Git 检查器和 CI 落实可判定的规则。具体宿主支持范围和审核方式见官方文档。 [插件打包](https://developers.openai.com/plugins/build/plugins) · [Codex Hooks](https://learn.chatgpt.com/docs/hooks)
 
 ## 在项目内执行规范检查
 
@@ -52,7 +58,7 @@ Unity 功能交付前需要在编辑态主动执行 `editor.recompile`，等 `ed
 
 ## 维护和发布
 
-从 Revolution 源码中的 `Skills/`、`Revolution.RevCLI/`、`Revolution.RevMCP/` 修改并重新导出。Codex 安装缓存只复制插件目录，导出的技能和工具随版本提交。
+从 Revolution 源码中的 `Skills/`、`Revolution.RevCLI/`、`Revolution.RevMCP/` 修改并重新导出。提示词规则源在 `Plugin/hooks/skill_routing.py`，Revolution 与 RevGame 都随包带同一份脚本。Codex 安装缓存只复制插件目录，导出的技能和工具随版本提交。
 
 ```powershell
 python Plugin/package_plugins.py

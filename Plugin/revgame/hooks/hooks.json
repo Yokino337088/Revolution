@@ -6,8 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/hooks/session.py\"",
-            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"python (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'hooks/session.py')\"",
+            "command": "python3 -B \"${PLUGIN_ROOT}/hooks/session.py\"",
+            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"python -B (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'hooks/session.py')\"",
             "timeout": 5,
             "statusMessage": "恢复 RevGame 项目约定"
           }
@@ -19,10 +19,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/hooks/session.py\"",
-            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"python (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'hooks/session.py')\"",
+            "command": "python3 -B \"${PLUGIN_ROOT}/hooks/session.py\"",
+            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"python -B (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'hooks/session.py')\"",
             "timeout": 5,
-            "statusMessage": "加载 RevGame 验收渠道"
+            "statusMessage": "匹配 RevGame 技能和验收渠道"
           }
         ]
       }
@@ -33,8 +33,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/hooks/session.py\"",
-            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"python (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'hooks/session.py')\"",
+            "command": "python3 -B \"${PLUGIN_ROOT}/hooks/session.py\"",
+            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"python -B (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'hooks/session.py')\"",
             "timeout": 5,
             "statusMessage": "核对 RevGame Unity 操作渠道"
           }
