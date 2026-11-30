@@ -54,3 +54,11 @@ Unity 源例以 Built-in 和旧版 Post Processing 为主，Houdini、MATLAB 与
 | `Anatta336/driven-decals`、`ColinLeung-NiloCat/UnityURPUnlitScreenSpaceDecalShader`、`Kink3d/kDecals`、`Unity-Technologies/Graphics` | 在静态网格裁切、屏幕深度投影和随表面受光的渲染通道之间选择，明确接收面、投影范围与版本能力。 [网格贴花与屏幕空间投影](decals-and-surface-projection.md) |
 | `SebLague/Clouds`、`SlightlyMad/VolumetricLights`、`phlippos/unity-urp-volumetric-fog`、`Unity-Technologies/Graphics` | 限定射线积分范围，验证低分辨率边缘、透射率、历史数据与失效。 [体积雾、云与重投影](volumetric-effects.md) |
 | `Unity-Technologies/brg-shooter`、`ellioman/Indirect-Rendering-With-Compute-Shaders`、`Unity-Technologies/mdi-sample` | 从 CPU 提交、GPU 可见性与间接参数逐层验证收益，对不同图形 API 保留适合的绘制路径。 [实例提交与 GPU 遮挡裁剪](gpu-driven-rendering.md) |
+
+## 地表法线与抗闪烁项目
+
+| 来源 | 可迁移的做法 |
+|---|---|
+| `TokisanGames/Terrain3D`、`bgolus/Normal-Mapping-for-a-Triplanar-Shader`、`Unity-Technologies/Graphics` | 设计地表控制图和高度权重，统一三平面法线空间，用显式梯度控制随机块的 Mip。 [地表分层与三平面投影](layered-surface-materials.md) |
+| `blender/blender`、`mmikk/MikkTSpace`、`KhronosGroup/glTF-Sample-Assets` | 将高低模射线投射、交付网格切线和法线解包分别验证，复用成对的镜像与生成切线测试方法。 [高低模法线烘焙与切线](normal-map-baking.md) |
+| `google/filament`、`Unity-Technologies/Graphics`、`playdeadgames/temporal`、`GPUOpen-Effects/FidelityFX-FSR2` | 先从当前帧定位轮廓、纹理和高光闪烁，再核对运动向量和历史权重，把短时发光与透明叠加作为时序验收样本。 [材质抗闪烁与时间抗锯齿](material-aliasing-and-taa.md) |
