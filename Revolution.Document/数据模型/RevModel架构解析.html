@@ -1,193 +1,321 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RevModel 数据模型架构解析</title>
+<title>RevModel 数据模型 · 架构解析</title>
 <style>
-/* ============================================================
-   Revolution 文档 · 公共样式
-   —— 文档站公共样式：全站文档（31 份）都采用「样式内联」的自包含写法，本文件是样式来源与参考。
-   ★ 改这里的样式后，请同步更新各文档内联的那段（否则线上/本地会出现两种观感）。
-     为什么不用外链：<link href="../assets/docs.css"> 在「单独打开 / IDE 预览（虚拟根）/ 单文件分享」时
-     解析不到 → 页面会退化成一坨无样式 HTML（历史事故）。
-   兼容类名：hero / toc / callout(good|warn|bad) / plain / table-wrap / card / cheat / cmp / flow / pre
-   ============================================================ */
-:root{
-  --accent:#2F6FED; --accent-soft:#EAF1FE;
-  --page:#F4F6F9; --panel:#FFFFFF; --border:#E3E7ED;
-  --text:#1F2329; --text-sub:#6B7280;
-  --good:#12A150; --good-soft:#E8F8EF;
-  --warn:#B7791F; --warn-soft:#FDF6E3;
-  --bad:#D93F31;  --bad-soft:#FDECEA;
-  --code-bg:#1E2430; --code-fg:#D7DEEA;
-  --radius:10px;
-}
-*{box-sizing:border-box;}
-html{scroll-behavior:smooth;}
-body{
-  margin:0; background:var(--page); color:var(--text);
-  font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
-  font-size:15.5px; line-height:1.85; -webkit-font-smoothing:antialiased;
-}
-.hero{background:linear-gradient(135deg,#2F6FED 0%,#4A84F5 55%,#6E9BFF 100%);color:#fff;padding:46px 24px 40px;position:relative;overflow:hidden;}
-.hero .wrap{max-width:1000px;margin:0 auto;position:relative;z-index:2;}
-.hero .kicker{display:inline-block;font-size:12px;letter-spacing:.12em;background:rgba(255,255,255,.18);
-  border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;margin-bottom:14px;}
-.hero h1{margin:0 0 12px;font-size:31px;line-height:1.35;font-weight:700;}
-.hero p{margin:6px 0 0;color:rgba(255,255,255,.94);font-size:14.5px;}
-.hero code{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);color:#fff;}
-.hero .meta{margin-top:16px;font-size:13px;color:rgba(255,255,255,.85);}
-.hero .deco{position:absolute;left:0;right:0;bottom:0;height:3px;
-  background:repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 26px,transparent 26px 52px);
-  animation:march 1.1s linear infinite;opacity:.75;z-index:1;}
+  :root{
+    --accent:#2F6FED; --accent-soft:#EAF1FE;
+    --page:#F4F6F9; --panel:#FFFFFF; --border:#E3E7ED;
+    --text:#1F2329; --text-sub:#6B7280;
+    --good:#12A150; --good-soft:#E8F8EF;
+    --warn:#B7791F; --warn-soft:#FDF6E3;
+    --bad:#D93F31;  --bad-soft:#FDECEA;
+    --code-bg:#1E2430; --code-fg:#D7DEEA;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--page); color:var(--text);
+    font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .hero{background:linear-gradient(135deg,#2F6FED 0%,#4A84F5 55%,#6E9BFF 100%);color:#fff;padding:44px 24px 38px;}
+  .hero .wrap{max-width:1080px;margin:0 auto;}
+  .hero .kicker{display:inline-block;font-size:12px;letter-spacing:.12em;background:rgba(255,255,255,.18);
+    border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;margin-bottom:14px;}
+  .hero h1{margin:0 0 10px;font-size:30px;line-height:1.35;font-weight:700;}
+  .hero p{margin:0;color:rgba(255,255,255,.92);font-size:14px;}
+  .hero code{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);color:#fff;}
+  .hero .meta{margin-top:16px;font-size:13px;color:rgba(255,255,255,.85);}
 
-main{max-width:1000px;margin:0 auto;padding:26px 24px 70px;}
-section{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:26px 28px;margin-bottom:20px;}
-h2{font-size:21px;margin:0 0 6px;display:flex;align-items:center;gap:10px;}
-h2 .num{flex:0 0 auto;min-width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;
-  background:var(--accent);color:#fff;font-size:14px;font-weight:700;padding:0 8px;}
-h2 + .lead{color:var(--text-sub);font-size:14px;margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid var(--border);}
-h3{font-size:17px;margin:28px 0 10px;}
-h3:first-of-type{margin-top:6px;}
-h4{font-size:15px;margin:20px 0 8px;color:#2B3444;}
-p{margin:10px 0;}
-ul,ol{margin:10px 0;padding-left:24px;}
-li{margin:6px 0;}
-a{color:var(--accent);text-decoration:none;}
-a:hover{text-decoration:underline;}
-code{font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:13px;
-  background:#EEF2F8;border:1px solid #E1E7F0;border-radius:4px;padding:1px 5px;color:#22304A;}
+  main{max-width:1080px;margin:0 auto;padding:26px 24px 70px;}
+  section{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:24px 26px;margin-bottom:18px;}
+  h2{font-size:20px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  h2 .num{flex:0 0 auto;width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;
+    background:var(--accent);color:#fff;font-size:14px;font-weight:700;}
+  h3{font-size:16px;margin:26px 0 10px;}
+  h3:first-of-type{margin-top:6px;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0;padding-left:22px;}
+  li{margin:5px 0;}
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  code{font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:13px;
+    background:#EEF2F8;border:1px solid #E1E7F0;border-radius:4px;padding:1px 5px;color:#22304A;}
 
-.toc{background:#FBFCFE;}
-.toc ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 22px;}
-.toc a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);font-size:14px;}
-.toc a:hover{background:var(--accent-soft);color:var(--accent);text-decoration:none;}
+  .toc{background:#FBFCFE;}
+  .toc ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px 22px;}
+  .toc a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);font-size:14px;}
+  .toc a:hover{background:var(--accent-soft);color:var(--accent);text-decoration:none;}
 
-.table-wrap{overflow-x:auto;margin:14px 0;}
-table{border-collapse:collapse;width:100%;font-size:13.5px;}
-th,td{border:1px solid var(--border);padding:10px 12px;text-align:left;vertical-align:top;}
-thead th{background:#F3F6FB;font-weight:700;}
-tbody tr:nth-child(even){background:#FAFBFD;}
-tbody tr:hover{background:#F1F6FF;}
-td.c,th.c{text-align:center;white-space:nowrap;}
+  .table-wrap{overflow-x:auto;margin:14px 0;}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;}
+  th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top;}
+  thead th{background:#F3F6FB;font-weight:700;white-space:nowrap;}
+  tbody tr:nth-child(even){background:#FAFBFD;}
+  tbody tr:hover{background:#F1F6FF;}
+  td.c,th.c{text-align:center;white-space:nowrap;}
 
-.plain{border-radius:10px;padding:14px 16px;margin:14px 0;font-size:14.5px;background:#F7F9FC;border:1px solid #E4E9F2;}
-.plain .tag{display:inline-block;font-size:11.5px;background:#5B6B84;color:#fff;border-radius:999px;padding:1px 9px;margin-right:8px;vertical-align:2px;}
-.plain p:first-child{margin-top:0;}
-.plain p:last-child{margin-bottom:0;}
+  .callout{border-radius:8px;padding:14px 16px;margin:14px 0;font-size:14px;
+    border-left:4px solid var(--accent);background:var(--accent-soft);}
+  .callout.good{border-left-color:var(--good);background:var(--good-soft);}
+  .callout.warn{border-left-color:var(--warn);background:var(--warn-soft);}
+  .callout.bad{border-left-color:var(--bad);background:var(--bad-soft);}
+  .callout p:first-child{margin-top:0;}
+  .callout p:last-child{margin-bottom:0;}
+  .callout .t{font-weight:700;display:block;margin-bottom:4px;}
 
-.callout{border-radius:8px;padding:14px 16px;margin:14px 0;font-size:14.5px;
-  border-left:4px solid var(--accent);background:var(--accent-soft);}
-.callout.good{border-left-color:var(--good);background:var(--good-soft);}
-.callout.warn{border-left-color:var(--warn);background:var(--warn-soft);}
-.callout.bad{border-left-color:var(--bad);background:var(--bad-soft);}
-.callout p:first-child{margin-top:0;}
-.callout p:last-child{margin-bottom:0;}
-.callout .t{font-weight:700;display:block;margin-bottom:4px;}
+  pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:14px 16px;overflow-x:auto;
+    font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.65;margin:14px 0;}
+  pre .c{color:#7D8CA6;}
+  pre .k{color:#8FB8FF;}
+  pre .s{color:#A5D6A7;}
+  pre .n{color:#FFB86C;}
+  pre b{color:#FFD479;font-weight:700;}
 
-pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15px 17px;overflow-x:auto;
-  font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.7;margin:14px 0;}
-pre .c{color:#7D8CA6;}
-pre .k{color:#8FB8FF;}
-pre .s{color:#A5D6A7;}
-pre .n{color:#FFB86C;}
-pre b{color:#FFD479;font-weight:700;}
+  .steps{counter-reset:st;list-style:none;padding:0;margin:8px 0;}
+  .steps li{position:relative;padding:10px 0 10px 40px;border-bottom:1px dashed var(--border);}
+  .steps li:last-child{border-bottom:0;}
+  .steps li::before{counter-increment:st;content:counter(st);position:absolute;left:0;top:11px;
+    width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:12px;font-weight:700;}
 
-.card{border:1px solid var(--border);border-radius:10px;background:#FBFCFE;padding:16px 18px;margin:16px 0;}
-.card > .h{font-weight:700;font-size:15.5px;margin-bottom:4px;}
-.card > .when{font-size:13.5px;color:var(--text-sub);margin-bottom:10px;}
-.card pre{margin:10px 0;}
-.card .note{font-size:13px;color:var(--text-sub);margin-top:8px;}
+  footer{max-width:1080px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);font-size:13px;}
 
-.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}
-.cmp > div{border-radius:9px;padding:12px 14px;font-size:13.5px;border:1px solid;}
-.cmp .no{background:var(--bad-soft);border-color:#F3C9C3;}
-.cmp .yes{background:var(--good-soft);border-color:#BFE9D2;}
-.cmp .h{font-weight:700;margin-bottom:6px;}
-.cmp pre{margin:6px 0 0;font-size:12px;}
-
-.flow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0;}
-.flow .n{border:1.5px solid var(--border);background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;}
-.flow .n.on{border-color:var(--accent);background:var(--accent-soft);}
-.flow .n.wait{border-color:#EBCF8A;background:var(--warn-soft);}
-.flow .ar{color:var(--accent);font-weight:700;}
-
-.cheat{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:14px 0;}
-.cheat div{border:1px solid var(--border);border-radius:8px;background:#fff;padding:9px 12px;font-size:13px;}
-.cheat div b{display:block;font-size:12.5px;color:var(--text-sub);font-weight:400;margin-bottom:2px;}
-
-footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);font-size:13px;}
-
-@keyframes march{to{background-position:28px 0;}}
-@media (max-width:760px){
-  .hero h1{font-size:23px;}
-  section{padding:18px 16px;}
-  .cmp{grid-template-columns:1fr;}
-}
-@media (prefers-reduced-motion:reduce){ .hero .deco{animation:none !important;} }
-@media print{
-  body{background:#fff;font-size:12px;}
-  .hero{background:#fff;color:#000;border-bottom:2px solid #000;}
-  .hero .kicker,.hero .meta{color:#333;}
-  section{break-inside:avoid;border:0;padding:0;margin-bottom:20px;}
-  pre{background:#F5F5F5;color:#000;border:1px solid #CCC;}
-  .toc{display:none;}
-}
-
+  @media (max-width:760px){
+    .hero h1{font-size:23px;}
+    section{padding:18px 16px;}
+  }
+  @media print{
+    body{background:#fff;font-size:12px;}
+    .hero{background:#fff;color:#000;border-bottom:2px solid #000;}
+    .hero .kicker,.hero .meta{color:#333;}
+    section{break-inside:avoid;border:0;padding:0;margin-bottom:20px;}
+    pre{background:#F5F5F5;color:#000;border:1px solid #CCC;}
+    .toc{display:none;}
+  }
 </style>
 </head>
 <body>
-<header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · REVMODEL</span><h1>RevModel 数据模型架构解析</h1></div></header>
-<main class="wrap">
-<section class="toc"><h2>目录</h2><ol><li><a href="#s1">数据由谁持有</a></li><li><a href="#s2">一次提交怎样通过</a></li><li><a href="#s3">保存、失败和兼容</a></li><li><a href="#s4">内存和 CPU</a></li></ol></section>
-<section id="s1"><h2>数据由谁持有</h2>
-<p>大型客户端常按用户、子系统和对局分别持有运行数据，读缓存随拥有者销毁。RevModel 将这类边界落到 Revolution 的具体接口。业务宿主保留写侧，界面和其它系统只持有 <code>RevModelView&amp;lt;T&amp;gt;</code>。同一种类型可以同时有正式模型、隔离测试模型及不同局次的模型。</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>系统</th>
-<th>分工</th>
-</tr>
-</thead>
-<tbody>
-<tr><td>RevModel</td><td>持有快照和版本。做相等判断、提交、观察及保存调度</td></tr>
-<tr><td>RevScope、FSM、RevLogic</td><td>管实际玩法阶段。域闭门时拦住迟到读写，释放步骤收回模型</td></tr>
-<tr><td>RevServices</td><td>装配跨场景业务服务。由创建它的容器按宿主寿命 Dispose</td></tr>
-<tr><td>RevUI</td><td>以同一份快照比较和更新字段，面板关闭时取消观察</td></tr>
-<tr><td>RevSave、RevTimer、RevAppLifecycle</td><td>合并保存，沿真实时间、切后台及退出刷新</td></tr>
-<tr><td>RevTask、RevScopedOperations</td><td>管异步流程的等待与取消。最终结果使用原写侧和版本提交</td></tr>
-<tr><td>RevEvent</td><td>分发跨系统的业务事件。仍可用于旧界面或不同类型事件的兼容接线</td></tr>
-<tr><td>RevGM、RevMCP</td><td>走业务命令或读取快照完成验证。项目声明可测的动作、许可和断言</td></tr>
-</tbody></table></div></section>
-<section id="s2"><h2>一次提交怎样通过</h2>
-<ol>
-<li>业务检查合法性，把同一次更新所需字段合成一个值。</li>
-<li>写侧验证寿命和可选的预期版本。使用强类型相等比较。值相同直接返回。</li>
-<li>写入整份快照，递增本实例版本。持久模型登记保存，立即模式在此时尝试写盘。</li>
-<li>同步通知既有观察者。回调从视图取得同一版本的数据。单个监听抛异常时，其它有效监听继续运行。</li>
-<li>回调中取消监听先原地失效，派发结束才压紧。释放时断开观察、计时器和应用事件，并清除已结束实例内的值。</li>
-</ol>
-<p>模型写侧和它的观察者在 Unity 主线程运行。持有可变集合的试算代码或工作线程使用自己的工作区，最后由主线程按业务规则提交可共享数据。一个快照对应一个原子提交边界，需要一起生效的字段应同属一个快照。</p></section>
-<section id="s3"><h2>保存、失败和兼容</h2>
-<p>恢复由适配器解释原有格式，成功后才接入框架检查点。等待保存期间读到的是最新内存值。写入适配器应同步完成一次持久提交，失败抛出异常。检查点保留待保存标记供后续刷新。文件存档沿用 RevFileSave 的槽位、主备档及原子替换契约。域到期时先让读写失效，再用内部最后快照完成保存。</p>
-<p>对于低频进度，立即模式维持清晰的业务记账点。音量和计分可合并短周期写入。平台窗口等偏好也可选择显式检查点。已有的本地键、网络协议、校验与修复策略由项目适配器维护。</p></section>
-<section id="s4"><h2>内存和 CPU</h2>
-<p>内存随存活的模型及其观察容量增长。一份小快照存一份，不为读出或每一版本建立历史副本。活跃写入只做类型内的比较、字段写入和版本更新。订阅按需分配列表，派发不复制监听列表，无轮询线程或全模型扫描。持久模型在预热后复用保存调度委托，节流窗口内只用原来的计时器。</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>观察指标</th>
-<th>如何测得</th>
-</tr>
-</thead>
-<tbody>
-<tr><td>热路径托管分配</td><td>Unity 主线程预热后读取 <code>ProfilerRecorder</code> 的 <code>GC.Alloc</code>，用故意分配校验计数有效</td></tr>
-<tr><td>CPU 成本</td><td>固定相同循环输入，记录有监听的提交、无变化写入、读取和直接字段对照耗时</td></tr>
-<tr><td>持久模型</td><td>分别测窗口内标脏、窗口最终写入及失败重试，文件与 PlayerPrefs 开销单独记录</td></tr>
-<tr><td>业务兼容</td><td>隔离保存键恢复，进入实际游戏路径，验模型读写、关页、退域和重入</td></tr>
-</tbody></table></div>
-<p><a href="RevModel使用说明.md">RevModel 使用说明</a> · <a href="../../Skills/revolution-framework/references/automatic-delivery.md">业务自动交付契约</a></p></section>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker">架构解析</span>
+    <h1>RevModel 数据模型 · 架构解析</h1>
+    <p>从金币和音量两条链路看 <b>一次提交怎样送到界面、存档和对局生命周期</b>。</p>
+    <p class="meta">对应源码为 <code>Assets/Revolution/Runtime/RevModel/</code>。适合已经跑过金币 Demo，想理解提交顺序、失败恢复和性能边界的读者。</p>
+  </div>
+</header>
+
+<main>
+
+  <nav class="toc" aria-label="目录">
+    <ol>
+      <li><a href="#origin">设计起源 · 一份数据为什么需要一个主人</a></li>
+      <li><a href="#overview">〇、三句话速览</a></li>
+      <li><a href="#ownership">1、分层和联动 · 哪个系统管哪件事</a></li>
+      <li><a href="#commit">2、一次 Set 怎样到达界面</a></li>
+      <li><a href="#lifetime">3、退局和失败 · 版本、失效与保存</a></li>
+      <li><a href="#case-study">4、实战复盘 · RevGame 音量设置怎么落地</a></li>
+      <li><a href="#performance">5、内存、CPU 和验证边界</a></li>
+      <li><a href="#source">6、关键源码索引</a></li>
+    </ol>
+  </nav>
+
+  <section id="origin">
+    <h2><span class="num">源</span>设计起源 · 一份数据为什么需要一个主人</h2>
+
+    <div class="callout">
+      <span class="t">从金币 Demo 想起</span>
+      <p>背包和屏幕上的金币数来自同一个写侧。业务提交一次加金币，两个读取方都能从同一份值拿到结果。</p>
+    </div>
+
+    <p>滑杆每次移动都即时写盘，可能打断界面响应。上一局的异步请求在退局后才返回，可能覆盖新局数据。RevModel 把<b>数据归属、写入顺序、通知和保存时机</b>集中到一个实例管理，规则和实际提交点由业务决定。</p>
+
+    <p><a href="RevModel使用说明.html#quickstart">先跑金币 Demo</a></p>
+
+  </section>
+
+  <section id="overview">
+    <h2><span class="num">0</span>三句话速览</h2>
+
+    <ol>
+      <li><b>谁负责业务规则，谁持有写侧。</b> 每个模型持有一份当前值。正式档、隔离测试和不同局次可以各有独立实例。</li>
+      <li><b>谁要显示，就给谁只读视图。</b> 一次提交将整份值写好，随后观察方读取这一版。</li>
+      <li><b>谁拥有这个阶段，谁决定模型活多久。</b> 对局域回收局内模型，常驻服务释放跨场景模型。</li>
+    </ol>
+
+  </section>
+
+  <section id="ownership">
+    <h2><span class="num">1</span>分层和联动 · 哪个系统管哪件事</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">模块</th><th scope="col">职责</th><th scope="col">接线方式</th></tr></thead>
+        <tbody>
+          <tr><td><code>RevModel</code>、<code>RevModelStore&lt;T&gt;</code>、<code>RevModelView&lt;T&gt;</code></td><td>持有当前值，做相等判断、版本管理、通知和保存调度。</td><td>业务拥有写侧，消费者持有只读视图。</td></tr>
+          <tr><td><code>RevScope</code>、FSM、<code>RevLogic</code></td><td>管理游戏阶段和域的进入、退出。</td><td>进局使用 <code>CreateScoped</code>。域关闭后旧实例的外部读写失效。</td></tr>
+          <tr><td><code>RevServices</code></td><td>装配常驻业务宿主。</td><td>由容器拥有的服务在自身释放时 <code>Dispose</code> 所持模型。</td></tr>
+          <tr><td><code>RevUI</code></td><td>按字段刷新界面，管理当次面板接线。</td><td><code>OnOpen</code> 里调用 <code>CreateStateBinding(view)</code>，关页或交割取消时自动解绑。</td></tr>
+          <tr><td><code>RevSaveCheckpoint</code>、<code>RevTimer</code>、<code>RevAppLifecycle</code></td><td>合并保存，接入非缩放时间和应用生命周期。</td><td>业务提供恢复和写入函数，并解释之前的存档格式。</td></tr>
+          <tr><td><code>RevTask</code>、<code>RevScopedOperations</code></td><td>处理跨帧等待和取消。</td><td>主线程按原实例和预期版本尝试提交。</td></tr>
+          <tr><td><code>RevEvent</code>、<code>RevGM</code>、<code>RevMCP</code></td><td>发布跨系统业务事件，走现有业务入口触发和验证。</td><td>模型变化可直接用视图接线。自动化通过业务指令执行后读取状态。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>静态策划表由 <code>RevDataTableManager</code> 读取。棋盘索引、试算工作区、实体列和回放使用自己的结构，对外有共享读数时可在实际业务提交点输出一份小快照。</p>
+
+  </section>
+
+  <section id="commit">
+    <h2><span class="num">2</span>一次 Set 怎样到达界面</h2>
+
+    <h3>2.1 先提交整份值，再通知</h3>
+
+    <ol>
+      <li>调用 <code>Set</code> 之前，业务先算出下一份完整状态。框架检查实例寿命，禁止在该模型自己的通知或保存回调中重入写入。</li>
+      <li>调用 <code>IEquatable&lt;T&gt;</code> 比较新旧值。相同值直接返回 <code>false</code>。</li>
+      <li>整份值写入后，实例版本加一。持久模型登记保存需求，即时模式会在这里尝试写入存储。</li>
+      <li>按登记顺序通知观察者。订阅函数此时读到的是已经提交的新值。面板一轮刷新只读取一次快照。</li>
+    </ol>
+
+    <pre tabindex="0">业务调用 Set(next)
+    ↓
+检查寿命和重入 → 比较新旧值
+    ↓
+写入整份快照 → 版本加一
+    ↓
+登记保存需求 → 通知当前观察者</pre>
+
+    <div class="callout good">
+      <span class="t">金币 Demo 里恰好两次变更</span>
+      <p>从 0 到 1 会通知。从 1 再写到 1 会被过滤。从 1 到 2 会再次通知。初次打印来自界面主动读出的 0。</p>
+    </div>
+
+    <h3>2.2 为什么派发过程中也可以取消观察</h3>
+
+    <p>开始派发时记下遍历范围。新增的订阅从下一轮开始，取消的条目先置空，等这一轮结束后再整理列表。其余有效回调按原顺序运行。某个回调抛出异常时框架会记日志，继续通知其余有效观察者。模型或域关闭时停止剩余通知。</p>
+
+    <h3>2.3 为什么同一模型禁止重入写入</h3>
+
+    <p>如果前面的观察者直接提交下一版，后面的观察者会读到另一份值。业务可以等通知结束后再发下一条指令。同一模型重入时 <code>Set</code> 抛异常，<code>TrySet</code> 返回 <code>false</code>。</p>
+
+  </section>
+
+  <section id="lifetime">
+    <h2><span class="num">3</span>退局和失败 · 版本、失效与保存</h2>
+
+    <h3>3.1 版本如何挡住迟到结果</h3>
+
+    <p>房间读到金币为 6 时发起请求，玩家在等待时又捡了两枚金币。返回后用旧版本 <code>TrySet</code> 会被拒绝。<code>TryRead</code> 一次取得当前值和版本，结果回到主线程后，业务还需要检查当前操作许可。</p>
+
+    <div class="callout warn">
+      <span class="t">同名房间可以是两次不同的对局</span>
+      <p>新模型的版本也从 0 开始。保留发请求时的原实例和版本，避免将旧版本误交给新房间。退域后旧视图 <code>TryRead</code> 返回 <code>false</code>，同步 <code>Read</code> 抛出释放异常。</p>
+    </div>
+
+    <h3>3.2 什么时候落盘，保存失败怎么办</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">时点</th><th scope="col">内部状态</th></tr></thead>
+        <tbody>
+          <tr><td>模型创建</td><td>成功读到业务存档后才建立检查点。默认值和旧格式转换由恢复函数处理。</td></tr>
+          <tr><td>模型提交</td><td>先更新内存。<code>Immediate</code> 立刻尝试写入，<code>Deferred</code> 安排合并窗口，<code>Checkpoint</code> 等显式刷新或启用的应用事件。</td></tr>
+          <tr><td>保存失败</td><td>仍开放的模型保留待保存标记。自动尝试会记日志，显式 <code>Flush()</code> 会抛出错误以便调用者处理。</td></tr>
+          <tr><td>退域或释放</td><td>停止外部读写，尝试使用最后一份内部值保存，随后释放计时器、应用事件、观察者和宿主引用。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>默认会在切后台和正常退出时刷新待保存数据。<code>flushOnPause: false</code> 会关闭这两项应用事件接线。需要确认写盘才能推进的业务，在结束模型寿命前显式 <code>Flush()</code> 并处理失败。文件存档可以复用 <code>RevFileSave</code> 的槽位和主备档规则。</p>
+
+  </section>
+
+  <section id="case-study">
+    <h2><span class="num">4</span>实战复盘 · RevGame 音量设置怎么落地</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">玩家动作</th><th scope="col">实际代码入口</th><th scope="col">这个设计解决什么</th></tr></thead>
+        <tbody>
+          <tr><td>打开设置页</td><td><code>AudioSettingsPanel.OnOpen</code> 绑定只读视图后刷新初值。</td><td>新开面板从业务模型读取当前值。</td></tr>
+          <tr><td>拖动滑杆或切换静音</td><td><code>GameAudioSettings.SetVolume</code> / <code>SetMuted</code> 提交 <code>AudioSettingsFrame</code>。</td><td>音量与静音同属一份快照，声音和界面各自读取。</td></tr>
+          <tr><td>点恢复默认</td><td><code>RestoreDefault</code> 一次提交默认音量和解除静音。</td><td>一次业务动作只需要一轮通知。</td></tr>
+          <tr><td>关闭并重开</td><td><code>OnClose</code> 提交待保存设置，当次面板接线自动拆除。</td><td>关页期间设置仍可改变，下一次打开会显示最新值。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>声音总线应用实际 BGM 音量，界面将值显示成百分比。存档继续使用原有音量键和静音子键，合并窗口内以最新值为准。</p>
+
+    <p>真实资源包验收中，读数从 60% 改到 23%，恢复默认后回到 60%。在关页期间用测试命令改为 41%，重开读到 41%。局内棋盘教学则验证了同一套寿命规则，完成教学退回大厅后，旧教学状态随域回收。 <a href="https://github.com/Yokino337088/Revolution/wiki/让游戏数据在更新后自动通知和保存">RevGame 接入实测</a></p>
+
+  </section>
+
+  <section id="performance">
+    <h2><span class="num">5</span>内存、CPU 和验证边界</h2>
+
+    <h3>5.1 稳定运行时做的工作</h3>
+
+    <ul>
+      <li><b>小值类型。</b> <code>T</code> 是实现 <code>IEquatable&lt;T&gt;</code> 的 <code>unmanaged</code> 值类型。模型只存一份当前值，不维护版本历史。复制和比较的成本随业务数据类型而变。</li>
+      <li><b>按变化通知。</b> 相同值只做比较。真正变化才提交、通知和登记保存。观察容器按需创建，派发时不复制列表。</li>
+      <li><b>按需保存。</b> 延迟窗口复用保存委托和已有计时器。编码及 I/O 在业务写入适配器执行时发生。</li>
+    </ul>
+
+    <h3>5.2 实测覆盖到哪一层</h3>
+
+    <p>Windows Unity 2022.3.15f1c1 Editor，Intel Core i7-13700。预热泛型及观察者后，以故意分配校验主线程 <code>GC.Alloc</code> 采样。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">负载</th><th scope="col">结果</th></tr></thead>
+        <tbody>
+          <tr><td>读、变化提交、重复写入及 1 个观察者，每轮 20 万组，5 轮</td><td>每轮 <code>0 B</code> 托管分配。中位 <code>9.248 ms</code>。</td></tr>
+          <tr><td>直接字段写入并执行回调的轻量对照</td><td>中位 <code>0.440 ms</code>。</td></tr>
+          <tr><td>10 万次延迟标脏，使用内存适配器</td><td><code>0 B</code> 托管分配，检查点提交 1 次。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <span class="t">模型热路径和业务成本分开看</span>
+      <p>上述数字覆盖预热后的模型内核。创建与订阅、界面文字生成、存档编码和实际写盘有各自的成本。</p>
+    </div>
+
+  </section>
+
+  <section id="source">
+    <h2><span class="num">6</span>关键源码索引</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">文件</th><th scope="col">从哪里看</th></tr></thead>
+        <tbody>
+          <tr><td><code>RevModel.cs</code></td><td>创建、恢复、作用域归属和保存模式。</td></tr>
+          <tr><td><code>RevModelStore.cs</code></td><td>整份值提交、版本检查、观察派发与释放。</td></tr>
+          <tr><td><code>RevModelView.cs</code></td><td>只读视图、失效状态和订阅句柄。</td></tr>
+          <tr><td><code>RevSaveCheckpoint.cs</code></td><td>标脏、合并窗口、显式提交和应用生命周期。</td></tr>
+          <tr><td><code>RevUIPanel.cs</code>、<code>RevUIStateBinding.cs</code></td><td>面板接入、字段比较与关页解绑。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><a href="https://github.com/Yokino337088/Revolution/tree/main/RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevModel">RevModel 源码目录</a> · <a href="RevModel使用说明.html">返回使用说明</a> · <a href="../index.html">返回文档总入口</a></p>
+
+  </section>
+
 </main>
-<footer>Revolution · <a href="../index.html">文档总入口</a> · <a href="RevModel架构解析.md">Markdown</a></footer>
-</body></html>
+
+<footer>
+  Revolution · 数据模型　|　<a href="RevModel使用说明.html">使用说明</a>　|　<a href="RevModel架构解析.md">Markdown 源文档</a>　|　<a href="../index.html">文档总入口</a>
+</footer>
+
+</body>
+</html>

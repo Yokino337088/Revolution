@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RevModel 数据模型使用说明</title>
+<title>RevModel 数据模型 · 使用说明</title>
 <style>
 /* ============================================================
    Revolution 文档 · 公共样式
-   —— 文档站公共样式：全站文档（31 份）都采用「样式内联」的自包含写法，本文件是样式来源与参考。
-   ★ 改这里的样式后，请同步更新各文档内联的那段（否则线上/本地会出现两种观感）。
-     为什么不用外链：<link href="../assets/docs.css"> 在「单独打开 / IDE 预览（虚拟根）/ 单文件分享」时
-     解析不到 → 页面会退化成一坨无样式 HTML（历史事故）。
+   —— 与 assets/docs.css 同一套视觉语言（配色 / 字体 / 组件）。
+   ★ 本套文档刻意「自包含」：样式内联在 <head> 里，不依赖外部文件 ——
+     因为外链样式在「单独打开 / IDE 预览（虚拟根）/ 单文件分享」时解析不到，
+     页面会退化成一坨无样式 HTML（详见仓库提交说明）。
+     新增文档：复制本段样式（或从 assets/docs.css 取值）内联进来即可。
    兼容类名：hero / toc / callout(good|warn|bad) / plain / table-wrap / card / cheat / cmp / flow / pre
    ============================================================ */
 :root{
@@ -138,83 +139,262 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 </style>
 </head>
 <body>
-<header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · REVMODEL</span><h1>RevModel 数据模型使用说明</h1></div></header>
-<main class="wrap">
-<section class="toc"><h2>目录</h2><ol><li><a href="#s1">一局内的数据</a></li><li><a href="#s2">让界面随着数据更新</a></li><li><a href="#s3">接回已有存档</a></li><li><a href="#s4">处理迟到结果</a></li><li><a href="#s5">写入边界和性能</a></li></ol></section>
-<section id="s1"><h2>一局内的数据</h2>
-<p>把经常一起变动的字段放进同一个小值类型。状态在业务提交点一次写入。下面的棋局模型用一个整型表示棋子数，和进局时拿到的 RevScope 同寿命。</p>
-<pre><code class="language-text">RevModelStore&lt;int&gt; pieces = RevModel.CreateScoped(0, matchScope, observerCapacity: 1);
-RevModelView&lt;int&gt; view = pieces.View;
 
-// 可在面板、长生命周期观察方或测试中持有一次订阅。
-using RevModelSubscription subscription = view.Subscribe(Refresh);
-Refresh();
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker">使用说明 · 从零到能写业务</span>
+    <h1>RevModel 数据模型 · 使用说明</h1>
+    <p>玩家捡到一枚金币，背包和屏幕上的数字都应该跟着加一。<b>用 RevModel 记住这个数字，改一次，关心它的界面就会收到通知。</b></p>
+    <p class="meta">动手目标 · 复制脚本跑出第一个金币模型 · 让界面自动刷新 · 选对退局回收和保存方式</p>
+  </div>
+  <div class="deco" aria-hidden="true"></div>
+</header>
 
-void Refresh()
+<main>
+
+  <nav class="toc" aria-label="目录">
+    <ol>
+      <li><a href="#intro">〇、它是干什么的</a></li>
+      <li><a href="#quickstart">一、3 分钟跑起来（可粘贴）</a></li>
+      <li><a href="#demo">二、Demo 拆解 · 为什么只会打印三次</a></li>
+      <li><a href="#api">三、「我想做什么」对照表</a></li>
+      <li><a href="#wire">四、接到自己的界面和存档</a></li>
+      <li><a href="#revgame">五、实战案例 · RevGame 的音量设置</a></li>
+      <li><a href="#troubleshooting">六、新手排错 · 数字没变、重开没存怎么办</a></li>
+    </ol>
+  </nav>
+
+  <section id="intro">
+    <h2><span class="num">〇</span>它是干什么的</h2>
+    <p class="lead">把 RevModel 想成几个界面共用的一份金币账本。账本由负责金币规则的业务持有。</p>
+
+    <div class="plain">
+      <span class="tag">人话</span>
+      <p><b>金币有几个地方要显示，真正的数字只留一份。</b> 玩家捡到金币后，金币业务确认可以加一，把新值交给模型。背包和屏幕上的计数各自读取这份新值。</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">代码里的名字</th><th scope="col">看懂它就够了</th></tr></thead>
+        <tbody>
+          <tr><td>写侧 <code>RevModelStore&lt;T&gt;</code></td><td>业务持有的账本。用 <code>Set</code> 把新值记进去。<code>T</code> 是账本里数据的类型，金币数量可直接用 <code>int</code>。</td></tr>
+          <tr><td>只读视图 <code>RevModelView&lt;T&gt;</code></td><td>给界面用的读数入口。用 <code>Read</code> 读当前值，需要跟着变化时用 <code>Subscribe</code>。</td></tr>
+          <tr><td>快照</td><td>模型当前保存的一份值。例如金币数是 <code>3</code>。音量和静音也可以合在一起，读一次就能拿到两项。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout good">
+      <span class="t">先记住三步</span>
+      <p>创建账本 → 界面读取并订阅 → 业务用 <code>Set</code> 交付新值。第一次读到什么，由你传入的初始值决定。</p>
+    </div>
+
+  </section>
+
+  <section id="quickstart">
+    <h2><span class="num">一</span>3 分钟跑起来（可粘贴）</h2>
+    <p class="lead">这个金币 Demo 用 Unity Console 代替屏幕计数，只需一个空物体和一个脚本。</p>
+
+    <ol>
+      <li>打开已导入 Revolution 的 Unity 工程。在 <code>Assets</code> 下创建 <code>RevModelCoinDemo.cs</code>，把下面这段完整代码粘进去。</li>
+      <li>在空场景里建一个空的 GameObject，把 <code>RevModelCoinDemo</code> 拖到这个物体上。打开 <code>Window → General → Console</code>，点击 Play。</li>
+      <li>确认 Console 里本示例依次打印 <code>金币：0</code>、<code>金币：1</code>、<code>金币：2</code>。连着两次写 <code>1</code>，只会看到一条 <code>金币：1</code>。</li>
+    </ol>
+
+    <pre tabindex="0"><span class="k">using</span> Revolution;
+<span class="k">using</span> UnityEngine;
+
+<span class="c">/// &lt;summary&gt;按一次 Play，观察金币读取、变化通知和重复值过滤。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> RevModelCoinDemo : MonoBehaviour
 {
-    RenderCount(view.Read());
-}
+    <span class="c">/// &lt;summary&gt;进入场景后跑一遍金币流程，示例结束时归还模型和订阅。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> Start()
+    {
+        <span class="k">using</span> <span class="k">var</span> coins = RevModel.Create(<span class="n">0</span>);
+        RevModelView&lt;<span class="k">int</span>&gt; view = coins.View;
 
-// 业务先确认落子成功，再提交新数量。
-pieces.Set(1);</code></pre>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>数据的寿命</th>
-<th>创建方式</th>
-<th>持有者</th>
-</tr>
-</thead>
-<tbody>
-<tr><td>本局、房间或某个页面流程</td><td><code>RevModel.CreateScoped(initial, scope)</code></td><td><code>RevScope</code>。省略参数时继承当前有效域</td></tr>
-<tr><td>跨场景共享状态或独立试验</td><td><code>RevModel.Create(initial)</code></td><td>创建者。常驻服务在 <code>Dispose</code> 时释放写侧</td></tr>
-<tr><td>玩家偏好、教学进度等可持久化数据</td><td><code>RevModel.CreatePersistent(restore, save, ...)</code></td><td>有显式域时随域退出，否则由服务持有</td></tr>
-</tbody></table></div></section>
-<section id="s2"><h2>让界面随着数据更新</h2>
-<p>面板在 <code>OnOpen</code> 接收业务服务交付的只读视图。绑定读取一次快照，按字段比较后更新控件。按钮仍然走业务服务的指令。</p>
-<pre><code class="language-text">protected override void OnOpen()
+        <span class="c">// 先接上变化通知，再主动显示初值。</span>
+        <span class="k">using</span> <span class="k">var</span> subscription = view.Subscribe(Render);
+        Render();
+
+        coins.Set(<span class="n">1</span>);
+        coins.Set(<span class="n">1</span>); <span class="c">// 和当前值一样，这次没有新通知。</span>
+        coins.Set(<span class="n">2</span>);
+
+        <span class="c">/// &lt;summary&gt;模拟界面显示，始终从只读视图取当前金币数。&lt;/summary&gt;</span>
+        <span class="k">void</span> Render()
+        {
+            Debug.Log(<span class="s">$&quot;金币：{view.Read()}&quot;</span>);
+        }
+    }
+}</pre>
+
+    <div class="callout good">
+      <span class="t">Console 应该出现</span>
+      <p>三条来自本脚本的消息。最后一次 <code>Set(2)</code> 通知到达后，<code>Render</code> 读取的是 <code>2</code>。</p>
+    </div>
+
+    <pre tabindex="0">金币：0
+金币：1
+金币：2</pre>
+
+  </section>
+
+  <section id="demo">
+    <h2><span class="num">二</span>Demo 拆解 · 为什么只会打印三次</h2>
+    <p class="lead">跟着 Console 的顺序看一遍，再把 Render 换成自己的界面更新。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">执行到这里</th><th scope="col">发生了什么</th></tr></thead>
+        <tbody>
+          <tr><td><code>RevModel.Create(0)</code></td><td>创建金币模型，当前金币为 0。</td></tr>
+          <tr><td><code>view.Subscribe(Render)</code> 后调用 <code>Render()</code></td><td>订阅只登记后续通知。手动调用这次 <code>Render()</code>，所以一开始显示 0。</td></tr>
+          <tr><td>第一次 <code>coins.Set(1)</code></td><td>模型先记下 1，再调用 <code>Render()</code>，所以打印 1。</td></tr>
+          <tr><td>再次 <code>coins.Set(1)</code></td><td>值相同，<code>Set</code> 返回 <code>false</code>，没有新日志。</td></tr>
+          <tr><td><code>coins.Set(2)</code></td><td>值变为 2，再通知一次。</td></tr>
+          <tr><td><code>Start</code> 方法结束</td><td><code>using var</code> 会在当前方法结束时自动调用 <code>Dispose()</code>，先解绑本次订阅，再释放模型。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <span class="t">动手改一行</span>
+      <p>把最后的 <code>coins.Set(2)</code> 改为 <code>coins.Set(10)</code>。重新 Play，前两条日志仍是 0 和 1，最后一条变成 10。实际游戏中，捡金币的业务代码会用规则算出这个新值。</p>
+    </div>
+
+    <div class="callout warn">
+      <span class="t">正式对局要把账本活到退局</span>
+      <p>这个 Demo 故意在 <code>Start</code> 内跑完。金币要在整局随时读取时，由对局宿主持有模型，并用 <code>RevModel.CreateScoped(0, matchScope)</code> 绑定当前对局。退局时 <code>RevScope</code> 会负责收回。</p>
+    </div>
+
+  </section>
+
+  <section id="api">
+    <h2><span class="num">三</span>「我想做什么」对照表</h2>
+    <p class="lead">先决定数据要活多久，再决定界面怎么读它。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">我想做什么</th><th scope="col">调用什么</th><th scope="col">需要记住</th></tr></thead>
+        <tbody>
+          <tr><td>临时记一个数</td><td><code>RevModel.Create(initial)</code></td><td>创建者在寿命结束时调用 <code>Dispose()</code>。常驻服务可在自身的 <code>Dispose()</code> 中释放模型。</td></tr>
+          <tr><td>进入对局建账，退局回收</td><td><code>RevModel.CreateScoped(initial, scope)</code></td><td>传入流程开启的域句柄。省略时使用当前有效域。域关闭后旧视图失效。</td></tr>
+          <tr><td>重开游戏也能恢复</td><td><code>RevModel.CreatePersistent(restore, save, ...)</code></td><td>提供读取和写入函数。有显式 <code>scope</code> 时归该域，否则归创建者。</td></tr>
+          <tr><td>界面先显示，再跟着变</td><td><code>view.Read()</code>、<code>view.Subscribe(Refresh)</code></td><td><code>Read()</code> 取当前值。手动订阅会返回一个句柄，关页时释放。</td></tr>
+          <tr><td>判断数据有没有改</td><td><code>store.Set(next)</code></td><td>值变了返回 <code>true</code>。相同值返回 <code>false</code>。</td></tr>
+          <tr><td>网络或异步结果晚回来</td><td><code>view.TryRead(out value, out version)</code>、<code>store.TrySet(version, next)</code></td><td>用原模型和原版本完成条件写入。失效时返回 <code>false</code>，同版本的相同值仍算接收成功。</td></tr>
+          <tr><td>关窗或结算前存一次</td><td><code>store.Flush()</code></td><td>持久模型有待保存的值才写入。显式写入失败时由调用者处理。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+  <section id="wire">
+    <h2><span class="num">四</span>接到自己的界面和存档</h2>
+    <p class="lead">继续用这个金币数，从 Console 走到界面，再走到本地存档。</p>
+
+    <h3>4.1 在已有 RevUIPanel 里绑定金币标签</h3>
+
+    <p>在面板的 <code>OnOpen</code> 中，把业务提供的 <code>RevModelView&lt;int&gt;</code> 和已经绑定好的文本控件传给下面的方法。先调用 <code>Refresh()</code> 显示初始金币。后面的变化自动更新，关闭面板时框架自动解绑。</p>
+
+    <pre tabindex="0"><span class="c">/// &lt;summary&gt;为当前打开的面板接上金币读数，关页时框架会解绑。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> BindCoins(RevModelView&lt;<span class="k">int</span>&gt; coins, UnityEngine.UI.Text label)
 {
-    RevModelView&lt;int&gt; count = RevServices.GetRequired&lt;MatchHudService&gt;().PieceCount;
-    RevUIStateBinding&lt;int&gt; binding = CreateStateBinding(count);
-    binding.Bind(value =&gt; value, RenderCount);
+    <span class="k">var</span> binding = CreateStateBinding(coins);
+    binding.Bind(value =&gt; value, value =&gt; label.text = value.ToString());
     binding.Refresh();
-}</code></pre>
-<p><code>Refresh</code> 负责初次显示。后面的提交自动刷新，关窗或交割取消时自动解绑。观察回调按接入顺序执行。回调中取消的登记立即失效，新登记从下一次提交开始。监听访问同一份已提交数据，回调中要处理下一条业务命令时，由流程在此轮结束后发起。</p></section>
-<section id="s3"><h2>接回已有存档</h2>
-<p>下例沿用已有的键和值格式。适配器接手格式、默认值、损坏检查和迁移。恢复函数只运行一次。</p>
-<pre><code class="language-text">const string key = "Game.Score.v1";
-RevModelStore&lt;int&gt; score = RevModel.CreatePersistent(
-    () =&gt; PlayerPrefs.GetInt(key, 0),
-    (in int value) =&gt;
+}</pre>
+
+    <h3>4.2 让金币在下次启动时恢复</h3>
+
+    <p>下面是业务初始化处的接法。<code>PlayerPrefs</code> 是 Unity 的本地键值存储。<code>restore</code> 在创建时读取一次，<code>save</code> 在保存时写入框架传来的最新值。有旧存档的项目继续用原来的键和值类型。</p>
+
+    <pre tabindex="0"><span class="k">const</span> string key = <span class="s">&quot;RevModel.CoinDemo.v1&quot;</span>;
+RevModelStore&lt;<span class="k">int</span>&gt; coins = RevModel.CreatePersistent(
+    restore: () =&gt; PlayerPrefs.GetInt(key, <span class="n">0</span>),
+    save: (<span class="k">in</span> <span class="k">int</span> value) =&gt;
     {
         PlayerPrefs.SetInt(key, value);
         PlayerPrefs.Save();
     },
     mode: RevModelSaveMode.Deferred,
-    delaySeconds: 2f);</code></pre>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>模式</th>
-<th>提交时机</th>
-</tr>
-</thead>
-<tbody>
-<tr><td><code>Immediate</code></td><td>每次真实变化后立即尝试保存，适用于低频记账</td></tr>
-<tr><td><code>Deferred</code></td><td>第一次变化启动非缩放计时窗口，窗口内合并，保存最新快照</td></tr>
-<tr><td><code>Checkpoint</code></td><td>在业务的安全点显式调用 <code>Flush()</code></td></tr>
-</tbody></table></div>
-<p>默认情况下，三种模式都会在应用切后台及退出时刷新脏状态，模型释放时也会尝试提交。关闭应用事件接线时传 <code>flushOnPause: false</code>，可由项目明确控制应用事件。后台和定时触发的失败会写日志并保留待保存标记。显式 <code>Flush</code> 在失败时抛出异常，可交给交割流程重试。需要在失败后保持活跃并重试时，先成功 <code>Flush</code> 再结束模型寿命。</p></section>
-<section id="s4"><h2>处理迟到结果</h2>
-<p>发请求之前，用 <code>view.TryRead(out snapshot, out version)</code> 取同一实例的快照和版本，并保留该实例的写侧。返回后到 Unity 主线程，先核对业务许可和房间身份，再用 <code>store.TrySet(version, next)</code>。域已退出、写侧已关闭或期间发生过改变时，结果会被拒绝。每个实例独立计数，版本要与原实例一起使用。</p></section>
-<section id="s5"><h2>写入边界和性能</h2>
-<ul>
-<li><code>T</code> 使用实现 <code>IEquatable&amp;lt;T&amp;gt;</code> 的小型 <code>unmanaged</code> 值类型。多个需一起生效的字段在同一个快照内提交。相等比较应覆盖所有对外可观察的字段。</li>
-<li><code>Set</code> 返回是否实际改变。 <code>TrySet</code> 返回条件写入是否被接收。版本吻合的重复写入会被接收，版本保持原值。</li>
-<li>造模、建立监听及存储读写发生在各自生命周期。预热后的快照读取、变化提交、相同值写入及已登记观察派发可以独立测量托管分配。</li>
-<li>使用现有 <code>RevDataTableManager</code> 读取策划配置。棋盘索引、实体组件列和整局回放由各自领域结构维护。需要给 UI 或跨系统使用时，在实际业务提交点公开小快照。</li>
-</ul>
-<p><a href="RevModel架构解析.md">RevModel 架构解析</a> · <a href="../编程范式/Revolution官方编程架构规范.md">官方编程范式</a></p></section>
+    delaySeconds: 2f);</pre>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">保存模式</th><th scope="col">什么时候写</th><th scope="col">适合什么</th></tr></thead>
+        <tbody>
+          <tr><td><code>Immediate</code></td><td>每次值有变化时立刻尝试。</td><td>低频记录，例如领完奖励后记已领取。</td></tr>
+          <tr><td><code>Deferred</code></td><td>从首次变化起等一个非缩放时间窗口，把窗口内的变化合成一次写入。</td><td>滑杆、频繁累加的金币或积分。</td></tr>
+          <tr><td><code>Checkpoint</code></td><td>由业务在指定时机调用 <code>Flush()</code>，例如结算确认。</td><td>项目有明确的持久化时机。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <span class="t">能看到新值和存盘是两件事</span>
+      <p>界面提交后马上读到新值。默认启用切后台和正常退出保存，模型释放时也会尝试提交待写数据。写入失败时，可在模型仍活跃时再次 <code>Flush()</code>。</p>
+    </div>
+
+  </section>
+
+  <section id="revgame">
+    <h2><span class="num">五</span>实战案例 · RevGame 的音量设置</h2>
+    <p class="lead">金币 Demo 只记一个数。实际设置页把音量和静音一起存进一份快照。</p>
+
+    <div class="flow">
+      <span class="n">玩家拖滑杆</span>
+      <span class="ar" aria-hidden="true">→</span>
+      <span class="n">设置服务校验音量</span>
+      <span class="ar" aria-hidden="true">→</span>
+      <span class="n">RevModel 提交设置</span>
+      <span class="ar" aria-hidden="true">→</span>
+      <span class="n on">声音生效，界面读新值</span>
+    </div>
+
+    <ol>
+      <li><code>GameAudioSettings</code> 持有模型。玩家把音量调到 23% 时，服务校验数值范围后，把新音量和当前静音标记一起提交。</li>
+      <li><code>AudioSettingsPanel.OnOpen</code> 从服务拿视图，绑定音量和静音两个字段。初次打开主动显示，提交发生后只更新变化字段。</li>
+      <li>设置用延迟保存合并拖动期间的变化。关页时主动提交待写设置。再打开时，面板重新绑定并读当前值。</li>
+    </ol>
+
+    <div class="callout good">
+      <span class="t">真实 Play 里这样验</span>
+      <p>默认显示 60% → 调到 23% 后马上刷新 → 点恢复默认回到 60% → 关页后用测试命令改为 41% → 重开显示 41%。</p>
+    </div>
+
+    <p><a href="https://github.com/Yokino337088/Revolution/wiki/让游戏数据在更新后自动通知和保存">RevGame 接入实测</a></p>
+
+  </section>
+
+  <section id="troubleshooting">
+    <h2><span class="num">六</span>新手排错 · 数字没变、重开没存怎么办</h2>
+    <p class="lead">从写入入口往后查，先看模型，再看界面和存档。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">现象</th><th scope="col">先查这里</th></tr></thead>
+        <tbody>
+          <tr><td>一打开数字是空的</td><td>在 <code>OnOpen</code> 建立绑定后调用 <code>Refresh()</code>。自己用 <code>Subscribe</code> 时，也要先主动读一次。</td></tr>
+          <tr><td>每次给相同数值都想刷新</td><td>相同值会被跳过。需要重新绘制当前界面时，调用绑定的 <code>Refresh()</code>。</td></tr>
+          <tr><td>重开后是初始值</td><td>检查是否用 <code>CreatePersistent</code>、存档键是否一致、有无保存失败日志。需要当场确认时在模型活着时调用 <code>Flush()</code>。</td></tr>
+          <tr><td>回大厅后旧任务还想写数据</td><td>确认任务保存的是原模型和原版本，回到主线程走 <code>TrySet</code>，域退出或版本过期时拒绝。</td></tr>
+          <tr><td>自定义结构体提交时报类型约束错误</td><td>先用 <code>int</code> 跑 Demo。需要多个字段时，用由数值等非托管值组成的小结构体并实现 <code>IEquatable&lt;T&gt;</code>，把观察方关心的字段都纳入比较。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><a href="RevModel架构解析.html">继续读架构解析</a> · <a href="../index.html">返回文档总入口</a></p>
+
+  </section>
+
 </main>
-<footer>Revolution · <a href="../index.html">文档总入口</a> · <a href="RevModel使用说明.md">Markdown</a></footer>
-</body></html>
+
+<footer>
+  Revolution · 数据模型　|　<a href="RevModel架构解析.html">架构解析</a>　|　<a href="RevModel使用说明.md">Markdown 源文档</a>　|　<a href="../index.html">文档总入口</a>
+</footer>
+
+</body>
+</html>
