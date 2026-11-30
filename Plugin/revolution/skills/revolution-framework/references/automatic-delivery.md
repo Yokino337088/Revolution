@@ -16,6 +16,8 @@
 
 在 `RevUIPanel.OnOpen` 调用 `CreateStateBinding`。用 `Bind` 表达快照字段到控件的映射，用 `Observe` 指定状态变更事件，已有定时刷新也可调用 `Refresh`。同一轮刷新读取一次快照，按字段比较。用 `BindCommand` 将实际按钮、许可、结果提交与错误展示接在一起；关窗、取消交割或销毁自动解绑本轮。新增接线的按钮由一个入口提交，迁移时移除相同动作的旧监听。Editor 的 `ui.binding-check` 按运行时规则核查预制体字段、节点和组件，查看 `errors` 数组。
 
+游戏运行快照可用 `RevModel` 持有。面板用 `CreateStateBinding(modelView)` 接入提交后的通知，退域后原视图自动失效。异步结果在实际业务提交点核对原实例与版本。 [RevModel 数据模型](revmodel.md)
+
 ## 启动、配置与本机保存
 
 `RevStartupPlan.Add` 声明依赖键、异步工作与失败补偿。用 `AddService<TService,TImplementation>` 接现有服务门面，用 `AddTable<T>` 接现有资源表加载。缺失和循环依赖在执行前报告。失败逆序调用已开始项的补偿，预先加载的表保留既有引用。项目提供跨表、资源键和业务数值校验的最后一步。注册清单可由项目生成或在启动接线处维护。
