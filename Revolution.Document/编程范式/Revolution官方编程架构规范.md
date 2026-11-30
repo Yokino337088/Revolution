@@ -14,6 +14,7 @@
 | 游戏阶段、返回式流程 | `RevLightFSM<T>`、`RevLightStackFSM<T>`；AI 用 `RevHeavyFSM<,>` | 阶段状态、合法转移条件、驱动宿主 |
 | 阶段内资源与对象归属 | `RevScope`、`RevDomain`、`RevLogicBase` / `RevLogic` | 自定义域名、各阶段开关域、无界面局内逻辑 |
 | 共享业务能力 | `RevServices`；同接口并行实例隔离才用 `RevServiceLocator.CreateScope()` | 登录/战斗等业务服务与其注册/注销 |
+| 运行数据的快照、通知、版本、寿命与保存 | `RevModel`、`RevModelView<T>` | 数据结构、写入许可、原有存档格式和默认值。 [RevModel 使用说明](../数据模型/RevModel使用说明.md) |
 | UI / 资源 / 对象池 / 配置 | `RevUI`、`RevResManager`、`RevPool`、`RevDataTableManager` | 面板及数据、资源路径、业务配置 |
 | 通知 / 时间 / 每帧 / 异步 / 动作 | `RevEvent`、`RevTimer`、`RevMono`、`RevTask`、`RevSequence` | 事件语义、任务取消、演出规则 |
 | 输入 / 音频 / 观察 | `RevInput`、`RevSound`、`RevLog` | 绑定与交互、日志标签、失败处理 |

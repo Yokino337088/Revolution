@@ -579,6 +579,7 @@ finally
 | 异步等待、组合与取消 | `RevTask` 作为业务异步基建，跨帧提交仍须核对原请求身份。 [API 与纪律](Skills/revolution-framework/references/modules-core.md) | 加载、开 Gal 与等待资源复用这一条异步线，退场处理迟到结果。 |
 | 纯 C# 对象的帧驱动 | `RevMono` 统一帧回调与旧协程桥接，回调登记所属 owner。 [使用说明](Revolution.Document/公共Mono模块/公共Mono模块使用说明.md) | 业务对象无需各建隐藏 Mono 宿主，按对象或域释放。 |
 | 跨模块通知 | `RevEvent` 登记、派发、按 owner 移除；同名事件维持一种签名。 [使用说明](Revolution.Document/事件系统/事件系统使用说明.md) | 命中、死亡、阶段切换通知相关显示，监听者归属可追。 |
+| 游戏运行数据 | `RevModel` 自动管理快照版本、通知、退域回收和保存。 [使用说明](Revolution.Document/数据模型/RevModel使用说明.md) · [架构解析](Revolution.Document/数据模型/RevModel架构解析.md) | 音量、积分、剧情与教学进度沿业务入口提交。 |
 | 共享服务与实例隔离 | 默认 `RevServices` 注册/获取/注销；确需并行实例才用 `RevServiceLocator` 的独立容器/作用域。 [使用说明](Revolution.Document/服务定位器/服务定位器使用说明.md) | 战斗、音量、图集与进度从启动装配点查来源，注销按创建责任处置。 |
 | 高频对象复用 | `RevPool` 管 GameObject，`RevRefPool` 管纯 C# 对象，取用与回池按契约配对。 [使用说明](Revolution.Document/对象池/对象池使用说明.md) | 棋子、弹道、飘字和特效回池，不让旧回调污染下一次使用。 |
 | 键鼠、手柄、触屏与门禁 | `RevInput` 提供动作、改键、屏蔽和手势，业务走事件入口。 [使用说明](Revolution.Document/输入系统/输入系统使用说明.md) | 游戏指针与拖页适配自己的玩家链；过场/弹窗不能越权落子。 |

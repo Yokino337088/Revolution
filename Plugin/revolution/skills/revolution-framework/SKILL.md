@@ -1,6 +1,6 @@
 ---
 name: revolution-framework
-description: 使用或维护 Revolution Unity 框架时选择公开门面、FSM、RevScope、UI、资源和开发态自动化契约。用于功能实现、UI 预制体和面板自适应、框架改动、排错和代码审查。
+description: 使用或维护 Revolution Unity 框架时选择公开门面、FSM、RevScope、RevModel 数据层、UI、资源和开发态自动化契约。用于功能实现、UI 预制体和面板自适应、框架改动、排错和代码审查。
 ---
 
 # Revolution 框架开发
@@ -16,6 +16,7 @@ description: 使用或维护 Revolution Unity 框架时选择公开门面、FSM�
 | 框架选型、API 存不存在 | [决策与不存在清单](references/decision-guide.md)。签名不明确就定位公开定义和同类调用 |
 | 启动、场景与生命周期 | [启动与平台](references/startup-and-platform.md)、[核心门面](references/modules-core.md) 的 RevScene 和 RevScope |
 | 业务只声明条件，框架执行切场、异步、UI、启动、存档与交付 | [业务自动交付契约](references/automatic-delivery.md) |
+| 运行数据、模型快照、只读订阅和存档 | [RevModel 数据模型](references/revmodel.md) |
 | 域内自动归属、预加载保留、退场诊断 | [域所有权和自动回收](references/domain-lifetime.md) |
 | UI 预制体、面板、屏幕适配与动画 | [UI 与分层](references/ui-and-layering.md) · [多画幅自适应布局](references/ui-and-layering.md#多画幅自适应布局) |
 | 页面交割、域内面板缓存、虚拟列表、弹窗调度 | [大型 UI 实现与验收](references/large-ui.md) |
@@ -71,6 +72,7 @@ description: 使用或维护 Revolution Unity 框架时选择公开门面、FSM�
 | 纯 C# 类要每帧回调 / 协程 | `RevMono` | 不摆物体拿 Update/LateUpdate/FixedUpdate | `modules-core.md` §3 |
 | 频繁创建销毁的对象 | `RevPool` / `RevRefPool` | GameObject 池（可 `[RevPoolPrefab]` 按类型取）/ 纯 C# 池 | `modules-core.md` §4 |
 | 一对多解耦通知 | `RevEvent` | 字符串事件名，派发中可安全增删 | `modules-core.md` §5 |
+| 游戏运行数据的状态、版本、通知、回收与保存 | `RevModel`、`RevModelStore<T>`、`RevModelView<T>` | [数据模型](references/revmodel.md) |
 | 跨界面共享的业务能力（注册 / 取用 / 用完注销） | `RevServices`（默认）/ `RevServiceLocator`（作用域·进阶） | 一行 `Register`、一行 `GetRequired`、一行 `Unregister`；每局一份才用 Builder | `modules-core.md` §6 |
 | await 一帧 / 等待 / 取消 | `RevTask` | 轻量单线程异步（框架唯一异步基建） | `modules-core.md` §7 |
 | 切场景 | `RevScene` | 进度永远 0~1，切前按约定清理 | `modules-core.md` §8 |

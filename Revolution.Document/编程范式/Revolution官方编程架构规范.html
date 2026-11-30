@@ -22,6 +22,7 @@ main{max-width:1040px;margin:26px auto 70px;padding:0 20px}section,.toc{backgrou
 <tr><td>游戏阶段 / AI</td><td><code>RevLightFSM</code> / <code>RevLightStackFSM</code> / <code>RevHeavyFSM</code></td><td>状态、合法转移及宿主驱动</td></tr>
 <tr><td>阶段生灭、无界面业务</td><td><code>RevScope</code>、<code>RevDomain</code>、<code>RevLogicBase</code> / <code>RevLogic</code></td><td>自定义域、状态回调开关域、局内业务</td></tr>
 <tr><td>跨域共享能力</td><td><code>RevServices</code>；并行同类实例才用 <code>RevServiceLocator.CreateScope()</code></td><td>项目服务注册与注销</td></tr>
+<tr><td>运行数据的快照、通知、版本、寿命与保存</td><td><code>RevModel</code>、<code>RevModelView&lt;T&gt;</code></td><td>数据结构、写入许可、原有存档格式和默认值。 <a href="../数据模型/RevModel使用说明.html">RevModel 使用说明</a></td></tr>
 <tr><td>UI / 资源 / 池 / 表</td><td><code>RevUI</code>、<code>RevResManager</code>、<code>RevPool</code>、<code>RevDataTableManager</code></td><td>面板、数据、资源路径</td></tr>
 <tr><td>时间 / 通知 / 每帧 / 异步 / 演出</td><td><code>RevTimer</code>、<code>RevEvent</code>、<code>RevMono</code>、<code>RevTask</code>、<code>RevSequence</code></td><td>事件语义、业务取消与演出</td></tr>
 <tr><td>输入 / 音频 / 观察 / 测试</td><td><code>RevInput</code>、<code>RevSound</code>、<code>RevLog</code>、<code>RevGM</code></td><td>绑定、失败观察、受控测试命令</td></tr>
