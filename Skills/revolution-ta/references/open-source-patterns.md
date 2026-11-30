@@ -46,3 +46,11 @@ Unity 源例以 Built-in 和旧版 Post Processing 为主，Houdini、MATLAB 与
 | `ARM-software/astc-encoder`、`microsoft/DirectXTex` | 按通道语义测试压缩和实际格式，按材质 cutoff 评估 Mip 覆盖率。 [纹理处理](distance-fields-and-texture-processing.md#镂空覆盖透明软边与压缩) |
 | `Parrot222/EndlessMeadow`、`Abdns/ImpostorSystem_Unity`、`Unity-Technologies/Graphics` | 固定草簇根点、世界风场与每相机裁剪，比较各档网格、卡片和多方向替身。 [植被与远景 LOD](vegetation-and-impostors.md) |
 | `jastrz/MATmaker`、`Unity-Technologies/Graphics` | 按材质消费者打包通道，预览、保存和重导入各自验证，用统一规则同步材质状态。 [材质与贴图制作工具](material-authoring-tools.md) |
+
+## 贴花、体积和大规模绘制项目
+
+| 来源 | 可迁移的做法 |
+|---|---|
+| `Anatta336/driven-decals`、`ColinLeung-NiloCat/UnityURPUnlitScreenSpaceDecalShader`、`Kink3d/kDecals`、`Unity-Technologies/Graphics` | 在静态网格裁切、屏幕深度投影和随表面受光的渲染通道之间选择，明确接收面、投影范围与版本能力。 [网格贴花与屏幕空间投影](decals-and-surface-projection.md) |
+| `SebLague/Clouds`、`SlightlyMad/VolumetricLights`、`phlippos/unity-urp-volumetric-fog`、`Unity-Technologies/Graphics` | 限定射线积分范围，验证低分辨率边缘、透射率、历史数据与失效。 [体积雾、云与重投影](volumetric-effects.md) |
+| `Unity-Technologies/brg-shooter`、`ellioman/Indirect-Rendering-With-Compute-Shaders`、`Unity-Technologies/mdi-sample` | 从 CPU 提交、GPU 可见性与间接参数逐层验证收益，对不同图形 API 保留适合的绘制路径。 [实例提交与 GPU 遮挡裁剪](gpu-driven-rendering.md) |

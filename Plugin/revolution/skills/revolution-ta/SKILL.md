@@ -1,6 +1,6 @@
 ---
 name: revolution-ta
-description: 在 Unity 与 Revolution 项目中设计、实现、调试和验收 Shader、材质、纹理和渲染特效。涵盖 ShaderLab/HLSL、Shader Graph、卡通着色、校色与材质工具、屏幕空间效果、透明排序、图集与距离场、VAT 与 VFX Graph、植被 LOD、AB 变体及移动端 GPU 性能。
+description: 在 Unity 与 Revolution 项目中设计、实现、调试和验收 Shader、材质、纹理和渲染特效。涵盖 ShaderLab/HLSL、Shader Graph、风格化着色、校色与材质工具、屏幕空间、贴花和体积效果、透明合成、图集与距离场、VAT 与 VFX Graph、植被 LOD、GPU 驱动绘制、AB 变体及移动端性能。
 ---
 
 # Revolution-TA · Unity 技术美术
@@ -19,9 +19,12 @@ description: 在 Unity 与 Revolution 项目中设计、实现、调试和验收
 | 美术工具与 Unity 校色、HDRI、色调映射或光照贴图 | [外观校准与光照烘焙](references/lookdev-and-baking.md) |
 | 相机后处理、场景深度、程序化图形、烟雾或流体 | [相机空间与程序化效果](references/camera-and-procedural-effects.md) |
 | 相交透明网格、粒子层叠或评估 OIT | [透明合成与 OIT](references/transparency-and-oit.md) |
+| 地面标记、贴合网格、投影贴花或接收面串色 | [网格贴花与屏幕空间投影](references/decals-and-surface-projection.md) |
+| 局部雾、体积光、云层、低分辨率漏雾或历史拖影 | [体积雾、云与重投影](references/volumetric-effects.md) |
 | 顶点动画烘焙、大量同类动画、角色表面发射粒子 | [VAT 与蒙皮表面特效](references/vertex-animation-and-mesh-vfx.md) |
 | 距离场图标、缩小后镂空消失、压缩后遮罩串色 | [距离场与纹理处理](references/distance-fields-and-texture-processing.md) |
 | 植被风动、远景网格 LOD 或多视角替身 | [植被与远景 LOD](references/vegetation-and-impostors.md) |
+| 实例提交瓶颈、BRG、间接绘制、Hi-Z 遮挡或可见列表 | [实例提交与 GPU 遮挡裁剪](references/gpu-driven-rendering.md) |
 | 贴图通道打包、材质面板、预览与批量导入 | [材质与贴图制作工具](references/material-authoring-tools.md) |
 | RevGame 开发，查资产目录、真实消费者、图集与 AB 归属 | [RevGame 接入与交付](references/revgame-integration.md) |
 | 找 RevGame 现有 Shader、关键参数和制作位置 | [RevGame Shader 全量索引](references/revgame-catalog.md) |
