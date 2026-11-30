@@ -162,11 +162,12 @@ content.Configure(RevUIAdaptiveLayoutMode.FitDesignFrame, new Vector2(1920f, 108
 
 | 类型 | 怎么用 | 什么时候用 |
 |---|---|---|
-| 节点级 Part | 不加特性，用 `[RevBind]` / `GetComponent` 拿 | 只是把节点上的组件包一层内聚逻辑，零加载 |
+| 节点级 Part | 不加特性，序列化组件用 `[RevBind]`，宿主装配现有节点用 `RevUIPart.Attach<T>(this, node)` | 复用已有布局、控件和包 |
 | 预制体 Part | 类上加 `[RevUIPart(root, name)]`，`RevUIPart.Create<T>(host, parent, onCreated)` | 可跨面板复用的界面块（弹窗、列表项） |
 
 - 面板即宿主：`PartRoot => transform`、`IsHostOpened`、`RequestClose`、`NotifyPartChanged`。
-- Part 状态变化 → 通过宿主通知（`IRevUIPartHost.NotifyPartChanged`），**不要**让 Part 直接找别的面板。
+- Part 状态变化通过 `NotifyHost()` 交给宿主的 `OnPartChanged`。业务规则和切场由宿主决定。
+- 按需出现的模态 Part 可重写 `OnPartBack()` 优先处理返回，并用 `ReleaseOnHostClose` 随宿主关闭归还实例和资源。`Attach` 供既有面板真实子节点使用，跨面板共用的独立预制体走 `Create`。
 
 ## 5. 分层：要不要做 System / BusinessLogic？（结论：不做）
 

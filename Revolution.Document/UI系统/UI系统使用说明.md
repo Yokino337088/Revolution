@@ -508,6 +508,12 @@ public sealed class MainHudPanel : RevUIPanel
 
 `Static` 放常驻且基本不变的 Scene 内容，`Dynamic` 放常驻且频繁变化的 Scene 内容；`Common`（默认）放其余所有面板。现有混合静态/动态内容的预制体若要分到两个画布，需要拆成两个 Scene 面板，**只配置一个属性不会自动把面板内部控件分离**。`Normal` / `Popup` / `Toast` / `Guide` / `Top` 声明成 `Static` 或 `Dynamic` 会被放回 `Common` 并告警，以保证弹窗和引导遮罩位于最上层。切换后继续测 CPU 合批和 Draw Call；没有改善就退回单 Canvas。详见[《架构解析》第五章 · 决策 11](UI系统架构解析.md)。
 
+### 把复用内容交给面板内的 Part
+
+- 已经在面板预制体里的控件组，可以在面板的 `OnBindView` 调用 `RevUIPart.Attach<MyPart>(this, node)`。框架会绑定节点、随面板打开和关闭，同节点重复调用会拿到同一个实例。
+- 设置卡这类跨页面复用的独立预制体，用 `RevUIPart.Create<MyPart>(page, onCreated)` 异步挂到当前页面。为它选择 `ReleaseOnHostClose`，页面离开时会同时关闭并归还资源。
+- 模态 Part 重写 `OnPartBack()`，返回 `true` 时由它处理返回。普通 Part 把点击意图交给 `NotifyHost()`，流程和规则由宿主处理。
+
 ### 面板 / Part / 控件的动画（一行加动效，不依赖 DOTween）
 
 框架自带一套 **UI 专用**的轻量动画库（代码在 `Runtime\RevUISystem\Animation\`，入口 `RevUIAnim`）：零第三方依赖 ✓、每帧零 GC ✓、掉帧不改变动画总时长 ✓（采样模型 + 帧余量结转）。

@@ -646,6 +646,13 @@ RevUISetting.CanvasPlaneDistance = 100f;</pre>
     <code>Normal</code> / <code>Popup</code> / <code>Toast</code> / <code>Guide</code> / <code>Top</code> 声明成 <code>Static</code> 或 <code>Dynamic</code> 会被放回 <code>Common</code> 并告警，以保证弹窗和引导遮罩位于最上层。
     切换后继续测 CPU 合批和 Draw Call；没有改善就退回单 Canvas。详见<a href="UI系统架构解析.html#s5">《架构解析》第五章 · 决策 11</a>。</p>
 
+    <h3>把复用内容交给面板内的 Part</h3>
+    <ul>
+      <li>已经在面板预制体里的控件组，可以在 <code>OnBindView</code> 调用 <code>RevUIPart.Attach&lt;MyPart&gt;(this, node)</code>。框架随面板打开和关闭，同节点重复调用复用实例。</li>
+      <li>设置卡这类跨页面复用的预制体，用 <code>RevUIPart.Create&lt;MyPart&gt;(page, onCreated)</code> 异步挂到当前页面。<code>ReleaseOnHostClose</code> 可让它在页面离开时关闭并归还资源。</li>
+      <li>模态 Part 重写 <code>OnPartBack()</code>，返回 <code>true</code> 表示它处理了返回。普通按钮意图可用 <code>NotifyHost()</code> 转发给宿主。</li>
+    </ul>
+
     <h3>面板 / Part / 控件的动画（一行加动效，不依赖 DOTween）</h3>
     <p>框架自带一套 <b>UI 专用</b>的轻量动画库（代码在 <code>Runtime\RevUISystem\Animation\</code>，入口 <code>RevUIAnim</code>）：零第三方依赖 ✓、每帧零 GC ✓、掉帧不改变动画总时长 ✓（采样模型 + 帧余量结转）。</p>
     <p><b>面板：自定义生命周期动画优先使用成对转场钩子</b>（入场动画播完才算打开完成；退场动画结束才真正回收）：</p>
