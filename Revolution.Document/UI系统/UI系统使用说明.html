@@ -162,6 +162,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
       <li><a href="#s2">二、面板的生命周期（谁先谁后）</a></li>
       <li><a href="#s3">三、"我要做 X" 对照表（全部 API）</a></li>
       <li><a href="#s4">四、带数据的面板（一个面板多处复用）</a></li>
+      <li><a href="#panel-part">Panel 和 Part 怎么选、怎么挂</a></li>
       <li><a href="#s5">五、层级 / 遮罩 / 返回栈</a></li>
       <li><a href="#s6">六、新手最容易踩的 6 个坑</a></li>
       <li><a href="#s7">七、相关文档</a></li>
@@ -540,6 +541,85 @@ SetData(<span class="k">new</span> DetailData { Id = Data.Id, Count = Data.Count
     </div>
   </section>
 
+  <section id="panel-part">
+    <h2><span class="num">Part</span>Panel 和 Part 怎么选、怎么挂</h2>
+
+    <p>打开选关页时，玩家进入的是一张可以独立进出的页面，这张页面用 <b>Panel（面板）</b>。在首页或战斗里临时拉出一张设置卡，这张卡由当时的页面持有，关设置就看回原来的页面，这块内容用 <b>Part（宿主里的可复用界面）</b>。宿主就是放这块内容、决定它何时能出现的面板。</p>
+
+    <div class="callout good">
+  <span class="t">先问一句「这一块该归谁」</span>
+  <p>能由流程独立打开、关闭，并按需参加页面的层级和返回栈，就用 Panel。已经有面板负责这段流程，只需要在其中显示一块内容或让多处共用这块内容，就用 Part。</p>
+</div>
+
+    <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col" style="width:24%;min-width:6em">内容</th><th scope="col">装配方式</th></tr></thead>
+    <tbody>
+      <tr><td>独立页面</td><td>继承 <code>RevUIPanel</code>，通过 <code>RevUI.Open</code> 或 <code>OpenAsync</code> 打开。 例如首页和选关。</td></tr>
+      <tr><td>已有节点</td><td>继承 <code>RevUIPart</code>。现有节点用 <code>RevUIPart.Attach&lt;T&gt;(this, node)</code>，组件已挂在节点上时也可用 <code>[RevBind]</code> 绑定。 例如无尽 HUD 的 <code>modal</code>。</td></tr>
+      <tr><td>独立预制体</td><td>在 <code>RevUIPart</code> 上声明 <code>[RevUIPart(root, name)]</code>，用 <code>RevUIPart.Create&lt;T&gt;(host, onCreated)</code>。也可传自定义子节点作为 <code>parent</code>。 例如设置卡。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+    <h3>Demo 1 · 点设置，关完还是原来的页面</h3>
+
+    <div class="flow">
+  <span class="n">玩家点设置</span>
+  <span class="ar" aria-hidden="true">→</span>
+  <span class="n">把卡挂到当前面板</span>
+  <span class="ar" aria-hidden="true">→</span>
+  <span class="n">读音量并接通知</span>
+  <span class="ar" aria-hidden="true">→</span>
+  <span class="n on">关闭设置卡</span>
+</div>
+
+    <p>下面是 RevGame 设置流程的装配行。<code>host</code> 是流程已经选好且打开的页面。首次需要从 AB（资源包）读取预制体，等回调交付可用的实例再算打开成功。</p>
+
+    <pre tabindex="0">RevUIPart.Create&lt;AudioSettingsPart&gt;(host, part =&gt; FinishOpeningAudioSettings(host, part));</pre>
+
+    <ol>
+  <li><b>打开。</b> 首页点设置就挂在首页。进选关点同一个功能就挂在选关。战斗准备阶段由排在上方的准备面板承载，框架从同一资源键读设置卡。</li>
+  <li><b>传数据。</b> <code>OnPartOpen</code> 从 <code>GameAudioSettings</code> 拿到音量和静音的只读入口，先调用 <code>RenderSettings()</code> 画出当前值，再由变更通知驱动后续刷新。关页重开仍读正式设置服务。</li>
+  <li><b>点按钮。</b> 拖动滑杆走 <code>GameAudioSettings.SetVolume</code>。服务把新值提交到模型，声音和文字分别响应。点恢复默认会走服务的一次提交。</li>
+  <li><b>关闭回收。</b> 返回和右上角关闭走同一个收起动作，动画结束调用 <code>ClosePart()</code>。<code>OnPartClose</code> 解绑音量监听、停止滑杆动画并请求保存。宿主先退场时，<code>ReleaseOnHostClose</code> 会让这个实例随宿主收回。</li>
+</ol>
+
+    <p><a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/States/GameFlow.AudioSettings.cs#L22">设置流程</a> · <a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Lobby/AudioSettingsPart.cs#L62">设置 Part</a></p>
+
+    <h3>Demo 2 · 暂停和结算共用无尽 HUD 的一组按钮</h3>
+
+    <div class="flow">
+  <span class="n">HUD 已装配弹层</span>
+  <span class="ar" aria-hidden="true">→</span>
+  <span class="n">局面进入暂停</span>
+  <span class="ar" aria-hidden="true">→</span>
+  <span class="n">HUD 给文字和按钮</span>
+  <span class="ar" aria-hidden="true">→</span>
+  <span class="n on">Part 把点击交回 HUD</span>
+</div>
+
+    <p>无尽 HUD 打开前，在 <code>OnBindView</code> 把既有的 <code>modal</code> 节点交给 <code>EndlessRunModalPart</code>。框架负责给它绑上按钮、标题和文字。这是一段装配代码，运行时无需另读一个弹层预制体。</p>
+
+    <pre tabindex="0">_runModal = RevUIPart.Attach&lt;EndlessRunModalPart&gt;(this, _modal);</pre>
+
+    <ol>
+  <li><b>打开。</b> 玩家点暂停，HUD 请求无尽服务暂停对局。HUD 看到对局已经暂停，再让 Part 显示。</li>
+  <li><b>传数据。</b> HUD 用 <code>Present(...)</code> 交付标题、左中右按钮文字、是否能重抽和是否显示关闭按钮。例如暂停时显示「继续战斗」「保存并退出」「结束本局」。</li>
+  <li><b>点按钮。</b> Part 记住点的是哪个位置，用 <code>NotifyHost()</code> 叫 HUD。HUD 的 <code>OnPartChanged</code> 根据当前阶段把这个位置换成具体指令。中间按钮在暂停时触发保存，在结算时触发返回大厅。</li>
+  <li><b>关闭回收。</b> 继续战斗后 HUD 隐藏弹层并停掉动画，节点留在本次 HUD 里供下次复用。保存成功后才返回大厅。退场时宿主关闭 Part，重进无尽从新一局的状态开始。</li>
+</ol>
+
+    <p><a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessHudPanel.cs#L149">无尽 HUD</a> · <a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessRunModalPart.cs#L65">无尽弹层 Part</a> · <a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessHudPanel.cs#L562">暂停选择与保存</a></p>
+
+    <div class="callout warn">
+  <span class="t">新手先检查这三处</span>
+  <p>用 <code>Create</code> 时确认宿主已打开，<code>Attach</code> 时确认节点是宿主实际的子节点。界面打开后主动画一次初值。需要长期记住的音量、对局状态和存档放在负责规则的服务里。</p>
+</div>
+
+    <p><a href="UI系统架构解析.html#panel-part">继续看为什么这样分工</a></p>
+  </section>
+
   <section id="s5">
     <h2><span class="num">五</span>层级 / 遮罩 / 返回栈</h2>
     <p class="lead">都在特性上声明，不用写代码。</p>
@@ -645,13 +725,6 @@ RevUISetting.CanvasPlaneDistance = 100f;</pre>
     现有混合静态/动态内容的预制体若要分到两个画布，需要拆成两个 Scene 面板，<b>只配置一个属性不会自动把面板内部控件分离</b>。
     <code>Normal</code> / <code>Popup</code> / <code>Toast</code> / <code>Guide</code> / <code>Top</code> 声明成 <code>Static</code> 或 <code>Dynamic</code> 会被放回 <code>Common</code> 并告警，以保证弹窗和引导遮罩位于最上层。
     切换后继续测 CPU 合批和 Draw Call；没有改善就退回单 Canvas。详见<a href="UI系统架构解析.html#s5">《架构解析》第五章 · 决策 11</a>。</p>
-
-    <h3>把复用内容交给面板内的 Part</h3>
-    <ul>
-      <li>已经在面板预制体里的控件组，可以在 <code>OnBindView</code> 调用 <code>RevUIPart.Attach&lt;MyPart&gt;(this, node)</code>。框架随面板打开和关闭，同节点重复调用复用实例。</li>
-      <li>设置卡这类跨页面复用的预制体，用 <code>RevUIPart.Create&lt;MyPart&gt;(page, onCreated)</code> 异步挂到当前页面。<code>ReleaseOnHostClose</code> 可让它在页面离开时关闭并归还资源。</li>
-      <li>模态 Part 重写 <code>OnPartBack()</code>，返回 <code>true</code> 表示它处理了返回。普通按钮意图可用 <code>NotifyHost()</code> 转发给宿主。</li>
-    </ul>
 
     <h3>面板 / Part / 控件的动画（一行加动效，不依赖 DOTween）</h3>
     <p>框架自带一套 <b>UI 专用</b>的轻量动画库（代码在 <code>Runtime\RevUISystem\Animation\</code>，入口 <code>RevUIAnim</code>）：零第三方依赖 ✓、每帧零 GC ✓、掉帧不改变动画总时长 ✓（采样模型 + 帧余量结转）。</p>

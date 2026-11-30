@@ -122,6 +122,7 @@
       <li><a href="#s3">三、跟着一次"打开面板"走完全程</a></li>
       <li><a href="#s4">四、生命周期：四个状态 + 一组钩子</a></li>
       <li><a href="#s5">五、关键设计决策（源码为什么这样写）</a></li>
+      <li><a href="#panel-part">Panel 与 Part 的职责和两个实战 Demo</a></li>
       <li><a href="#s6">六、刻意的取舍与边界</a></li>
       <li><a href="#s7">七、System / BusinessLogic 要不要做</a></li>
       <li><a href="#s8">八、验证结果</a></li>
@@ -483,12 +484,48 @@
     <p><b>源码里长这样：</b><code>Core\RevUIPanel.cs:6-18</code> 是这段取舍的原文；<code>:93-98</code> 与 <code>:110-114</code> 用注释把三个钩子的边界钉死；<code>Core\RevUIPanel.Generic.cs:28-30</code>、<code>:51</code> 把"有数据就必须写清数据怎么落屏"变成编译期强制。</p>
     <p><b>代价：</b>逻辑量大的面板会变胖。这是<b>刻意接受</b>的：补救办法不是提前拆类，而是"什么时候该抽出去"有明确信号（见<a href="#s7">第七章</a>）。</p>
 
-    <h3>决策 4：Part 只认"宿主接口" —— 可复用单元的解耦</h3>
-    <p><b>问题：</b>一个界面里经常有"能整块搬去别处"的东西（背包格子、奖励条目、页签组）。如果它就是面板里的一个节点，搬不走；如果做成"小面板"，又会牵扯层级、遮罩、独立开关一堆它不需要的东西。</p>
-    <p><b>做法：</b>引入 <code>RevUIPart</code>：<b>依附于宿主</b>的可复用单元，生命周期完全跟随宿主（宿主开它就开、宿主关它就关），并且只通过一个<b>四成员接口</b>与宿主沟通，所以能跨面板复用。它有两种形态：摆在宿主预制体里的<b>节点级</b>（零加载），和独立预制体的<b>预制体级</b>（可跨面板复用）。</p>
-    <p><b>源码里长这样：</b><code>Core\RevUIPart.cs:6-11</code> 定义"Panel 与 Part 的区别"；<code>Interfaces\IRevUIPartHost.cs:6-15</code>、<code>:22-38</code> 是那四个成员（拿挂点 / 宿主开着吗 / 请求关闭 / 通知宿主）；<code>Support\RevUIPanelMeta.cs:161</code> 用"有没有写 root"来判定是哪种形态；Part 与 Part 之间不直接通信，必须经宿主中转。</p>
-    <p>编程装配的节点由 <code>RevUIPart.Attach&lt;T&gt;</code> 检查父子关系，再复用同节点同类型组件与绑定。返回先询问当前面板中靠前的活跃 Part。按需弹层可通过 <code>ReleaseOnHostClose</code> 在宿主关闭时归还预制体引用。</p>
-    <p><b>代价：</b>宿主侧要负责"刷新哪些 Part"（框架不自动刷全部 Part，否则一次页签变化会带出整屏重绘）；另外 Part 的关闭是<b>同步</b>的，所以给它配"隐藏动画"通常没意义。</p>
+    <h3 id="panel-part">决策 4：让页面拥有 Part，让数据留在业务层</h3>
+
+    <p>把界面分开，是为了让页面负责整段操作，控件组负责自己的那块显示。首页负责打开、返回和关闭整个页面；设置卡可以挂到首页、选关或战斗里，每次挂载有一个明确的宿主。无尽暂停的标题和选项由当前一局决定，复用的是画这组内容和转发点击的方法。</p>
+
+    <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">决策问题</th><th scope="col">Panel 负责</th><th scope="col">Part 负责</th></tr></thead>
+    <tbody>
+      <tr><td>谁能独立开关</td><td>注册为页面，框架管理本次打开、关闭、层级与返回栈。</td><td>由宿主装配、按需显示。可消费当前返回请求，让宿主继续打开。</td></tr>
+      <tr><td>数据怎么到画面</td><td>接到页面数据或从服务读取，决定各块内容的输入。</td><td>把宿主传进来的展示数据画出来，或观察设置这类共享服务。</td></tr>
+      <tr><td>点击决定什么</td><td>接收子单元意图，复核阶段和许可，调用业务服务。</td><td>告诉宿主玩家点了哪个位置，或走模块已有的服务接口。</td></tr>
+      <tr><td>谁负责退场</td><td>关闭时通知 Part 收尾、取消仍在加载的 Part，处理自身缓存。</td><td>收起自身动画和订阅。需要销毁时归还预制体引用。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+    <h4>把宿主关系交给框架</h4>
+
+    <p>节点级 <code>Attach&lt;T&gt;</code> 检查节点确实在宿主下，同一个节点和类型可复用组件。<code>Create&lt;T&gt;</code> 根据 <code>[RevUIPart]</code> 找预制体，挂到指定的子节点或默认 <code>PartRoot</code>。异步读取期间会核对宿主这次打开是否仍有效，过期结果会归还资源。<code>IRevUIPartHost</code> 提供挂点、打开状态、关闭请求和变化通知，复用单元能按同一个约定和不同页面合作。</p>
+
+    <h4>设置 Demo · 复用一份卡，偏好由服务持有</h4>
+
+    <p>设置选择预制体级 Part，因为首页、选关和战斗都有自己的页面，设置用同一资源键挂到当时的宿主。打开时读 <code>GameAudioSettings.Model</code>，并订阅后续提交。滑杆调用服务更新音量，声音总线和百分比随同一份数据变动，Part 只画差异。</p>
+
+    <p>关设置时，<code>OnPartBack()</code> 消费返回，先收起卡片，再调用 <code>ClosePart()</code>。宿主在设置打开或加载时退场，会取消在途创建并关闭已创建实例。设置开启 <code>ReleaseOnHostClose</code>，退场立刻解除订阅并归还预制体引用，保存由设置服务完成。原预制体脚本名和 GUID 沿用，实例实际运行在 <code>AudioSettingsPart</code> 的生命周期下。</p>
+
+    <p><a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/States/GameFlow.AudioSettings.cs#L22">设置流程</a> · <a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Lobby/AudioSettingsPart.cs#L62">设置 Part</a></p>
+
+    <h4>无尽暂停 Demo · 就地装配，暂时隐藏，下一阶段再用</h4>
+
+    <p>无尽的标题、三个按钮和关闭叉已经排在 HUD 的 <code>modal</code> 节点下。HUD 用 <code>Attach</code> 把它装成 <code>EndlessRunModalPart</code>，再调用 <code>Present(...)</code>，Part 只管文字、可见性和动画。暂停切到结算时，按钮文案和含义由同一个宿主换掉。因此一个控件实例可以先显示「保存并退出」，再显示「返回大厅」。</p>
+
+    <p>点击先从 <code>NotifyHost()</code> 进入 HUD 的 <code>OnPartChanged</code>，再按当前阶段决定继续、保存还是结算。保存失败有重试入口，结束需要先确认。继续只隐藏并停动画，HUD 离场走正式关闭。这个设计把对局、存档与是否还要显示选项分给各自的所有者。</p>
+
+    <p><a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessHudPanel.cs#L149">无尽 HUD</a> · <a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessRunModalPart.cs#L65">无尽弹层 Part</a> · <a href="https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessHudPanel.cs#L562">暂停选择与保存</a></p>
+
+    <div class="callout good">
+  <span class="t">实际验收该看什么</span>
+  <p>首页改音量后，选关重新打开应读到相同值。返回只应关闭设置。无尽暂停时看按钮能点，关闭后看对局继续，结算时看同一控件显示新动作。退局后检查旧实例和监听清理。</p>
+</div>
+
+    <p><a href="UI系统使用说明.html#panel-part">回到两种 Part 的装配步骤</a></p>
 
     <h3>决策 5：层级靠"结构"决定，遮罩由框架自动铺</h3>
     <p><b>问题：</b>弹窗要挡住下面的点击，这是 UI 最常见的需求，也是最容易做乱的地方：每个弹窗自己摆一块遮罩、自己设 <code>sortingOrder</code>，最后没人说得清"现在谁在最上面"。</p>

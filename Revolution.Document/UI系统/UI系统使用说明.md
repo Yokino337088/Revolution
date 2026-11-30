@@ -20,6 +20,7 @@
 - 二、面板的生命周期（谁先谁后）
 - 三、"我要做 X" 对照表（全部 API）
 - 四、带数据的面板（一个面板多处复用）
+- [Panel 和 Part 怎么选、怎么挂](#panel-part)
 - 五、层级 / 遮罩 / 返回栈
 - 六、新手最容易踩的 6 个坑
 - 七、相关文档
@@ -390,6 +391,62 @@ private void OnPlayerInfoReceived(PlayerInfo info)
 ---
 
 
+<a id="panel-part"></a>
+
+## Panel 和 Part 怎么选、怎么挂
+
+打开选关页时，玩家进入的是一张可以独立进出的页面，这张页面用 **Panel（面板）**。在首页或战斗里临时拉出一张设置卡，这张卡由当时的页面持有，关设置就看回原来的页面，这块内容用 **Part（宿主里的可复用界面）**。宿主就是放这块内容、决定它何时能出现的面板。
+
+> **先问一句「这一块该归谁」**
+>
+> 能由流程独立打开、关闭，并按需参加页面的层级和返回栈，就用 Panel。已经有面板负责这段流程，只需要在其中显示一块内容或让多处共用这块内容，就用 Part。
+
+| 内容 | 装配方式 |
+| --- | --- |
+| 独立页面 | 继承 `RevUIPanel`，通过 `RevUI.Open` 或 `OpenAsync` 打开。 例如首页和选关。 |
+| 已有节点 | 继承 `RevUIPart`。现有节点用 `RevUIPart.Attach<T>(this, node)`，组件已挂在节点上时也可用 `[RevBind]` 绑定。 例如无尽 HUD 的 `modal`。 |
+| 独立预制体 | 在 `RevUIPart` 上声明 `[RevUIPart(root, name)]`，用 `RevUIPart.Create<T>(host, onCreated)`。也可传自定义子节点作为 `parent`。 例如设置卡。 |
+
+### Demo 1 · 点设置，关完还是原来的页面
+
+玩家点设置 → 把卡挂到当前面板 → 读音量并接通知 → 关闭设置卡
+
+下面是 RevGame 设置流程的装配行。`host` 是流程已经选好且打开的页面。首次需要从 AB（资源包）读取预制体，等回调交付可用的实例再算打开成功。
+
+```csharp
+RevUIPart.Create<AudioSettingsPart>(host, part => FinishOpeningAudioSettings(host, part));
+```
+
+1. **打开。** 首页点设置就挂在首页。进选关点同一个功能就挂在选关。战斗准备阶段由排在上方的准备面板承载，框架从同一资源键读设置卡。
+2. **传数据。** `OnPartOpen` 从 `GameAudioSettings` 拿到音量和静音的只读入口，先调用 `RenderSettings()` 画出当前值，再由变更通知驱动后续刷新。关页重开仍读正式设置服务。
+3. **点按钮。** 拖动滑杆走 `GameAudioSettings.SetVolume`。服务把新值提交到模型，声音和文字分别响应。点恢复默认会走服务的一次提交。
+4. **关闭回收。** 返回和右上角关闭走同一个收起动作，动画结束调用 `ClosePart()`。`OnPartClose` 解绑音量监听、停止滑杆动画并请求保存。宿主先退场时，`ReleaseOnHostClose` 会让这个实例随宿主收回。
+
+[设置流程](https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/States/GameFlow.AudioSettings.cs#L22) · [设置 Part](https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Lobby/AudioSettingsPart.cs#L62)
+
+### Demo 2 · 暂停和结算共用无尽 HUD 的一组按钮
+
+HUD 已装配弹层 → 局面进入暂停 → HUD 给文字和按钮 → Part 把点击交回 HUD
+
+无尽 HUD 打开前，在 `OnBindView` 把既有的 `modal` 节点交给 `EndlessRunModalPart`。框架负责给它绑上按钮、标题和文字。这是一段装配代码，运行时无需另读一个弹层预制体。
+
+```csharp
+_runModal = RevUIPart.Attach<EndlessRunModalPart>(this, _modal);
+```
+
+1. **打开。** 玩家点暂停，HUD 请求无尽服务暂停对局。HUD 看到对局已经暂停，再让 Part 显示。
+2. **传数据。** HUD 用 `Present(...)` 交付标题、左中右按钮文字、是否能重抽和是否显示关闭按钮。例如暂停时显示「继续战斗」「保存并退出」「结束本局」。
+3. **点按钮。** Part 记住点的是哪个位置，用 `NotifyHost()` 叫 HUD。HUD 的 `OnPartChanged` 根据当前阶段把这个位置换成具体指令。中间按钮在暂停时触发保存，在结算时触发返回大厅。
+4. **关闭回收。** 继续战斗后 HUD 隐藏弹层并停掉动画，节点留在本次 HUD 里供下次复用。保存成功后才返回大厅。退场时宿主关闭 Part，重进无尽从新一局的状态开始。
+
+[无尽 HUD](https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessHudPanel.cs#L149) · [无尽弹层 Part](https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessRunModalPart.cs#L65) · [暂停选择与保存](https://github.com/Yokino337088/RevGame/blob/9b770cd050d4b04c411d6997c6273ba1a166d638/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/UI/Panels/Endless/EndlessHudPanel.cs#L562)
+
+> **新手先检查这三处**
+>
+> 用 `Create` 时确认宿主已打开，`Attach` 时确认节点是宿主实际的子节点。界面打开后主动画一次初值。需要长期记住的音量、对局状态和存档放在负责规则的服务里。
+
+[继续看为什么这样分工](UI系统架构解析.md#panel-part)
+
 ## 五、层级 / 遮罩 / 返回栈
 
 *都在特性上声明，不用写代码。*
@@ -507,12 +564,6 @@ public sealed class MainHudPanel : RevUIPanel
 ```
 
 `Static` 放常驻且基本不变的 Scene 内容，`Dynamic` 放常驻且频繁变化的 Scene 内容；`Common`（默认）放其余所有面板。现有混合静态/动态内容的预制体若要分到两个画布，需要拆成两个 Scene 面板，**只配置一个属性不会自动把面板内部控件分离**。`Normal` / `Popup` / `Toast` / `Guide` / `Top` 声明成 `Static` 或 `Dynamic` 会被放回 `Common` 并告警，以保证弹窗和引导遮罩位于最上层。切换后继续测 CPU 合批和 Draw Call；没有改善就退回单 Canvas。详见[《架构解析》第五章 · 决策 11](UI系统架构解析.md)。
-
-### 把复用内容交给面板内的 Part
-
-- 已经在面板预制体里的控件组，可以在面板的 `OnBindView` 调用 `RevUIPart.Attach<MyPart>(this, node)`。框架会绑定节点、随面板打开和关闭，同节点重复调用会拿到同一个实例。
-- 设置卡这类跨页面复用的独立预制体，用 `RevUIPart.Create<MyPart>(page, onCreated)` 异步挂到当前页面。为它选择 `ReleaseOnHostClose`，页面离开时会同时关闭并归还资源。
-- 模态 Part 重写 `OnPartBack()`，返回 `true` 时由它处理返回。普通 Part 把点击意图交给 `NotifyHost()`，流程和规则由宿主处理。
 
 ### 面板 / Part / 控件的动画（一行加动效，不依赖 DOTween）
 
