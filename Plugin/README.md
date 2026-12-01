@@ -12,7 +12,7 @@ Revolution 插件包含框架、编辑器、AI 自动化、性能、scenario、[
 
 信任钩子后，两个插件都会在每轮提交时读取本轮提示词并给出符合范围的技能入口。命中的规则让简单请求更快找到真实文件，未覆盖的说法仍交给 Codex 按语义选择。RevGame 工程内由项目插件负责，优先读工程副本和根 AGENTS.md。提示只提供入口与原因，各动作沿用本轮授权。 [Codex 自动技能选择](https://learn.chatgpt.com/docs/build-skills) · [Codex 钩子](https://learn.chatgpt.com/docs/hooks)
 
-两个插件在会话启动和每轮需求中提醒先设计验收，再为可执行行为预留 GM 测试接口。即使请求只说要做什么功能，也按同一条规则准备真实动作、只读状态和退出复位。 [框架 Skill 最高开发规范](revolution/skills/revolution-framework/SKILL.md#最高开发规范)
+两个插件在会话启动和每轮需求中提醒先设计验收，再交付测试接口和调用这些接口的 GM 指令。用户通过项目的 GM 入口执行，AI 通过 RevMCP 调用同名指令。 [框架 Skill 最高开发规范](revolution/skills/revolution-framework/SKILL.md#最高开发规范)
 
 ## 安装和使用
 

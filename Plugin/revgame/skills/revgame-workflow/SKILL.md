@@ -21,7 +21,7 @@ Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑
 
 制作 Android 测试包前，读项目 `revgame-development` 的 Android 出包专题，并按 Revolution 插件的 Android 构建预检核对 SDK 清单和 Gradle 缓存。包名涉及 Android 应用 ID 时，从 APK 验证实际读出的显示名、应用 ID 和 ABI。
 
-每个需求开工前按项目的 `revolution-framework` 最高开发规范列验收用例，为可执行行为预留 GM 测试接口。复用玩家共用的业务方法和已有查询，缺少的测试能力随实现补齐。
+每个需求开工前按项目的 `revolution-framework` 最高开发规范列验收用例。实现时交付测试接口，并注册调用这些接口的 GM 指令。用户用 GM 面板，AI 用 RevMCP 调用同名命令。写清完整命令名、参数、前置和使用示例。
 
 功能完整性、缺陷定位和修复回归沿 `revgame-development` 的验收入口加载 `revolution-ai-automation`。覆盖本次需求对应的玩家路径、失败与重入，保留首轮实测、`code_refs`、修改建议、原断言复测和相关回归。原始证据按项目约定放 `.codex/work/`。
 
