@@ -418,7 +418,14 @@ class SurfaceTests(unittest.TestCase):
 
     def test_every_manifest_key_declares_a_type_so_mcp_schema_is_correct(self):
         manifest = client_module.read_json(cli.ROOT / "commands.json")
-        missing = sorted({f"{item['id']}.{key}" for item in manifest["actions"] for key in item.get("keys") or [] if key not in manifest["parameterTypes"] and item["id"].split(".")[0] != "scenario" and item["id"] != "batch.call"})
+        # Unity DTO 直接导出每个动作的 Schema。全局键类型继续覆盖没有 DTO 的旧动作。
+        missing = sorted(
+            f"{item['id']}.{key}"
+            for item in manifest["actions"]
+            if item["id"].split(".")[0] != "scenario" and item["id"] != "batch.call"
+            for key in item.get("keys") or []
+            if key not in manifest["parameterTypes"] and key not in item.get("inputSchema", {}).get("properties", {})
+        )
         self.assertEqual(missing, [])
 
     def test_readonly_flag_is_explicit_on_all_new_actions(self):
