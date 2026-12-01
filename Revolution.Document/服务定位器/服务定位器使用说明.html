@@ -149,6 +149,32 @@
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 一张界面的图集突然空了。服务确实注册过，可 Unity 第一次要图时，那个负责接电话的实例还没出生。</p>
+<p><strong>登记属于装配。真正准备好的，是那个已经能接请求的实例。</strong></p>
+<p>📖 借《关心群众生活，注意工作方法》的办法看这一步。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevServices 让组合根登记所需的实现，调用方按契约获取。常用惰性创建节省启动，必须先接的系统要在真实依赖之前主动装配，并由 owner（负责停止和归还的所有者） 管理注销。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 从组合根确定契约与具体实现。尽量通过实际业务接口取得服务。</li>
+<li>🎯 用 RevServices.Register 登记实现。关键先决服务立即 GetRequired 核对装配。</li>
+<li>🎯 释放阶段按 owner 和职责注销，测试重复进场与依赖缺失。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 让图集服务在 Unity 第一次请求真实图集前就创建。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 调用唯一框架初始化入口。
+RevInitialize.Initialize();
+// 登记图集服务，owner 是启动宿主。
+RevServices.Register&lt;View.GameSpriteAtlasService, View.GameSpriteAtlasService&gt;(owner: this);
+// 立即取得实例，使构造期监听在首次 Sprite 请求前就位。
+RevServices.GetRequired&lt;View.GameSpriteAtlasService&gt;();</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Startup/GameBootstrap.cs#L47-L54">GameBootstrap.cs · 第 47–54 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 重新打开场景，验证第一批图集请求可以被服务接住。退出再进 Play（Unity 编辑器里的运行模式） 检查监听次数与同一服务实例归属。</p>
+<hr>
+</section>
+
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>Builder 容器的 Tick 使用脏快照逐服务隔离异常，Tick 中新增服务下一帧推进；已移除实例不再调用。工厂或 OnInit 内关闭 owner/root 会使本次获取以 ObjectDisposedException 失败，按所有权回滚，避免返回已释放实例。全局服务的框架 Tick 不再被 RevMono.Clear 清掉。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>
 
 

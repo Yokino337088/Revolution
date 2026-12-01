@@ -151,6 +151,58 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 突然来电话，游戏退到后台。返回之后进度还在不在，这一步能看出存档究竟有没有主人。</p>
+<p><strong>后台通知到了，业务先检查能不能保存。把半交付的局面写进存档，才是麻烦的开始。</strong></p>
+<p>📖 借《实践论》的办法看这一步。先跑真实流程，再用可重复的验证收束结论。 <a href="https://news.12371.cn/2013/12/19/ARTI1387444613103395.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevAppLifecycle 将系统的暂停和退出通知交给业务。持有状态的 Logic 决定保存条件、重复调用与恢复策略。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 在各模式的真实宿主订阅需要的生命周期通知，指定 owner（负责停止和归还的所有者）。</li>
+<li>🎯 在回调中先检查当前流程是否还在交接，以及状态是否已经就绪。由同一服务保存。</li>
+<li>🎯 离开业务域移除订阅，通过同一设备的切后台、恢复与退出路径验证。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 无尽逻辑在暂停或退出时接同一个 OnSuspending。是否能保存取决于当前业务阶段。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 无尽业务启动时装配。
+protected override void OnStart()
+{
+    // 读取实际仿真步长。
+    _step = EndlessConfig.Value(&quot;SimulationStep&quot;);
+    // 建立本域的固定步回调。
+    Every(_step, Step);
+    // 收到暂停时进入真实存档判断。
+    RevEvent.AddEventListener(RevAppLifecycle.Paused, OnSuspending, owner: this);
+    // 退出时走同一业务判断。
+    RevEvent.AddEventListener(RevAppLifecycle.Quitting, OnSuspending, owner: this);
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/Logic/Endless/EndlessLogic.cs#L11-L17">EndlessLogic.cs · 第 11–17 行</a></p>
+<pre><code class="language-csharp">// 本模式退场的实际入口。
+protected override void OnStop()
+{
+    // 按当前逻辑实例移除它的监听。
+    RevEvent.RemoveAllByOwner(this);
+    // 释放本模式持有的服务状态。
+    RevServices.Get&lt;EndlessService&gt;()?.Dispose();
+}
+// 生命周期通知抵达本模式。
+private void OnSuspending()
+{
+    // 取真正拥有存档数据的服务。
+    var service = RevServices.GetRequired&lt;EndlessService&gt;();
+    // 还在交接，或运行状态尚未成立时跳过。
+    if (RevServices.GetRequired&lt;GameFlow&gt;().IsTransitioning || service.Run == null)
+    {
+        // 保留已有完整存档。
+        return;
+    }</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/Logic/Endless/EndlessLogic.cs#L25-L38">EndlessLogic.cs · 第 25–38 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 在过场与稳定的无尽局分别切后台，检查只会持久化确已完成交接的状态。完成结算后验证补写规则。</p>
+<hr>
+</section>
+
 
   <nav class="toc">
     <ol>

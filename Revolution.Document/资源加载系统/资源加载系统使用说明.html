@@ -151,6 +151,62 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 剧情面板已经关了，晚到的背景还想写进那个 RawImage（直接显示纹理的 Unity 界面组件）。第一次也许很热闹，第二次打开就容易看见上一页。</p>
+<p><strong>加载成功解决的是有没有图。把图写进谁的界面，靠寿命和代号说了算。</strong></p>
+<p>📖 借《党委会的工作方法》的办法看这一步。互相通知，要有明确的发送者、结果和接收人。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ 逻辑地址隔开业务与实际包。资源句柄负责等待和错误，调用方按归属持有引用，在替换或关窗时成对交还。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 查当前工程已有资源逻辑地址，确定由场景、面板或资源租约持有。</li>
+<li>🎯 用 RevResManager.LoadAsync 取句柄，等 IsLoading 结束并核对 Content 和失败原因。跨帧后先核对宿主是否仍是本轮。</li>
+<li>🎯 确认实际贴图、字体或材质已接上后再显示。退场先清绘制引用，再用同一逻辑地址和寿命方式归还。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 剧情的独立背景被面板手动持有。 generation 对上才允许把资源交给界面。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 从当前章号得到实际资源逻辑地址。
+var (root, name) = StandaloneMaterial(chapter);
+// 按 UI 分组异步加载材质，约定由面板手动归还。
+_standaloneMaterial = RevResManager.LoadAsync(root, name, typeof(Material), null, RevResGroup.UI, lifetime: RevResLifetime.Manual);
+// 只等待这个句柄真正结束加载。
+while (_standaloneMaterial != null &amp;&amp; _standaloneMaterial.IsLoading)
+{
+    // 让出一帧等引擎完成。
+    await RevTask.Yield();
+    // 关窗或重开会变更代号，晚到结果不得落到新面板。
+    if (generation != _generation)
+    {
+        // 过期的这次装配到此结束。
+        return;
+    }
+}
+// 从返回内容取到真实材质。
+Material material = _standaloneMaterial?.Content as Material;
+// 核对材质和目标采样属性都存在。
+if (material == null || !material.HasProperty(TextureProperty))
+{
+    // 将资产名和句柄错误交给排查。
+    throw new InvalidOperationException(&quot;剧情背景材质未就绪：&quot; + name + &quot; &quot; + _standaloneMaterial?.ErrorReason);
+}
+// 读取材质真正要采样的那张图。
+Texture texture = material.GetTexture(TextureProperty);
+// 没有实际图时不能宣布背景就绪。
+if (texture == null)
+{
+    // 将缺图位置直接报告。
+    throw new InvalidOperationException(&quot;剧情背景缺少原画：&quot; + name);
+}
+// 材质齐备，绑定到本次 RawImage。
+_image.material = material;
+// 同时给 UI 明确的原画引用。
+_image.texture = texture;</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/View/Scene/StoryBackdrop.cs#L58-L79">StoryBackdrop.cs · 第 58–79 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 在实际 AB（供游戏加载的资源包） 模式打开后快速关闭并重开。核对晚到回调没有覆盖新页，关闭后引用回到起点。</p>
+<hr>
+</section>
+
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>预加载进度/完成监听者异常逐个隔离；在途 Object 预热可与具体类型请求共享底层加载，完成后单独校验实际类型。AB 依赖回滚与句柄归还校验原加载代际，旧请求不能误减新代同名包。WebGL、微信及抖音小游戏宏统一使用网络异步路径。具体类型请求请看本次句柄结果，不能用共享缓存成功状态替代类型检查。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>
 <section id="webgl-download"><h2>网页 AB 下载</h2><p>首次走异步加载。超时时查看包名与等待秒数，传输失败时查看包名、请求结果和 HTTP 状态码。重置资源系统会停止旧代次的重试，并在下次检查时中止旧网页请求。单个页面取消加载由自己的资源作用域收尾。</p></section>
 

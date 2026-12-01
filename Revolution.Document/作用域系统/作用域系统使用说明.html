@@ -141,6 +141,64 @@
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 一局已经打完，旧局等待的弹窗还在回来。代码只记住“我曾经开过”，没记住“我现在归谁管”。</p>
+<p><strong>进局登记归属，退局一次收账。没有寿命说明的异步回调迟早会越界。</strong></p>
+<p>📖 借《矛盾论》的办法看这一步。先抓决定交付成败的那一步。 <a href="https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevScope 代表一段业务寿命。域知道它持有的逻辑、资源和监听。退出时有一个明确所有者负责收尾，外部共享资源仍归自己的宿主。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 在真实流程进入阶段时用 RevScope.Enter 创建业务域，检查 IsOpen。</li>
+<li>🎯 将需要随域结束的逻辑或对象按项目方式交给该域归属。</li>
+<li>🎯 从真正退出入口调用 RevScope.Exit。覆盖重复退出、异步取消和再进场三种情况。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 GameFlow 进入目标域后才装配无尽逻辑，退出时关闭同一个实际拥有的域。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 保存当前阶段实际打开的域。
+_scope = RevScope.Enter(domain);
+
+// 检查是否取得有效且打开的域。
+if (_scope == null || !_scope.IsOpen)
+{
+    // 失败要带出域名。
+    throw new InvalidOperationException(&quot;无法进入游戏域：&quot; + domain);
+}
+// 当前屏幕是无尽，才接下述逻辑。
+if (_screen == GameScreen.Endless)
+{
+    // 启动无尽业务逻辑，并检查确实成功。
+    if (RevLogic.Start&lt;RevGame.Endless.EndlessLogic&gt;() == null)
+    {
+        // 无尽核心逻辑未启动，停止交割。
+        throw new InvalidOperationException(&quot;无法启动无尽逻辑&quot;);
+    }
+    // 再启动无尽鸦鸦互动逻辑。
+    if (RevLogic.Start&lt;EndlessYayaReactionLogic&gt;() == null)
+    {
+        // 互动接线失败同样明确报错。
+        throw new InvalidOperationException(&quot;无法启动无尽鸦鸦互动&quot;);
+    }
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/States/GameFlow.cs#L280-L296">GameFlow.cs · 第 280–296 行</a></p>
+<pre><code class="language-csharp">// 业务离开当前阶段的统一入口。
+public override void OnExit()
+{
+    // 只关闭本阶段持有且仍打开的域。
+    if (_scope != null &amp;&amp; _scope.IsOpen)
+    {
+        // 将域内收尾交给 RevScope。
+        RevScope.Exit(_scope);
+    }
+    // 断开旧域句柄，后续进入时重新登记。
+    _scope = null;
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/States/GameFlow.cs#L348-L356">GameFlow.cs · 第 348–356 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 返回大厅后核对旧域、旧逻辑与面板都已退场，再进入一局确认新资源不受上局回调影响。</p>
+<hr>
+</section>
+
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>作用域逻辑的基础 Tick 采用框架监听标记，调用 RevMono.Clear 清理业务监听者后，作用域逻辑仍会推进；域退出的 owner 清理和新 Play 全量复位语义保留。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>
 
 

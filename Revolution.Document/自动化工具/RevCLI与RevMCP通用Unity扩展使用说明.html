@@ -12,7 +12,55 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 @keyframes march{to{background-position:28px 0;}}@media(max-width:760px){.hero h1{font-size:23px;}section{padding:18px 16px;}.cmp{grid-template-columns:1fr;}}@media(prefers-reduced-motion:reduce){.hero .deco{animation:none!important;}html{scroll-behavior:auto;}}@media print{body{background:#fff;font-size:12px;}.hero{background:#fff;color:#000;border-bottom:2px solid #000;}.hero .kicker,.hero .meta{color:#333;}section{break-inside:avoid;border:0;padding:0;margin-bottom:20px;}pre{background:#F5F5F5;color:#000;border:1px solid #CCC;}.toc{display:none;}}
 </style></head><body>
 <header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · UNITY EDITOR</span><h1>RevCLI 与 RevMCP 通用 Unity 扩展</h1><p>让 AI 搭场景、调变换、查 Shader、改材质；同一真实入口，同一参数契约。</p><p class="meta">2026-10-31 · Unity 2022.3 · 相对路径示例 · 检查后修改，再读回验证</p></div><div class="deco"></div></header>
-<main><nav class="toc"><ol><li><a href="#s0">〇　先用一句话</a></li><li><a href="#s1">一　现有与新增能力</a></li><li><a href="#s2">二　原始体与三维变换</a></li><li><a href="#s3">三　Shader 和材质</a></li><li><a href="#s4">四　AI 正确操作流程</a></li><li><a href="#s5">五　CLI、MCP 与 Skill</a></li><li><a href="#s6">六　参考工具与边界</a></li></ol></nav>
+<main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 一次建十个对象，第九个配置错了。留下八个半成品，下一次重试只会把场景搞得更乱。</p>
+<p><strong>一批修改认一个目标。失败回滚本批对象，成功留下能验证的场景。</strong></p>
+<p>📖 毛泽东在《党委会的工作方法》写道“学会‘弹钢琴’”。同时发生的事要配合，交接时按明确节奏来。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ 通用编辑器动作将用户输入转成受控的对象、组件、布局和场景修改。目标场景、父节点和 Undo（Unity 的撤销记录） 在执行之前设定，失败路径负责撤回本轮已创建的节点。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 按实际编辑器发现 scene.compose 等动作，先明确场景、父节点和组件字段。</li>
+<li>🎯 将对象树交给项目 RevCLI。收到结果后用只读查询核对对象层级或具体属性。</li>
+<li>🎯 在隔离场景准备一份失败输入。确认本批未留下半成品，完整成功后再按授权保存。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 这是 RevGame 正式随框架同步的编辑器动作实现。它把同一批新增对象登记在同一个 Undo 组里。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 开始一个独立的撤销组。
+Undo.IncrementCurrentGroup();
+// 保留这批修改对应的撤销编号。
+int undoGroup = Undo.GetCurrentGroup();
+// 记录本次成功创建过的对象。
+var created = new List&lt;GameObject&gt;();
+// 后面将返回完成的真实节点。
+List&lt;NodeSpec&gt; all;
+// 修改阶段有自己的失败收尾。
+try
+{
+    // 向已核对的目标场景构建整棵树。
+    all = BuildGraph(roots, parent, destination, created);
+    // 将实际创建的对象纳入 Unity Undo。
+    foreach (GameObject go in created) { Undo.RegisterCreatedObjectUndo(go, &quot;Revolution Automation Compose&quot;); }
+    // 完成后合并成一个可撤消的一批。
+    Undo.CollapseUndoOperations(undoGroup);
+}
+// 失败时处理已经创建的部分。
+catch
+{
+    // 只清理本次记录的对象。
+    foreach (GameObject go in created) { if (go != null) { Object.DestroyImmediate(go); } }
+    // 让调用方拿到原失败原因。
+    throw;
+}
+// 成功装配后标记实际场景已修改。
+EditorSceneManager.MarkSceneDirty(destination);</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/Revolution/Editor/RevAutomation/RevAutomationWorld.cs#L142-L157">RevAutomationWorld.cs · 第 142–157 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 先建一棵小树，核对层级和 Undo。再让一个组件配置故意不合法，确认本批创建结果已撤回，原对象不受影响。</p>
+<hr>
+</section>
+<nav class="toc"><ol><li><a href="#s0">〇　先用一句话</a></li><li><a href="#s1">一　现有与新增能力</a></li><li><a href="#s2">二　原始体与三维变换</a></li><li><a href="#s3">三　Shader 和材质</a></li><li><a href="#s4">四　AI 正确操作流程</a></li><li><a href="#s5">五　CLI、MCP 与 Skill</a></li><li><a href="#s6">六　参考工具与边界</a></li></ol></nav>
 <section id="s0"><h2><span class="num">〇</span>先用一句话</h2><p class="lead">先配常驻 RevMCP，让 AI 查询真实接口；CLI 命令是 AI/CI 参考，不是新手作业。</p>
 <div class="plain"><span class="tag">搭建场景</span>“在指定场景里创建 Cube，设置世界位置和局部缩放，读回确认正确。不要覆盖我的场景，临时对象做完清理。”</div>
 <div class="plain"><span class="tag">调整材质</span>“查这份材质真实 Shader 属性，克隆一份再改颜色；保留原件和 GUID，给我读回结果及实际画面。不存在的属性请明确报错。”</div>

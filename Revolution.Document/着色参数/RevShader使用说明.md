@@ -1,5 +1,61 @@
 # RevShader 使用说明
 
+⚡ 十枚棋子共用一份材质，只让其中一枚受击变色。若整队跟着一起闪，先找出谁把某一枚的状态写成了全队默认值。
+
+**状态归业务，画面归对象。谁接管参数，谁负责还原。**
+
+📖 毛泽东在《整顿党的作风》写道“有的放矢”。先确定目标对象与实际参数，每次提交都得对得上。 [篇目与出处](https://www.12371.cn/2021/02/01/ARTI1612139878347284.shtml)
+
+## 🧭 为什么这样设计
+
+🛠️ RevShader 把属性 ID、批量提交和退出恢复统一成运行时门面。单个对象可跟随现有 RevModel，高频路径复用参数缓冲，UI 如需单独改材质则持有明确的副本。
+
+## 🚀 照着做一遍
+
+1. 🎯 确认实际 Shader 已声明且读取要改的属性。用 RevShader.Id 缓存编号。
+2. 🎯 单对象使用 RevShader.Bind，填好参数后 Apply，或用 Follow 接只读模型。已有表现帧可以复用 RevShaderBlock 后 ApplyTo。
+3. 🎯 停用时归还绑定。自有材质路径先让 UI 解绑，再归还材质租约和贴图。
+
+## 🧩 RevGame 的实际代码
+
+🔎 这是章节战斗背景表现帧的真实参数提交。时钟、入场量和棋盘矩形由同一块缓冲送进 Renderer（负责绘制对象的组件）。 片段来自固定版本的源码，行上方是说明。
+
+```csharp
+// 在项目既有的表现帧中执行。
+private void UpdateChapterFrame(GameBattleLayout.Regions areas, Vector2 screenSize)
+{
+    // 章节资源尚未交付就不写参数。
+    if (_currentBackground == null)
+    {
+        // 直接等真实的装配结果。
+        return;
+    }
+    // 写非缩放的当前秒数。
+    _backgroundProperties.SetFloat(EffectTimeId, Time.unscaledTime);
+// 开发版本加上强度对照入口。
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || REV_AUTOMATION
+    // 有预览值用预览值，否则用实际材质的强度。
+    _backgroundProperties.SetFloat(StrengthId, _previewBackgroundStrength >= 0f ? _previewBackgroundStrength : _currentBackground.Material.GetFloat(StrengthId));
+#endif
+    // 把入场时间换算成 0 到 1 的过渡量。
+    _backgroundProperties.SetFloat(TransitionId, Mathf.Clamp01((Time.unscaledTime - _backgroundArrivalTime) / Mathf.Max(0.1f, backgroundArrivalSeconds)));
+    // 先取布局算好的棋盘区域。
+    Rect board = areas.Board;
+    // 用归一化的位置和大小告诉 Shader 棋盘占哪里。
+    _backgroundProperties.SetVector(BoardRectId, new Vector4(board.x / screenSize.x, board.y / screenSize.y, board.width / screenSize.x, board.height / screenSize.y));
+    // 填完一组参数再交给实际 Renderer。
+    _backgroundProperties.ApplyTo(backgroundRenderer);
+}
+```
+
+[GamePresentation.Chapters.cs · 第 323–337 行](https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/View/Scene/GamePresentation.Chapters.cs#L323-L337)
+
+## 🧪 把结果拿回来
+
+✅ 用演示 GM 核对只改变一个色块、同值不重复投影与解绑恢复。RevGame 的两条接线另有六章真实 AB（供游戏加载的资源包） 与剧情引用记录。
+
+## 📚 API 与操作参考
+
 **让 C# 把受击、进度、颜色或纹理交给对象自己的 Shader。** 当十个渲染器都用同一份材质，你可以让其中一个变亮，其他九个仍画原来的颜色。共享材质保留原值，退出或回池时再把对象的覆盖归还。
 
 ## 从一条参数开始

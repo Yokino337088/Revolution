@@ -146,6 +146,44 @@ td,th{overflow-wrap:anywhere;}section>p{overflow-wrap:anywhere;}
 
 <header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · AUTOMATION CLI</span><h1>Revolution 自动化工具 · 新手使用说明</h1><p>让 AI 驱动 Unity：你提需求，AI 执行命令、读结果、给结论</p></div></header>
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 一轮自动测试能跑完十关，结果却留了个临时强化给下一局。运行得再勤，也抵消不了一次没收尾。</p>
+<p><strong>自动化有开始就有结束。运行协议成功和玩法验收成功各有证据。</strong></p>
+<p>📖 借《实践论》的办法看这一步。先跑真实流程，再用可重复的验证收束结论。 <a href="https://news.12371.cn/2013/12/19/ARTI1387444613103395.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ Revolution 用受控动作及计划串联真实入口。初始化、业务许可、跨帧等待、失败和清理都能独立核对。工具只做目标工程允许的操作，结果从实际游戏读。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 先确认目标实例、可用动作与测试前置。编辑器和 Play（Unity 编辑器里的运行模式） 业务走各自项目工具。</li>
+<li>🎯 按用例列出真实操作和断言，在失败点取得组织好的日志和状态。</li>
+<li>🎯 在停止时清除输入、计时器、订阅与本轮测试租约。用相同状态检查两次运行之间是否独立。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 自己的业务计划执行器在所有终止路径统一清理，不让本轮临时加成跟进下一局。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 把本轮观察和测试效果的清理合在一个入口。
+private void StopObserving()
+{
+    // 释放本轮模拟输入，不在退出时补点击。
+    _input.Release(false);
+    // 取消这次计划持有的计时器。
+    RevTimer.CancelAllOf(this);
+    // 移除这次计划的事件监听。
+    RevEvent.RemoveAllByOwner(this);
+    // 解除 Unity 日志观察。
+    Application.logMessageReceived -= OnLog;
+    // 只取得当前真实战斗服务。
+    var battle = RevServices.Get&lt;IBattleService&gt;() as BattleService;
+    // 归还属于本次计划的临时强化。
+    battle?.ClearAutomationBoost(this);
+    // 把实际是否结束强化记录进验收结果。
+    _report.boostReleased = battle != null &amp;&amp; !battle.IsAutomationBoostActive;
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Flow/GameAutomationRunner.cs#L614-L623">GameAutomationRunner.cs · 第 614–623 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 运行、取消、关闭各走一次，核对完整的单轮终态和恢复结果，不把接单日志归为业务通过。</p>
+<hr>
+</section>
+
 <section class="toc"><h2>目录</h2><ol><li><a href="#s1">0. 先说结论：命令不该由你敲</a></li><li><a href="#s2">1. 30 秒跑通（让 AI 跑，不是让你敲）</a></li><li><a href="#s3">2. 它到底怎么工作的（30 秒版）</a></li><li><a href="#s4">3. 命令速查（AI 参考用 / 你排障用）</a></li><li><a href="#s5">4. 失败时怎么看（新手最容易卡住的地方）</a></li><li><a href="#s6">5. 多步流程：也交给 AI</a></li><li><a href="#s7">6. 这几件事它做不到（别浪费时间试）</a></li><li><a href="#s8">7. 为什么默认就推荐 RevMCP</a></li><li><a href="#s9">8. 按需导出测试报告</a></li><li><a href="#s10">9. 验证口径</a></li></ol><p>更新：2026-10-24。适用：Python 3.10+ / Unity 2022.3，无需第三方库。</p>
 <div class="callout good"><p>一句话：<strong>让 AI 替你操作 Unity</strong>。你说“帮我跑一次打包，结果告诉我”，AI 去执行命令、读输出、给你结论。 你不需要背命令，也不需要会写 Unity 编辑器插件。本页的命令是<strong>给 AI 和 CI 看的执行契约</strong>，不是让你手抄的。</p></div></section>
 <section id="s1"><h2>0. 先说结论：命令不该由你敲</h2>

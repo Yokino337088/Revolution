@@ -151,6 +151,42 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 加载条到头了，玩家按不动。此时盯着百分数说切场完成，能给玩家一个可点的按钮吗？</p>
+<p><strong>切场成功要看真实目标、加载终态和玩家的下一步。</strong></p>
+<p>📖 毛泽东在《关心群众生活，注意工作方法》写道“要解决完成任务的方法问题”。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevScene 负责 Unity 场景的加载状态和进度。业务流核对目标名称，随后装配实际页面、发放操作许可，清退旧场景与域。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 使用已经配置的场景名称，通过 RevScene.LoadAsync 走一次加载，由进度回调更新过场提示。</li>
+<li>🎯 等待结束后核对 CurrentName 和 State，再转入业务自己的目标态。</li>
+<li>🎯 在取消、加载失败以及再次进入时，检查旧面板、资源和新手操作许可是否与实际场景一致。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 的剧情入口先切场，核对已经到达真实场景与加载终态，再交给自己的流程状态。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 用公开门面加载目标场景，进度映射到这段过场。
+await RevScene.LoadAsync(GalSceneName, p =&gt; Report(0.1f + 0.55f * p, &quot;正在前往故事场景…&quot;));
+// 宿主可能已经退出，等待回来要重新检查。
+ThrowIfDisposed();
+// 同时确认当前场景与加载终态。
+if (RevScene.CurrentName != GalSceneName || RevScene.State != RevSceneLoadState.Done)
+{
+    // 未到达目的地就用真实错误结束请求。
+    throw new InvalidOperationException(&quot;未能进入剧情场景&quot;);
+}
+// 解除当前表现对象指向，等新阶段安装。
+_activePresentation = null;
+// 由业务控制器推进到剧情状态。
+Change(GameScreen.Gal);
+// 在继续交接前尊重取消。
+request.Token.ThrowIfCancelled();</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/States/GameFlow.Gal.cs#L55-L63">GameFlow.Gal.cs · 第 55–63 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 复验从大厅进入剧情与返回。确认实际场景名、首屏可见与玩家交互，并分别触发失败路径检查回收。</p>
+<hr>
+</section>
+
 
   <nav class="toc">
     <ol>

@@ -151,6 +151,44 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 设置页改了全屏，存档和窗口各记了一份。测试局把另一份顺手写回玩家档，下一次打开就得猜。</p>
+<p><strong>一份业务状态认一个写主。现实变化从同一份快照通知出去。</strong></p>
+<p>📖 借《矛盾论》的办法看这一步。先抓决定交付成败的那一步。 <a href="https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevModel 以强类型快照组织提交和观察。逻辑宿主决定谁可写，UI 只读 View。测试可用内存模型，正常运行可以接上检查点持久化。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 先列需要一起变化的字段，定义能按值比较的快照。创建模型并由业务服务保存写侧。</li>
+<li>🎯 由业务提交完整状态。消费者持有 View 并订阅变化，退出时取消订阅。</li>
+<li>🎯 需要存档时通过明确的恢复与写入适配器创建持久模型。业务测试沿隔离模型，核对真实持久化时机。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 从启动参数判断是否隔离。正常桌面恢复到持久模型，测试用内存状态。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 这一段只用于非 Editor 的桌面 Player。
+#if UNITY_STANDALONE &amp;&amp; !UNITY_EDITOR
+// 读取本次进程的实际启动参数。
+string[] arguments = Environment.GetCommandLineArgs();
+// 带测试会话标记时使用隔离状态。
+bool persist = Array.IndexOf(arguments, &quot;-revTestSession&quot;) &lt; 0;
+// 从系统读取当前窗口模式。
+bool fullscreen = Screen.fullScreenMode != FullScreenMode.Windowed;
+// 全屏时保留默认窗口尺寸，否则记录当前窗口。
+Vector2Int fallback = fullscreen ? defaultWindowSize : new Vector2Int(Screen.width, Screen.height);
+// 根据是不是隔离决定状态的存储所有者。
+_preferences = persist
+    // 正常路线从既有设置恢复并交给持久化适配器。
+    ? RevModel.CreatePersistent(() =&gt; ReadPreferences(fullscreen, fallback, defaultWindowSize), WritePreferences,
+        // 写入走明确的检查点，暂停不自动写这份设置。
+        RevModelSaveMode.Checkpoint, flushOnPause: false)
+    // 测试路线只在内存中创建快照。
+    : RevModel.Create(new DisplayPreferences(fullscreen, ValidWindowSize(fallback, defaultWindowSize)));</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Services/Progression/GameDisplaySettings.cs#L78-L86">GameDisplaySettings.cs · 第 78–86 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 用正常启动与隔离测试启动分别改变窗口。核对界面更新一致，测试运行不会改变玩家的持久设置。</p>
+<hr>
+</section>
+
 
   <nav class="toc" aria-label="目录">
     <ol>

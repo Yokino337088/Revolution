@@ -151,6 +151,38 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 打中一次棋子，伤害、动画和音效都要知道。业务如果挨个找界面，结算场景一关，这串引用就会开始出错。</p>
+<p><strong>发布发生的事实。谁订阅，谁负责在离场时退订。</strong></p>
+<p>📖 毛泽东在《党委会的工作方法》写道“互通情报”。互相通知，要有明确的发送者、结果和接收人。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevEvent 用明确的事件名、参数类型和 owner（负责停止和归还的所有者） 连接生产者与观察者。业务提交事实，表现和诊断按实际订阅消费它。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 确定事件描述的事实与参数类型，例如确定的命中信息。</li>
+<li>🎯 观察者在装配时 AddEventListener，显式写 owner。发布者在真正完成对应业务行为后派发。</li>
+<li>🎯 对象或域退出时按归属退订，用真实事件和晚到事件检查已经不会写到回池界面。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 GamePresentation 用同一个 owner 接收主界面、炸弹、伤害和阶段事实，离场按 owner 移除。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 业务切屏后由场景表现接收实际新屏幕。
+RevEvent.AddEventListener&lt;GameScreen&gt;(Events.ScreenChanged, OnScreen, owner: this);
+// 能量炸弹命中交给本表现的震动处理。
+RevEvent.AddEventListener&lt;EnergyBombInfo&gt;(Events.EnergyBombImpact, OnEnergyImpact, owner: this);
+// 已提交的伤害信息交给当前战斗表现。
+RevEvent.AddEventListener&lt;BattleHitInfo&gt;(Events.BattleHit, OnBossSkillHit, owner: this);
+// 进准备回合时清理能量震动。
+RevEvent.AddEventListener&lt;int&gt;(Events.PhaseEnterPrepare, _ =&gt; ClearEnergyShake(), owner: this);
+// 进结算时也清理这种表现。
+RevEvent.AddEventListener&lt;GameSide&gt;(Events.PhaseEnterSettle, _ =&gt; ClearEnergyShake(), owner: this);
+// 继续装配同一场景的章节背景。
+InitializeChapterBackground();</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/View/Scene/GamePresentation.cs#L97-L102">GamePresentation.cs · 第 97–102 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 触发一次正式战斗事件，核对每个订阅的处理次数。退场再触发，确认原场景表现不再修改。</p>
+<hr>
+</section>
+
 
   <nav class="toc">
     <ol>

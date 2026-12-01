@@ -143,7 +143,52 @@ img{display:block;max-width:100%;height:auto;margin:18px auto;border-radius:8px;
 td,th{overflow-wrap:anywhere;}section>p{overflow-wrap:anywhere;}
 @media(max-width:640px){section{padding:18px 16px;}main{padding:18px 12px;}h2{display:block;font-size:20px;}.hero h1{font-size:25px;}}
 </style></head><body>
-<header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · AI AUTOMATION</span><h1>RevMCP · 让 AI 替你操作 Unity 和游戏</h1><p>操作透明，结果有据，面向新手</p></div></header><main><section class="toc"><h2>目录</h2><ol><li><a href="#s1">0. 先搞清一件事：RevMCP 和 Automation 有啥区别？</a></li><li><a href="#s2">1. 3 分钟接线（以 CodeBuddy / Codex 为例）</a></li><li><a href="#s3">2. 接上之后先说这三句话（渐进式）</a></li><li><a href="#s4">3. 三个稳定工具（AI 最常用的就这三个）</a></li><li><a href="#s5">4. 让 AI 测你自己的游戏功能（关键一步）</a></li><li><a href="#s6">5. 常见问题（新手 90% 卡在这几条）</a></li><li><a href="#s7">6. 它做不到什么（提前说清，省得你试）</a></li><li><a href="#s8">7. 执行结果与按需导出的报告</a></li><li><a href="#s9">8. 验证口径</a></li><li><a href="#s10">9. 相关文档</a></li></ol><p>更新：2026-10-29</p><div class="callout good"><p><strong>2026-10-29 更新</strong>：Unity 控制台新增实时活动日志，用中文解释 AI 在做什么和有什么用，并独立显示 Agent 明确提供的 intent。连接设置收在单独页签。完整教程见 <a href="RevMCP活动日志与生成路径使用说明.html">活动日志与生成路径使用说明</a>。RevResPath 支持自定义生成路径；RevSoundPath 保持原生成方式和位置。</p></div><div class="callout good"><p>一句话：<strong>你说话，AI 动手</strong>。你说“点一下增加按钮，再用 GM 加 2，确认计数是 3，截个图”，AI 会自己去发现接口、按顺序执行、把截图和结果给你。 它不是一个新软件，而是给 AI 装的一双“手”——这双手的肌肉，就是 <code>Revolution.RevCLI</code>。</p></div></section><section id="s1"><h2>0. 先搞清一件事：RevMCP 和 Automation 有啥区别？</h2><p>很多人一上来就懵：仓库里怎么有两个自动化目录？其实它们是<strong>上下游</strong>，不是两个竞争品。</p><div class="table-wrap"><table>
+<header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · AI AUTOMATION</span><h1>RevMCP · 让 AI 替你操作 Unity 和游戏</h1><p>操作透明，结果有据，面向新手</p></div></header><main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ AI 发出一条指令，回了 success。玩家到底有没有进场、棋局到底有没有清掉，还得问真实游戏。</p>
+<p><strong>接单是接单。只有读到目标状态，用例才能交卷。</strong></p>
+<p>📖 毛泽东在《实践论》写道“实践、认识、再实践、再认识”。先跑真实流程，再用可重复的验证收束结论。 <a href="https://news.12371.cn/2013/12/19/ARTI1387444613103395.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevMCP 以发现、调用与计划为通路。发现提供当前实例登记，调用返回真实结果，计划把等待、业务断言、截图与收尾串成同一个用例。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 绑定实际工程或授权的测试 Player（打包后的独立游戏程序） 端点。先用 rev_discover 查真实接口。</li>
+<li>🎯 单步用 rev_call。多步用 rev_run，将等待、期望和超时都放进计划。</li>
+<li>🎯 在 finally 走本轮合法的退出入口，确认回到干净状态。实际证据用项目原有截图路径。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 的第一章真实 AB（供游戏加载的资源包） 计划先等大厅稳定，最后从收尾入口返回并断言首页。下面是两个真实计划片段。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-jsonc">{
+  // 向真实 Play 实例发出查询。
+  &quot;target&quot;: &quot;game&quot;,
+  // 使用实际登记的无尽状态入口。
+  &quot;action&quot;: &quot;endless.state&quot;,
+  // 等业务过渡终态，最长 60 秒。
+  &quot;until&quot;: {&quot;path&quot;: &quot;/data/transitioning&quot;, &quot;equals&quot;: false, &quot;timeoutSeconds&quot;: 60},
+  // 稳定后确实位于大厅才继续。
+  &quot;expect&quot;: [{&quot;path&quot;: &quot;/data/screen&quot;, &quot;equals&quot;: &quot;Home&quot;}]
+},</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/tools/automation/first-chapter-delivery.json#L5-L10">first-chapter-delivery.json · 第 5–10 行</a></p>
+<pre><code class="language-jsonc">// 主步骤失败或成功都要走这组收尾。
+&quot;finally&quot;: [
+  // 调用实际返回首页的入口。
+  {&quot;target&quot;: &quot;game&quot;, &quot;action&quot;: &quot;endless.home&quot;},
+  {
+    // 继续向同一个 Play 实例查询。
+    &quot;target&quot;: &quot;game&quot;,
+    // 读取真实状态。
+    &quot;action&quot;: &quot;endless.state&quot;,
+    // 等过渡结束。
+    &quot;until&quot;: {&quot;path&quot;: &quot;/data/transitioning&quot;, &quot;equals&quot;: false, &quot;timeoutSeconds&quot;: 60},
+    // 确实回到 Home 才认清理完成。
+    &quot;expect&quot;: [{&quot;path&quot;: &quot;/data/screen&quot;, &quot;equals&quot;: &quot;Home&quot;}]
+  }</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/tools/automation/first-chapter-delivery.json#L68-L75">first-chapter-delivery.json · 第 68–75 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 在隔离 Play（Unity 编辑器里的运行模式） 执行用例，从等待稳定首页到实际进入后退出。核对每条真实状态和最后的 Home，先区分业务拒绝与连接故障。</p>
+<hr>
+</section>
+<section class="toc"><h2>目录</h2><ol><li><a href="#s1">0. 先搞清一件事：RevMCP 和 Automation 有啥区别？</a></li><li><a href="#s2">1. 3 分钟接线（以 CodeBuddy / Codex 为例）</a></li><li><a href="#s3">2. 接上之后先说这三句话（渐进式）</a></li><li><a href="#s4">3. 三个稳定工具（AI 最常用的就这三个）</a></li><li><a href="#s5">4. 让 AI 测你自己的游戏功能（关键一步）</a></li><li><a href="#s6">5. 常见问题（新手 90% 卡在这几条）</a></li><li><a href="#s7">6. 它做不到什么（提前说清，省得你试）</a></li><li><a href="#s8">7. 执行结果与按需导出的报告</a></li><li><a href="#s9">8. 验证口径</a></li><li><a href="#s10">9. 相关文档</a></li></ol><p>更新：2026-10-29</p><div class="callout good"><p><strong>2026-10-29 更新</strong>：Unity 控制台新增实时活动日志，用中文解释 AI 在做什么和有什么用，并独立显示 Agent 明确提供的 intent。连接设置收在单独页签。完整教程见 <a href="RevMCP活动日志与生成路径使用说明.html">活动日志与生成路径使用说明</a>。RevResPath 支持自定义生成路径；RevSoundPath 保持原生成方式和位置。</p></div><div class="callout good"><p>一句话：<strong>你说话，AI 动手</strong>。你说“点一下增加按钮，再用 GM 加 2，确认计数是 3，截个图”，AI 会自己去发现接口、按顺序执行、把截图和结果给你。 它不是一个新软件，而是给 AI 装的一双“手”——这双手的肌肉，就是 <code>Revolution.RevCLI</code>。</p></div></section><section id="s1"><h2>0. 先搞清一件事：RevMCP 和 Automation 有啥区别？</h2><p>很多人一上来就懵：仓库里怎么有两个自动化目录？其实它们是<strong>上下游</strong>，不是两个竞争品。</p><div class="table-wrap"><table>
 <thead>
 <tr>
 <th></th>

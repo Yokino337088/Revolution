@@ -141,6 +141,32 @@
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 启动只弹一句“失败”，十个开发者就会猜出十个原因。让日志报出出事阶段、异常和所属模块，接手的人才能找到第一现场。</p>
+<p><strong>错误消息要交代现场。能定位到哪一步、哪类异常，日志才算尽了责。</strong></p>
+<p>📖 毛泽东在《反对本本主义》写道“没有调查，没有发言权”。定位从现场记录开始。 <a href="https://www.12371.cn/2012/08/10/ARTI1344592797863461.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ 用统一级别与 tag（筛选日志用的分类标签） 留下上下文，运行时输出可以筛选，同一类重复问题也容易汇总。调用者决定什么时候报错，日志系统负责把证据送到可读的地方。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 先按项目规范完成 RevInitialize.Initialize()，在确实发生失败的入口使用 RevLog.Error 或 RevLog.Exception。</li>
+<li>🎯 已有异常对象时调用 RevLog.Exception，把异常和阶段说明一起送进去。模块 tag 在同类位置沿用。</li>
+<li>🎯 用 Console 或现有工具按错误级别、消息与 tag 过滤，再跳到源代码核对起点。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 在启动异常边界保留了原异常与排查方向。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 在启动流程的异常边界接住失败。
+catch (System.Exception error)
+{
+    // 保留原异常与堆栈，加上阶段、排查方向和项目 tag。
+    RevLog.Exception(error, &quot;游戏启动失败：请检查过场面板与资源配置&quot;, &quot;RevGame&quot;);
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Startup/GameBootstrap.cs#L189-L192">GameBootstrap.cs · 第 189–192 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 在受控测试中让启动依赖失败，确认日志显示项目 tag、阶段说明和原异常堆栈。正常成功路径应落到就绪状态。</p>
+<hr>
+</section>
+
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>OnReport 各订阅者异常单独隔离，上报器内部写异常日志不会递归触发上报；上报失败走安全 fallback。新 Play 会话清除旧 OnReport 订阅，请在启动入口重新订阅。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>
 
 

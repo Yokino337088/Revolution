@@ -1,5 +1,60 @@
 # 公共 Mono 模块 · 使用说明（手把手教程）
 
+⚡ 棋子都收进池了，每帧推进居然还在跑。玩家眼里什么也没发生，CPU 觉得自己还在工作。
+
+**第一次启用登记一次。每一次停用都要真的摘掉回调。**
+
+📖 借《党委会的工作方法》的办法看这一步。同时发生的事要配合，交接时按明确节奏来。 [篇目与出处](https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml)
+
+## 🧭 为什么这样设计
+
+🛠️ RevMono 把需要每帧推进的行为集中到统一入口。逻辑可明确选择 Update、LateUpdate 等相位，owner（负责停止和归还的所有者） 决定回收范围。
+
+## 🚀 照着做一遍
+
+1. 🎯 确定动作确实每帧要做。间歇刷新放在相应计时任务。
+2. 🎯 对象启用时用 RevMono.AddUpdate(callback, owner: this) 接入帧更新。
+3. 🎯 对象停用时用 RevMono.RemoveAllOf(this) 清走自己的登记，下一次启用再装配。
+
+## 🧩 RevGame 的实际代码
+
+🔎 棋子将推进运动和动画计时放进同一段启停生命周期。 片段来自固定版本的源码，行上方是说明。
+
+```csharp
+// 池对象重新启用时执行。
+private void OnEnable()
+{
+    // 按现有棋子动画节拍登记缩放时间计时器。
+    RevTimer.Every(tickInterval, OnTick, -1, RevTimeDomain.Scaled, this);
+    // 运动表现需要跟随每帧，登记到 RevMono。
+    RevMono.AddUpdate(AdvanceMove, owner: this);
+}
+// 停用或回池时收回所有权。
+private void OnDisable()
+{
+    // 归还眼位表现。
+    SetEyeGarrison(false);
+    // 结束布阵移动。
+    StopFormationMove();
+    // 结束攻击脉冲。
+    StopAttackPulse();
+    // 结束本体表现。
+    StopBodyVisual();
+    // 停止自己的周期任务。
+    RevTimer.CancelAllOf(this);
+    // 最后摘掉自己的帧回调。
+    RevMono.RemoveAllOf(this);
+}
+```
+
+[PieceView.cs · 第 165–179 行](https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/View/Pieces/PieceView.cs#L165-L179)
+
+## 🧪 把结果拿回来
+
+✅ 让棋子经历出池、归还和再出池。归还后 Move 不再推进，再出池时同一帧只推进一次。
+
+## 📚 API 与操作参考
+
 > **运行稳定性修复 · 2026-10-16**
 > RevMono.Clear() 只清空业务监听者，保留 UI 动画、服务与作用域的框架基础驱动；返回值只计算本次清除数，清理后 Count 可能大于 0。新 Play 复位仍清空全部监听。基础驱动不受业务注册名额耗尽阻断，总 Count 可能略高于业务相位上限。业务继续优先按 owner/scope 清理。
 > 详见[问题修复记录](../问题审查/Revolution框架问题修复记录_2026-10-16.md)（包含编译结果与未运行验证范围）。

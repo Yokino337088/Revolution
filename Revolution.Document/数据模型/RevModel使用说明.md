@@ -1,5 +1,54 @@
 # RevModel 数据模型 · 使用说明
 
+⚡ 设置页改了全屏，存档和窗口各记了一份。测试局把另一份顺手写回玩家档，下一次打开就得猜。
+
+**一份业务状态认一个写主。现实变化从同一份快照通知出去。**
+
+📖 借《矛盾论》的办法看这一步。先抓决定交付成败的那一步。 [篇目与出处](https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml)
+
+## 🧭 为什么这样设计
+
+🛠️ RevModel 以强类型快照组织提交和观察。逻辑宿主决定谁可写，UI 只读 View。测试可用内存模型，正常运行可以接上检查点持久化。
+
+## 🚀 照着做一遍
+
+1. 🎯 先列需要一起变化的字段，定义能按值比较的快照。创建模型并由业务服务保存写侧。
+2. 🎯 由业务提交完整状态。消费者持有 View 并订阅变化，退出时取消订阅。
+3. 🎯 需要存档时通过明确的恢复与写入适配器创建持久模型。业务测试沿隔离模型，核对真实持久化时机。
+
+## 🧩 RevGame 的实际代码
+
+🔎 RevGame 从启动参数判断是否隔离。正常桌面恢复到持久模型，测试用内存状态。 片段来自固定版本的源码，行上方是说明。
+
+```csharp
+// 这一段只用于非 Editor 的桌面 Player。
+#if UNITY_STANDALONE && !UNITY_EDITOR
+// 读取本次进程的实际启动参数。
+string[] arguments = Environment.GetCommandLineArgs();
+// 带测试会话标记时使用隔离状态。
+bool persist = Array.IndexOf(arguments, "-revTestSession") < 0;
+// 从系统读取当前窗口模式。
+bool fullscreen = Screen.fullScreenMode != FullScreenMode.Windowed;
+// 全屏时保留默认窗口尺寸，否则记录当前窗口。
+Vector2Int fallback = fullscreen ? defaultWindowSize : new Vector2Int(Screen.width, Screen.height);
+// 根据是不是隔离决定状态的存储所有者。
+_preferences = persist
+    // 正常路线从既有设置恢复并交给持久化适配器。
+    ? RevModel.CreatePersistent(() => ReadPreferences(fullscreen, fallback, defaultWindowSize), WritePreferences,
+        // 写入走明确的检查点，暂停不自动写这份设置。
+        RevModelSaveMode.Checkpoint, flushOnPause: false)
+    // 测试路线只在内存中创建快照。
+    : RevModel.Create(new DisplayPreferences(fullscreen, ValidWindowSize(fallback, defaultWindowSize)));
+```
+
+[GameDisplaySettings.cs · 第 78–86 行](https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Services/Progression/GameDisplaySettings.cs#L78-L86)
+
+## 🧪 把结果拿回来
+
+✅ 用正常启动与隔离测试启动分别改变窗口。核对界面更新一致，测试运行不会改变玩家的持久设置。
+
+## 📚 API 与操作参考
+
 点一下「捡金币」，屏幕上的数字从 **0** 变成 **1**。跟完这个小例子，你就能看清金币数在哪一行改变，屏幕上的字又在哪一行改变。
 
 动手目标 · 一个按钮加一个数字，亲眼看见数据怎么更新到界面

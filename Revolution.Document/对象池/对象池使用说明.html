@@ -151,6 +151,38 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 开战第一帧冒出几十个弹道，临时创建一批对象。训练场空仓时看不出，打一把就开始卡。</p>
+<p><strong>复用要查借出和归还。只把对象留在池里，旧状态也会被留给下一局。</strong></p>
+<p>📖 借《关心群众生活，注意工作方法》的办法看这一步。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevPool 管对象实例复用。业务用类型或既有资源约定申请，归还前收好计时、事件与显示状态。异步请求会遇到退出，迟到对象需要归还。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 确定频繁创建且可复用的类型。首次真实负载前用项目的预热路线按预算准备。</li>
+<li>🎯 用 RevPool.Get 或 GetAsync 取实例。出池初始化本轮状态。</li>
+<li>🎯 按同一持有权归还并复位。跨帧回来后先确认宿主仍有效。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 章节预热在等待过程中发现已离场，立即归还这次迟到的对象。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 判断等待期间流程是否已经退出。
+if (_disposed)
+{
+    // 如果本次等待已实际取到实例。
+    if (instance != null)
+    {
+        // 立刻归还迟到的实例，不加入已经关闭的预热清单。
+        RevPool.Return(instance, 0);
+    }
+    // 以取消结束这部分工作。
+    throw new OperationCanceledException(&quot;预热过程中流程已退出&quot;);
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/Loading/SceneResourceWarmup.cs#L153-L160">SceneResourceWarmup.cs · 第 153–160 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 用同一输入出池和归还两次。验证实际实例能复用，旧动画不残留。中途离场时检查迟到对象也归还。</p>
+<hr>
+</section>
+
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>池每 60 次 Tick 扫描借出集合，移除已被场景或外部销毁的对象并累计 Lost 诊断计数，防止托管包装对象长期残留。暂停 Tick 时清理延后，正常取用仍需成对归还。异步资源池持有独立引用，避免与请求方共享一次性类型视图的释放标记。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>
 
 

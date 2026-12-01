@@ -151,6 +151,44 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 策划改了数值，表能导出，游戏却拿到一串无效数字。这个时候再靠默认值撑过去，只会把错误推给玩家。</p>
+<p><strong>表格可以变，数据契约必须站得住。缺键和非法数值在进场前就要指出来。</strong></p>
+<p>📖 毛泽东在《反对本本主义》写道“没有调查，没有发言权”。定位从现场记录开始。 <a href="https://www.12371.cn/2012/08/10/ARTI1344592797863461.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ 导表把配置变成同一份类型契约。生产资源携带导出数据，业务以有类型的表读取并按字段范围验证。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 先确定表名、主键、字段类型和可以接受的范围。按项目 Excel 源文件修改。</li>
+<li>🎯 用现有导表入口重新生成数据与类型，放回真实资源链并在需要时重建目标包。</li>
+<li>🎯 在业务入口从 RevDataTableManager 得到实际类型，像检查代码输入一样验证主键和数值。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 鸦鸦反应配置按实际参数键读取强类型表，拒绝缺项和非有限数。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 按业务约定的字符串键读取参数。
+public static float Value(string key)
+{
+    // 取已导出的强类型表，检查能找到行并且数值有限。
+    if (!RevDataTableManager.Get&lt;YayaReactionRuleTable&gt;().FindByKey(key, out YayaReactionRule row) || float.IsNaN(row.Value) || float.IsInfinity(row.Value))
+    {
+        // 保留具体参数键，便于直接回到原表。
+        throw new InvalidOperationException(&quot;鸦鸦互动参数缺失或非法：&quot; + key);
+    }
+    // 只有验证通过才返回数据。
+    return row.Value;
+}
+// 启动或进场时前置完整校验。
+public static void Validate()
+{
+    // 读取规则表和台词表交给同一校验入口。
+    Validate(RevDataTableManager.Get&lt;YayaReactionRuleTable&gt;(), RevDataTableManager.Get&lt;YayaReactionLineTable&gt;());
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Data/Yaya/YayaReactionConfig.cs#L22-L34">YayaReactionConfig.cs · 第 22–34 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 换一个合法参数看真实表现；再在隔离环境制造缺键或非法值，确认输出点名具体键并停止装配。</p>
+<hr>
+</section>
+
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>运行时配置表加载中的构造、元数据、解析及登记异常会完成失败任务；回调版本只通知一次。UnloadAll 会取消在途请求并阻止旧表回填，新 Play 会话清理静态表缓存；单表 Unload 仍只卸载已登记表。同类型同步 Load 不抢占在途异步加载。表资源按取得的句柄身份归还，同名表拒绝覆盖。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>
 
 

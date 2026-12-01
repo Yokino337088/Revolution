@@ -12,7 +12,45 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 @keyframes march{to{background-position:28px 0;}}@media(max-width:760px){.hero h1{font-size:23px;}section{padding:18px 16px;}.cmp{grid-template-columns:1fr;}}@media(prefers-reduced-motion:reduce){.hero .deco{animation:none!important;}html{scroll-behavior:auto;}}@media print{body{background:#fff;font-size:12px;}.hero{background:#fff;color:#000;border-bottom:2px solid #000;}.hero .kicker,.hero .meta{color:#333;}section{break-inside:avoid;border:0;padding:0;margin-bottom:20px;}pre{background:#F5F5F5;color:#000;border:1px solid #CCC;}.toc{display:none;}}
 </style></head><body>
 <header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · REVCLI</span><h1>RevCLI 全链路开发与重启连接</h1><p>让 AI 写脚本、搭场景、挂组件、导表、打 AB、出包；电脑重启后自动连回来。</p><p class="meta">2026-11-01 · Unity 2022.3 · Python 3.10+ 标准库 · 不需要手敲命令</p></div><div class="deco"></div></header>
-<main><nav class="toc"><ol><li><a href="#s0">〇　直接对 AI 说</a></li><li><a href="#s1">一　重启后重新连接</a></li><li><a href="#s2">二　CLI 和 MCP 的分工</a></li><li><a href="#s3">三　全链路能做什么</a></li><li><a href="#s4">四　一份 JSON 搭场景</a></li><li><a href="#s5">五　写脚本并挂上去</a></li><li><a href="#s6">六　导表、打 AB、出包</a></li><li><a href="#s7">七　和参考工具的差距</a></li><li><a href="#s8">八　验证结果</a></li></ol></nav>
+<main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 窗口写着 Hold on，项目到底卡住还是在压图？先看真实进程、桥接心跳和当前工单。</p>
+<p><strong>连接靠在线证据。重开一个窗口解决不了正在运行的工单。</strong></p>
+<p>📖 借《反对本本主义》的办法看这一步。定位从现场记录开始。 <a href="https://www.12371.cn/2012/08/10/ARTI1344592797863461.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevCLI 面向一个明确的工程。已有在线编辑器就用 live 读状态，启动路径复用就绪窗口并保留日志。连接后才能对照注册表执行制作、导入和编译。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 在工程根显式传 --project。先走 doctor 或 editor status，查实际编辑器与桥接。</li>
+<li>🎯 需要重新建立连接时用 connect，读取状态、步骤和错误。编辑器仍开着时，核对正在导入、编译还是有用户工单。</li>
+<li>🎯 连接后用实际注册的制作命令。修改代码走 refresh、重编、等待与对应编译回执。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 随工程维护的 RevCLI 实现先尝试复用当前图形编辑器。工程打开而桥接没就绪时会把问题报出来，让人有处查。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-python"># 读取该工程已经发布的桥接端点。
+endpoint = self.endpoint()
+# 已有图形编辑器时优先复用。
+if endpoint and not endpoint.get(&quot;batchMode&quot;):
+    # 等待它真正就绪，并标明这是现存实例。
+    return dict(self.wait_ready(), alreadyOpen=True)
+# 另外检查工程是否已经被编辑器打开。
+if self._editor_open():
+    # 窗口在而桥接不可用时，提示查编译或已有操作。
+    raise RevError(&quot;工程已打开但桥接未就绪。请先处理 Unity 编译错误，或等待当前操作完成。&quot;)
+# 需要新开时才确定该项目的 Unity 路径。
+editor = find_unity(self.project, self.unity)
+# 准备自动化工作目录。
+self.root.mkdir(parents=True, exist_ok=True)
+# 给本次启动日志生成独立文件名。
+log = self.root / (&quot;launch-&quot; + uuid.uuid4().hex + &quot;.log&quot;)
+# 按指定工程启动图形编辑器并记录日志。
+process = subprocess.Popen([str(editor), &quot;-projectPath&quot;, str(self.project), &quot;-logFile&quot;, str(log)], cwd=self.project, shell=False)</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/Revolution.RevCLI/revautomation/client.py#L508-L516">client.py · 第 508–516 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 先验证已打开的工程不会启动第二个实例，再从正常关闭的工程启动，看同一路径的窗口、桥接和编译结果。</p>
+<hr>
+</section>
+<nav class="toc"><ol><li><a href="#s0">〇　直接对 AI 说</a></li><li><a href="#s1">一　重启后重新连接</a></li><li><a href="#s2">二　CLI 和 MCP 的分工</a></li><li><a href="#s3">三　全链路能做什么</a></li><li><a href="#s4">四　一份 JSON 搭场景</a></li><li><a href="#s5">五　写脚本并挂上去</a></li><li><a href="#s6">六　导表、打 AB、出包</a></li><li><a href="#s7">七　和参考工具的差距</a></li><li><a href="#s8">八　验证结果</a></li></ol></nav>
 <section id="s0"><h2><span class="num">〇</span>直接对 AI 说</h2><p class="lead">不用记命令。AI 读 <code>Skills/revolution-unity-editor</code> 后会自己连接、查能力、读回结果。</p>
 <div class="plain"><span class="tag">开工</span>“电脑刚重启，帮我连上框架工程，告诉我现在什么状态。”</div>
 <div class="plain"><span class="tag">搭场景</span>“建一个场景：地面、玩家胶囊、一个目标方块、主相机和太阳光。写一个让玩家旋转的脚本挂上去，存好后截图给我看，再进 Play 确认脚本真的在跑。”</div>

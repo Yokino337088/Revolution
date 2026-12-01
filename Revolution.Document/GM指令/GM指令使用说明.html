@@ -155,6 +155,38 @@
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 功能开发完了，验收却要靠手点十个按钮找现场。命令若直接改结果，看起来很快，反而连业务能不能跑都不知道。</p>
+<p><strong>GM 负责把用例送到真入口。业务结果要由真实流程交回来。</strong></p>
+<p>📖 借《实践论》的办法看这一步。先跑真实流程，再用可重复的验证收束结论。 <a href="https://news.12371.cn/2013/12/19/ARTI1387444613103395.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevGM 提供名称、参数和开发态使用方式。命令从检查输入开始，调用同一个游戏服务或测试接口，再给出实际结果。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 先定义可观测的用例、合法输入和退出后的状态。用已有真实接口覆盖。</li>
+<li>🎯 用 RevGM.Register 登记完整命令名与参数。高副作用按项目实际确认机制处理。</li>
+<li>🎯 人工用开发 GM 面板，自动化先 RevMCP 查实际登记再调用同名命令，最后用状态断言和清理闭环。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 决斗开发指令调用现成的业务处理方法，另外用运行时动作提供结构化测试入口。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 重开电脑决斗走已登记的测试入口。
+RevGM.Register(ComputerDuelGm, &quot;从大厅或本地人机棋局重开测试局，构造劣势后挑战电脑&quot;, _ =&gt; BeginComputerDuel());
+// 免伤命令传一个整数给真实处理函数。
+RevGM.Register(&quot;围棋对战/决斗双方无敌&quot;, &quot;本地人机决斗专用。1 双方免伤，0 恢复伤害&quot;, SetDuelNoDamage, RevGMArg.Int(&quot;开关&quot;, 1));
+// 声明本地人机局的敌方 AI 暂停测试与回收规则。
+RevGM.Register(&quot;围棋对战/暂停决斗敌人AI&quot;, &quot;本地人机决斗专用。1 暂停白方主动操作，0 恢复，离场自动复位&quot;,
+    // 把开关参数交给对应的处理函数。
+    SetDuelComputerAiPaused, RevGMArg.Int(&quot;开关&quot;, 1));
+// 另给自动化登记实际进入人机对局的动作。
+RevRuntimeAutomation.Register(&quot;pvp.duel-enter-computer&quot;, &quot;经正式 GameFlow 直接打开围棋人机棋盘&quot;,
+    // 调用正式 GameFlow 入口并返回业务结果与错误。
+    Empty, _ =&gt; Result(Flow.EnterPvp(&quot;Computer&quot;), Flow.LastError), owner: Owner);</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Diagnostics/Pvp/PvpAutomation.Duel.cs#L60-L65">PvpAutomation.Duel.cs · 第 60–65 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 在隔离人机局查询命令真实登记。测试开关和恢复，确认离开局面后的业务状态回到预期。</p>
+<hr>
+</section>
+
 
   <nav class="toc">
     <ol>

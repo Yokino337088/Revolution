@@ -141,6 +141,49 @@
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 性能面板半秒更新一次。游戏暂停，工程师还得看数。对象关掉，刷新自然也该停。</p>
+<p><strong>每一只计时器都要知道按哪个钟走、谁来关。</strong></p>
+<p>📖 毛泽东在《党委会的工作方法》写道“胸中有‘数’”。用同口径数据交代情况。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ 定时执行由 RevTimer 统一调度。调用方声明周期、时间域和 owner（负责停止和归还的所有者），退出时按归属回收。非缩放时间适合暂停后还要工作的诊断和界面。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 给要调度的动作写一个回调，周期用秒明确。</li>
+<li>🎯 用 RevTimer.Every 登记重复动作。跟游戏速度走选 Scaled，暂停后仍须刷新选 Unscaled。</li>
+<li>🎯 宿主释放时取消本 owner 的定时器，并同时清算它自己的输入、更新和面板。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 的监控台将逐帧键盘检查和半秒一次的显示刷新接在不同节拍。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 登记监控台的 F8 输入。
+RevInput.Bind(ToggleAction, RevKey.F8);
+// 从集中帧更新入口检查是否按下。
+RevMono.AddUpdate(UpdateInput, owner: this);
+// 每半秒用非缩放时间刷新数据，归属是监控器。
+RevTimer.Every(.5f, Publish, domain: RevTimeDomain.Unscaled, owner: this);</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePerformanceMonitor.cs#L22-L24">GamePerformanceMonitor.cs · 第 22–24 行</a></p>
+<pre><code class="language-csharp">// 监控器结束自己的工作。
+public void Dispose()
+{
+    // 标记已回收，让迟到的开窗回调能识别它。
+    _disposed = true;
+    // 移除同一 owner 的逐帧回调。
+    RevMono.RemoveAllOf(this);
+    // 取消归属当前实例的计时器。
+    RevTimer.CancelAllOf(this);
+    // 把此前登记的输入动作移除。
+    RevInput.RemoveAction(ToggleAction);
+    // 注销本实例的自动化接口。
+    RevRuntimeAutomation.UnregisterAllOf(this);
+    // 关闭本实例使用的性能面板。
+    RevUI.Close&lt;PerformanceMonitorPanel&gt;();
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePerformanceMonitor.cs#L151-L159">GamePerformanceMonitor.cs · 第 151–159 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 暂停游戏后核对性能面板仍更新。释放监控宿主后继续等待几个周期，确认旧 Publish 没有再次执行。</p>
+<hr>
+</section>
+
 
   <nav class="toc">
     <ol>

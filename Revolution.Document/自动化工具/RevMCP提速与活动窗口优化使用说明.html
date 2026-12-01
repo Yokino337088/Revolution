@@ -14,6 +14,52 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 </style></head><body>
 <header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · MCP PERFORMANCE</span><h1>RevMCP 提速与活动窗口优化</h1><p>少一次无关发现，少画几百个屏幕外控件；不靠并发修改 Unity 换速度。</p><p class="meta">2026-10-31 · Python 3.10+ · Unity 2022.3 · AI 驱动使用说明</p></div><div class="deco"></div></header>
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 想查一个 GM，先把整座仓库的接口塞给客户端。结果光读目录就花了一半时间。</p>
+<p><strong>先缩小你要查的范围，再决定要多少证据。</strong></p>
+<p>📖 毛泽东在《党委会的工作方法》写道“胸中有‘数’”。用同口径数据交代情况。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevMCP 的发现可按目标和关键词过滤，再分页返回总数。默认轻量回执减少无关传输，活动窗口按项目流程查看真实耗时和工单。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 用 rev_discover 指定 target、query 和 limit。要看后续结果再移动 offset。</li>
+<li>🎯 只在确实需要时读取完整契约、截图或长结果。用同一工单验证实际响应。</li>
+<li>🎯 比较工具耗时前固定工程、动作和冷热态，同时确认业务结果一致。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 随工程同步的 RevMCP 会先过滤动作与 GM，再切分页，并报告本次总数。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-python"># 定位到发现工具调用。
+if name == &quot;rev_discover&quot;:
+    # 先验证输入契约。
+    validate(arguments, DISCOVER_SCHEMA)
+    # 获得已绑定工程的实际发现结果。
+    result = self.hub.discover(token)
+    # 按照是否要求全量与是否指定筛选条件走过滤。
+    if not arguments.get(&quot;full&quot;) or any(key != &quot;full&quot; for key in arguments):
+        # 读目标类型和规范化关键词。
+        target, query = arguments.get(&quot;target&quot;), arguments.get(&quot;query&quot;, &quot;&quot;).casefold()
+        # 集中定义动作与命令的匹配方法。
+        def matches(spec, kind):
+            # 目标类型相符，名称或说明中还要包含关键词。
+            return (not target or target == kind) and query in (spec.get(&quot;id&quot;, spec.get(&quot;name&quot;, &quot;&quot;)) + &quot; &quot; + spec.get(&quot;description&quot;, &quot;&quot;)).casefold()
+        # 过滤普通动作。
+        actions = [s for s in result[&quot;actions&quot;] if matches(s, s[&quot;target&quot;])]
+        # 以 gm 类型过滤项目命令。
+        commands = [s for s in result[&quot;commands&quot;] if matches(s, &quot;gm&quot;)]
+        # 读本次需要跳过的条目数。
+        offset = arguments.get(&quot;offset&quot;, 0)
+        # 使用请求页大小，默认 20。
+        limit = arguments.get(&quot;limit&quot;, 20)
+        # 按照偏移与条数切出实际页。
+        result = dict(result, actions=actions[offset:offset + limit], commands=commands[offset:offset + limit],
+                      # 把筛选后的总数和分页条件交回客户端。
+                      actionTotal=len(actions), commandTotal=len(commands), offset=offset, limit=limit)</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/Revolution.RevMCP/revmcp/server.py#L130-L142">server.py · 第 130–142 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 用同一项目查同一个关键词、同一页大小。记总数和单次回执大小，工具时延与实际渲染性能分别看。</p>
+<hr>
+</section>
+
 <nav class="toc"><ol><li><a href="#s0">〇　先让 AI 做什么</a></li><li><a href="#s1">一　调用慢在哪里</a></li><li><a href="#s2">二　紧凑工具目录</a></li><li><a href="#s3">三　批量与计划怎么选</a></li><li><a href="#s4">四　活动窗口为什么不卡整页</a></li><li><a href="#s5">五　实测口径与复测</a></li><li><a href="#s6">六　升级与故障排查</a></li></ol></nav>
 <section id="s0"><h2><span class="num">〇</span>先让 AI 做什么</h2><p class="lead">日常入口是常驻 RevMCP，CLI 是 AI 执行、CI 与排障的兜底，不要求你先背命令。</p>
 <div class="plain"><span class="tag">直接说</span>“检查当前工程的 RevMCP 调用延迟。记录冷调用、20 次稳态样本和活动窗口开关状态；不要改场景或停止我的 Play。解释卡在 Python、Unity tick 还是动作自身。”</div>
