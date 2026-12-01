@@ -117,6 +117,7 @@ class SkillRoutingTests(unittest.TestCase):
                 self.assertIn("先列验收用例", context)
                 self.assertIn("用 RevGM.Register 注册 GM 指令", context)
                 self.assertIn("指令调用测试接口，供 AI 和用户使用", context)
+                self.assertIn("交付回复中直接展示验收截图", context)
 
     def test_explicit_names_come_first_and_respect_exclusions(self):
         """显式选择排首位。只用、排除或多次提及同一个技能都有确定结果。"""
