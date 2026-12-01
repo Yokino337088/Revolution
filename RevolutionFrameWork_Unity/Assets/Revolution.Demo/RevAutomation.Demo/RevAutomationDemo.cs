@@ -16,6 +16,7 @@ namespace Revolution.Demo
         [System.Serializable] private sealed class State { public int count; public string source = "shared-player-entry"; }
         [System.Serializable] private sealed class AddArgs { public int amount; }
 
+        /// <summary>准备按钮和调试示例。测试注册与对象由当前场景宿主持有。</summary>
         private void Awake()
         {
             // UI 只是业务的入口。测试查询直接读业务状态，不从屏幕文字倒推结果。
@@ -39,6 +40,8 @@ namespace Revolution.Demo
             }
             ResetCounter();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || REV_AUTOMATION
+            // Shader演示使用同一场景，组件销毁时会对称回收材质和测试指令。
+            gameObject.AddComponent<RevShaderDemo>();
             // 在组合根集中注册。owner=this 使退出场景时能对称清理自己的能力。
             RevRuntimeAutomation.Register("demo.state", "查询按钮和 GM 共用的真实计数", "{\"type\":\"object\",\"additionalProperties\":false}", _ => new State { count = _count }, readOnly: true, owner: this);
             RevRuntimeAutomation.Register("demo.add", "调用与玩家按钮相同的 Add 入口", "{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":100}},\"required\":[\"amount\"],\"additionalProperties\":false}", json => { Add(JsonUtility.FromJson<AddArgs>(json).amount); return new State { count = _count }; }, owner: this);

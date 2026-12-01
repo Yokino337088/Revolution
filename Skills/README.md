@@ -2,6 +2,8 @@
 
 说清要完成的工作即可选用技能。先由主技能查目标工程和实际入口，再按需要接编辑器、技术美术、性能、真机、业务验证或 Wiki。用户点名的技能可以直接进入。 [技能联动表](revolution-workflow/SKILL.md)
 
+C# 运行态控制 Shader 参数时，用 [RevShader 开发规范和模板](revolution-framework/references/revshader.md) 选写入范围、提交方式和归还时机。
+
 [Revolution-TA](revolution-ta/SKILL.md) 用于 Unity Shader、材质和技术美术，涵盖制作、图集与 AB、兼容排错和实拍验收。包含 RevGame 的 65 个 Shader 与 5 个共享 include 的 [索引](revolution-ta/references/revgame-catalog.md)，以及 [GitHub 项目实践](revolution-ta/references/open-source-patterns.md)。随完整 Skill 目录和 Revolution 插件发布。
 
 [revolution-gal](revolution-gal/SKILL.md) 支持 Gal 剧情 SO、节点图、RevCLI 自动化、自定义宿主接入与默认面板主题。对应 Unity 扩展随独立的 [gal 分支](https://github.com/Yokino337088/Revolution/tree/gal) 发布。

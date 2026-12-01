@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RevShader 使用说明</title>
+<style>/* ============================================================
+   Revolution 文档 · 公共样式
+   —— 与 assets/docs.css 同一套视觉语言（配色 / 字体 / 组件）。
+   ★ 本套文档刻意「自包含」：样式内联在 <head> 里，不依赖外部文件 ——
+     因为外链样式在「单独打开 / IDE 预览（虚拟根）/ 单文件分享」时解析不到，
+     页面会退化成一坨无样式 HTML（详见仓库提交说明）。
+     新增文档：复制本段样式（或从 assets/docs.css 取值）内联进来即可。
+   兼容类名：hero / toc / callout(good|warn|bad) / plain / table-wrap / card / cheat / cmp / flow / pre
+   ============================================================ */
+:root{
+  --accent:#2F6FED; --accent-soft:#EAF1FE;
+  --page:#F4F6F9; --panel:#FFFFFF; --border:#E3E7ED;
+  --text:#1F2329; --text-sub:#6B7280;
+  --good:#12A150; --good-soft:#E8F8EF;
+  --warn:#B7791F; --warn-soft:#FDF6E3;
+  --bad:#D93F31;  --bad-soft:#FDECEA;
+  --code-bg:#1E2430; --code-fg:#D7DEEA;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0; background:var(--page); color:var(--text);
+  font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+  font-size:15.5px; line-height:1.85; -webkit-font-smoothing:antialiased;
+}
+.hero{background:linear-gradient(135deg,#2F6FED 0%,#4A84F5 55%,#6E9BFF 100%);color:#fff;padding:46px 24px 40px;position:relative;overflow:hidden;}
+.hero .wrap{max-width:1000px;margin:0 auto;position:relative;z-index:2;}
+.hero .kicker{display:inline-block;font-size:12px;letter-spacing:.12em;background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;margin-bottom:14px;}
+.hero h1{margin:0 0 12px;font-size:31px;line-height:1.35;font-weight:700;}
+.hero p{margin:6px 0 0;color:rgba(255,255,255,.94);font-size:14.5px;}
+.hero code{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);color:#fff;}
+.hero .meta{margin-top:16px;font-size:13px;color:rgba(255,255,255,.85);}
+.hero .deco{position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 26px,transparent 26px 52px);
+  animation:march 1.1s linear infinite;opacity:.75;z-index:1;}
+
+main{max-width:1000px;margin:0 auto;padding:26px 24px 70px;}
+section{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:26px 28px;margin-bottom:20px;}
+h2{font-size:21px;margin:0 0 6px;display:flex;align-items:center;gap:10px;}
+h2 .num{flex:0 0 auto;min-width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;
+  background:var(--accent);color:#fff;font-size:14px;font-weight:700;padding:0 8px;}
+h2 + .lead{color:var(--text-sub);font-size:14px;margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+h3{font-size:17px;margin:28px 0 10px;}
+h3:first-of-type{margin-top:6px;}
+h4{font-size:15px;margin:20px 0 8px;color:#2B3444;}
+p{margin:10px 0;}
+ul,ol{margin:10px 0;padding-left:24px;}
+li{margin:6px 0;}
+a{color:var(--accent);text-decoration:none;}
+a:hover{text-decoration:underline;}
+code{font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:13px;
+  background:#EEF2F8;border:1px solid #E1E7F0;border-radius:4px;padding:1px 5px;color:#22304A;}
+
+.toc{background:#FBFCFE;}
+.toc ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 22px;}
+.toc a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);font-size:14px;}
+.toc a:hover{background:var(--accent-soft);color:var(--accent);text-decoration:none;}
+
+.table-wrap{overflow-x:auto;margin:14px 0;}
+table{border-collapse:collapse;width:100%;font-size:13.5px;}
+th,td{border:1px solid var(--border);padding:10px 12px;text-align:left;vertical-align:top;}
+thead th{background:#F3F6FB;font-weight:700;}
+tbody tr:nth-child(even){background:#FAFBFD;}
+tbody tr:hover{background:#F1F6FF;}
+td.c,th.c{text-align:center;white-space:nowrap;}
+
+.plain{border-radius:10px;padding:14px 16px;margin:14px 0;font-size:14.5px;background:#F7F9FC;border:1px solid #E4E9F2;}
+.plain .tag{display:inline-block;font-size:11.5px;background:#5B6B84;color:#fff;border-radius:999px;padding:1px 9px;margin-right:8px;vertical-align:2px;}
+.plain p:first-child{margin-top:0;}
+.plain p:last-child{margin-bottom:0;}
+
+.callout{border-radius:8px;padding:14px 16px;margin:14px 0;font-size:14.5px;
+  border-left:4px solid var(--accent);background:var(--accent-soft);}
+.callout.good{border-left-color:var(--good);background:var(--good-soft);}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-soft);}
+.callout.bad{border-left-color:var(--bad);background:var(--bad-soft);}
+.callout p:first-child{margin-top:0;}
+.callout p:last-child{margin-bottom:0;}
+.callout .t{font-weight:700;display:block;margin-bottom:4px;}
+
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15px 17px;overflow-x:auto;
+  font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.7;margin:14px 0;}
+pre .c{color:#7D8CA6;}
+pre .k{color:#8FB8FF;}
+pre .s{color:#A5D6A7;}
+pre .n{color:#FFB86C;}
+pre b{color:#FFD479;font-weight:700;}
+
+.card{border:1px solid var(--border);border-radius:10px;background:#FBFCFE;padding:16px 18px;margin:16px 0;}
+.card > .h{font-weight:700;font-size:15.5px;margin-bottom:4px;}
+.card > .when{font-size:13.5px;color:var(--text-sub);margin-bottom:10px;}
+.card pre{margin:10px 0;}
+.card .note{font-size:13px;color:var(--text-sub);margin-top:8px;}
+
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}
+.cmp > div{border-radius:9px;padding:12px 14px;font-size:13.5px;border:1px solid;}
+.cmp .no{background:var(--bad-soft);border-color:#F3C9C3;}
+.cmp .yes{background:var(--good-soft);border-color:#BFE9D2;}
+.cmp .h{font-weight:700;margin-bottom:6px;}
+.cmp pre{margin:6px 0 0;font-size:12px;}
+
+.flow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0;}
+.flow .n{border:1.5px solid var(--border);background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;}
+.flow .n.on{border-color:var(--accent);background:var(--accent-soft);}
+.flow .n.wait{border-color:#EBCF8A;background:var(--warn-soft);}
+.flow .ar{color:var(--accent);font-weight:700;}
+
+.cheat{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:14px 0;}
+.cheat div{border:1px solid var(--border);border-radius:8px;background:#fff;padding:9px 12px;font-size:13px;}
+.cheat div b{display:block;font-size:12.5px;color:var(--text-sub);font-weight:400;margin-bottom:2px;}
+
+footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);font-size:13px;}
+
+@keyframes march{to{background-position:28px 0;}}
+@media (max-width:760px){
+  .hero h1{font-size:23px;}
+  section{padding:18px 16px;}
+  .cmp{grid-template-columns:1fr;}
+}
+@media (prefers-reduced-motion:reduce){ .hero .deco{animation:none !important;} }
+@media print{
+  body{background:#fff;font-size:12px;}
+  .hero{background:#fff;color:#000;border-bottom:2px solid #000;}
+  .hero .kicker,.hero .meta{color:#333;}
+  section{break-inside:avoid;border:0;padding:0;margin-bottom:20px;}
+  pre{background:#F5F5F5;color:#000;border:1px solid #CCC;}
+  .toc{display:none;}
+}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap"><div class="kicker">Revolution · Runtime</div><h1>RevShader 使用说明</h1></div></header>
+<main class="wrap" style="max-width:1000px;margin:24px auto;padding:0 20px 30px">
+<nav class="toc" aria-label="本文目录">
+<ul><li><a href="#section-1">从一条参数开始</a></li>
+<li><a href="#section-2">让画面跟着状态自动更新</a></li>
+<li><a href="#section-3">同一块缓冲给多个对象用</a></li>
+<li><a href="#section-4">UI 已经用材质怎么办</a></li>
+<li><a href="#section-5">跑一次现成演示</a></li>
+<li><a href="#section-6">改了数却没有变化时</a></li></ul>
+</nav>
+<p><strong>让 C# 把受击、进度、颜色或纹理交给对象自己的 Shader。</strong> 当十个渲染器都用同一份材质，你可以让其中一个变亮，其他九个仍画原来的颜色。共享材质保留原值，退出或回池时再把对象的覆盖归还。</p>
+
+<h2 id="section-1">从一条参数开始</h2>
+
+<ol>
+<li>在目标 Shader 的 <code>Properties</code> 找到现有属性名和类型，例如 <code>_Cutoff</code> 是 Float 或 Range。确保 Shader 实际读取这个变量。</li>
+<li>在表现脚本中引用 <code>Revolution</code>。把下面的片段放进已有视图的字段和方法中，<code>renderer</code> 是当前对象的 Renderer。</li>
+<li>在对象启用时绑定，改变值时提交，停用时释放。域已管对象寿命时，可把绑定交给 <code>scope.Own(...)</code>。</li>
+</ol>
+
+<pre><code class="language-csharp">// 在字段上缓存，运行时直接用整数查属性。
+private static readonly int CutoffId = RevShader.Id(&quot;_Cutoff&quot;);
+private RevShaderBinding _shader;
+
+// 在宿主启用时接管一次。
+_shader = RevShader.Bind(renderer);
+
+// 在 UI 回调、动画回调或收到业务状态时调用。
+_shader.Parameters.SetFloat(CutoffId, 0.4f);
+_shader.Apply();
+
+// 在停用、退场或回池时归还。
+_shader.Dispose();
+_shader = null;</code></pre>
+
+<p>同批颜色、数值和纹理都填好后再 <code>Apply()</code>。<code>SetColor</code> 表示颜色，<code>SetVector</code> 适合 UV 和方向，<code>SetInteger</code> 对应 ShaderLab 的 Integer，<code>SetMatrix</code> 交给代入坐标变换的 Shader，<code>SetTexture</code> 借用你已加载的纹理。完整组件可直接照着模板装配。 <a href="https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-framework/templates/RevShaderFloatView.cs.txt">C# 视图模板</a></p>
+
+<h2 id="section-2">让画面跟着状态自动更新</h2>
+
+<p>如果业务已经有 <code>RevModelView&lt;float&gt;</code>，把它交给绑定。下面的 <code>model</code> 是项目已有模型的写侧，表现只拿 <code>View</code>。</p>
+
+<pre><code class="language-csharp">_shader.Follow(model.View, (block, value) =&gt; block.SetFloat(CutoffId, value));</code></pre>
+
+<p>这行会立即读取初值。业务通过 <code>model.Set(...)</code> 提交变化时，会按同一份完整快照填写参数并发布。它也适合同一份自定义结构里的多个字段。重复提交等值快照由 RevModel 跳过。改回手动播放时调用 <code>StopFollowing()</code>，退出或回池调用 <code>Dispose()</code>。已有 RevEvent 的项目也可以在原事件回调里填写一组参数、调用一次 <code>Apply()</code>。</p>
+
+<h2 id="section-3">同一块缓冲给多个对象用</h2>
+
+<p>适合 Boss 技能粒子、动态背景等已经自行掌管对象和销毁次序的代码。可以把 <code>new RevShaderBlock()</code> 直接声明为字段，原生块在主线程首次读写时创建。每个目标填好自己的参数后 <code>ApplyTo(renderer)</code>，Unity 在提交时复制内容。换成不同参数集合时先 <code>Clear()</code>。离场前用 <code>RevShader.ClearOverrides(renderer)</code> 清空已发布覆盖，再释放纹理或对象。</p>
+
+<p>如果一个 Renderer 有多份材质，可在绑定时传从零开始的下标，例如 <code>RevShader.Bind(renderer, 0)</code>。某一材质槽的覆盖优先于整对象的覆盖。一个槽由同一位宿主统一写入。</p>
+
+<h2 id="section-4">UI 已经用材质怎么办</h2>
+
+<p>对需要自己改材质的 RawImage 或其他绘制接口，用 <code>RevShader.OwnMaterial(template)</code> 装配一次。把返回的 <code>Material</code> 给 UI，继续按缓存 ID 设参数。关闭时让 UI 先切回原来的引用，再释放这份租约。带遮罩的 UGUI 会产生实际绘制材质，按真实渲染器核对参数更新。素材和纹理仍按项目自己的方式加载和释放。</p>
+
+<h2 id="section-5">跑一次现成演示</h2>
+
+<p>在框架项目打开 <code>Assets/Revolution.Demo/RevAutomation.Demo/RevAutomationDemo.unity</code>，进入开发态 Play。通过 GM 入口输入 <code>Shader演示/上色 0.85</code>。左色块随模型变暖，右色块保留共用材质的颜色。再输入 <code>Shader演示/还原</code>，左边恢复接管前的颜色。<code>Shader演示/清理</code> 会归还本轮的对象和材质。</p>
+
+<p>自动化在 RevMCP 先发现同名 GM 和 <code>demo.shader.state</code>。以实际参数、右块不变、模型订阅结束、对象归还为断言，配合真实画面验证。</p>
+
+<h2 id="section-6">改了数却没有变化时</h2>
+
+<div class="table-wrap"><table><thead><tr><th>看到的现象</th><th>先看哪里</th></tr></thead><tbody><tr><td>画面仍是原效果</td><td>属性名和类型、Shader 是否消费了它、<code>Apply</code> 是否执行</td></tr>
+<tr><td>改一个对象却影响一群</td><td>是否有人把值写到共享材质，或多个宿主交替写同一个槽</td></tr>
+<tr><td>回池后保留上一轮颜色</td><td>对象归还前是否释放绑定，或由统一写入方清空实际 Renderer 覆盖</td></tr>
+<tr><td>UI 遮罩内外表现不同</td><td>滤镜是否使用了 UGUI 为实际绘制生成的材质</td></tr></tbody></table></div>
+
+<p><a href="RevShader架构解析.html">设计与边界</a> · <a href="https://docs.unity3d.com/2022.3/Documentation/ScriptReference/MaterialPropertyBlock.html">Unity MaterialPropertyBlock</a></p>
+</main>
+</body>
+</html>
