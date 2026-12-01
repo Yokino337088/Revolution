@@ -154,7 +154,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 设置页改了全屏，存档和窗口各记了一份。测试局把另一份顺手写回玩家档，下一次打开就得猜。</p>
 <p><strong>一份业务状态认一个写主。现实变化从同一份快照通知出去。</strong></p>
-<p>📖 借《矛盾论》的办法看这一步。先抓决定交付成败的那一步。 <a href="https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml">篇目与出处</a></p>
+<p>📖 “捉住了这个主要矛盾，一切问题就迎刃而解了。” —— 毛泽东《矛盾论》</p>
+<p>🔎 先查哪一步决定整个流程的成败。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevModel 以强类型快照组织提交和观察。逻辑宿主决定谁可写，UI 只读 View。测试可用内存模型，正常运行可以接上检查点持久化。</p>
 <h2>🚀 照着做一遍</h2>
@@ -187,6 +188,38 @@ _preferences = persist
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 用正常启动与隔离测试启动分别改变窗口。核对界面更新一致，测试运行不会改变玩家的持久设置。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 用模型保存一份业务事实，页面只订阅读视图。把提交、通知、落盘和申请系统显示变化分清时机，测试数据在隔离模式单独建模。保存失败后还能按原所有者重试。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>建模</td><td>选包含实际值的快照，写入只放在业务动作入口。用户设置分应用状态和按实际成功读回的值。</td><td>能说清谁唯一负责写。</td></tr>
+<tr><td>通知</td><td>写入通过 RevModel 版本化，界面订阅读视图，复制或限制可变输入。</td><td>重复写相同状态时根据模型规则处理。</td></tr>
+<tr><td>保存</td><td>根据业务语义选延迟保存或明确 Checkpoint。测试模式创建同形状的内存模型。</td><td>实测回执能识别是否写了用户存档。</td></tr>
+<tr><td>退出</td><td>在阶段交接和真正完成的保存点记录状态，解绑订阅者并复查反序列化。</td><td>重新打开读到的是成功提交那一份数据。</td></tr></tbody></table></div>
+<h3>🔎 从实际显示尺寸写回快照</h3>
+<pre><code class="language-csharp">// 读取当前保存的显示快照作为判定基线。
+DisplayPreferences current = _preferences.Read();
+// 切换进行中或目标等于当前状态时提前回去。
+if (Switching || fullscreen == current.Fullscreen)
+{
+    // 这一轮保持现有显示请求。
+    return;
+}
+// 只有窗口态才从实际屏幕拿正常窗口尺寸。
+if (Screen.fullScreenMode == FullScreenMode.Windowed)
+{
+    // 读 Unity 当前窗口宽高。
+    var size = new Vector2Int(Screen.width, Screen.height);
+    // 把校过的尺寸提交到同一模型。
+    _preferences.Set(new DisplayPreferences(current.Fullscreen, ValidWindowSize(size, current.WindowSize)));
+}
+// 提出目标全屏模式的切换请求。
+RequestMode(fullscreen);</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Services/Progression/GameDisplaySettings.cs#L104-L114">GameDisplaySettings.cs · 第 104–114 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>界面亮了，重开丢设置</td><td>查提交后是否调用了保存检查点以及写入结果。</td><td>重启后取到同一份成功结果。</td></tr>
+<tr><td>不停刷新，数据似乎没变</td><td>查可变引用是不是被原地更新，检查版本和观察者。</td><td>订阅在明确变化后得到一次可读快照。</td></tr>
+<tr><td>测试串到用户存档</td><td>查测试会话标记和模型创建分支。</td><td>隔离会话结束后原值保持可读。</td></tr></tbody></table></div>
 </section>
 
 

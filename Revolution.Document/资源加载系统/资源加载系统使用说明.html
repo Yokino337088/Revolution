@@ -154,7 +154,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 剧情面板已经关了，晚到的背景还想写进那个 RawImage（直接显示纹理的 Unity 界面组件）。第一次也许很热闹，第二次打开就容易看见上一页。</p>
 <p><strong>加载成功解决的是有没有图。把图写进谁的界面，靠寿命和代号说了算。</strong></p>
-<p>📖 借《党委会的工作方法》的办法看这一步。互相通知，要有明确的发送者、结果和接收人。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<p>📖 “在我党的一切实际工作中，凡属正确的领导，必须是从群众中来，到群众中去。” —— 毛泽东《关于领导方法的若干问题》</p>
+<p>🔎 从实际业务取得事实，再把能核对的结果送到需要它的地方。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ 逻辑地址隔开业务与实际包。资源句柄负责等待和错误，调用方按归属持有引用，在替换或关窗时成对交还。</p>
 <h2>🚀 照着做一遍</h2>
@@ -205,6 +206,32 @@ _image.texture = texture;</code></pre>
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 在实际 AB（供游戏加载的资源包） 模式打开后快速关闭并重开。核对晚到回调没有覆盖新页，关闭后引用回到起点。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 把逻辑地址、底层资源包、运行中持有者分开看。逻辑地址让业务稳定，加载句柄让返回结果可观察，手动或域租约让释放时间可预测。自动卸载能跟踪引用，关页仍需要先拆界面的绘制引用。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>准备</td><td>从生成的逻辑地址找资源及目标平台 AB。启动时确认真实运行模式和包清单。</td><td>同一份资源从实际路径读到。</td></tr>
+<tr><td>申请</td><td>给面板或场景明确组和寿命。异步等待句柄结束，跨帧回来先核对本轮代号。</td><td>遇到旧回执有确定的退出点。</td></tr>
+<tr><td>装配</td><td>先检查 Content、错误原因与 Shader/材质实际纹理。所有依赖可用才显示页面。</td><td>先拿到真贴图再报告首屏就绪。</td></tr>
+<tr><td>归还</td><td>关页先拆 Unity 引用，按同一逻辑地址和寿命拿回整组资源。</td><td>多次进出以后引用回到起点。</td></tr></tbody></table></div>
+<h3>🔎 同章已有素材时如何衔接</h3>
+<pre><code class="language-csharp">else
+{
+    // 找到在场的战斗表现宿主。
+    GamePresentation presentation = FindObjectOfType&lt;GamePresentation&gt;();
+    // 取当前背景真正绘制的 Renderer。
+    SpriteRenderer renderer = presentation?.BackgroundRenderer;
+    // 确认当前章相同且 Sprite 和模板均齐备。
+    if (renderer != null &amp;&amp; renderer.sprite != null &amp;&amp; renderer.sharedMaterial != null &amp;&amp; presentation.BackgroundChapter == chapter)
+    {
+        // 保留这一轮要显示的模板、Sprite 和贴图。
+        BindChapter(renderer.sharedMaterial, renderer.sprite, renderer.sprite.texture, chapter);
+    }</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/View/Scene/StoryBackdrop.cs#L83-L90">StoryBackdrop.cs · 第 83–90 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>直读能看，真实 AB 白底</td><td>查平台 ResMap、逻辑地址和包依赖一致性。</td><td>目标包冷启动实际采样正确。</td></tr>
+<tr><td>上一页的图片盖住新页</td><td>校验异步等待两边的 generation 和关页释放顺序。</td><td>快速开关后新页保持自己的图。</td></tr>
+<tr><td>资源一直不卸载</td><td>沿面板、旧域和预热表定位谁还持有。</td><td>解除绘制引用后读引用探针回到基线。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>预加载进度/完成监听者异常逐个隔离；在途 Object 预热可与具体类型请求共享底层加载，完成后单独校验实际类型。AB 依赖回滚与句柄归还校验原加载代际，旧请求不能误减新代同名包。WebGL、微信及抖音小游戏宏统一使用网络异步路径。具体类型请求请看本次句柄结果，不能用共享缓存成功状态替代类型检查。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>

@@ -154,7 +154,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 打中一次棋子，伤害、动画和音效都要知道。业务如果挨个找界面，结算场景一关，这串引用就会开始出错。</p>
 <p><strong>发布发生的事实。谁订阅，谁负责在离场时退订。</strong></p>
-<p>📖 毛泽东在《党委会的工作方法》写道“互通情报”。互相通知，要有明确的发送者、结果和接收人。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<p>📖 “在我党的一切实际工作中，凡属正确的领导，必须是从群众中来，到群众中去。” —— 毛泽东《关于领导方法的若干问题》</p>
+<p>🔎 从实际业务取得事实，再把能核对的结果送到需要它的地方。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevEvent 用明确的事件名、参数类型和 owner（负责停止和归还的所有者） 连接生产者与观察者。业务提交事实，表现和诊断按实际订阅消费它。</p>
 <h2>🚀 照着做一遍</h2>
@@ -181,6 +182,38 @@ InitializeChapterBackground();</code></pre>
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 触发一次正式战斗事件，核对每个订阅的处理次数。退场再触发，确认原场景表现不再修改。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 发布方说清发生了什么，订阅方自己决定显示、播放还是记录。事件名和参数类型组成契约。监听以 owner 登记，销毁或换域时一次清理，接收者随时可读真实状态核对事件。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>命名</td><td>定义事件名、参数类型与发布时机，优先复用项目已有事件常量。</td><td>发送订阅用同一个类型契约。</td></tr>
+<tr><td>装配</td><td>从 Start 或域进入处登记具名回调。记录 listener owner。</td><td>回调跟随目标对象寿命。</td></tr>
+<tr><td>派发</td><td>修改业务状态后发事件。回调里执行业务允许的副作用。</td><td>同一轮事件能在状态接口找到对应事实。</td></tr>
+<tr><td>回收</td><td>关闭或换场时一次移除 owner 的登记，再读取下一场的订阅结果。</td><td>旧场不会吃到新场事件。</td></tr></tbody></table></div>
+<h3>🔎 同一个 owner 退场</h3>
+<pre><code class="language-csharp">// 场景表现对象销毁时统一收尾。
+private void OnDestroy()
+{
+    // 置位以拒绝寿命以外的异步结果。
+    _released = true;
+    // 归还章节背景相关引用。
+    DisposeChapterBackground();
+    // 移除属于这个表现对象的全部事件。
+    RevEvent.RemoveAllByOwner(this);
+    // 取消该所有者登记的定时器。
+    RevTimer.CancelAllOf(this);
+    // 关闭大厅面板。
+    RevUI.Close&lt;HomePanel&gt;();
+    // 关闭选关面板。
+    RevUI.Close&lt;LevelSelectPanel&gt;();
+    // 关闭教程面板。
+    RevUI.Close&lt;TutorialPanel&gt;();
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/View/Scene/GamePresentation.cs#L466-L475">GamePresentation.cs · 第 466–475 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>事件发了没响</td><td>查泛型参数和事件名，并确认订阅是在此轮装配。</td><td>发布次数与回调次数匹配。</td></tr>
+<tr><td>回首页还抖镜头</td><td>查阶段事件的 owner 与退场清理。</td><td>旧表现对象恢复并收回。</td></tr>
+<tr><td>重登后重复调用</td><td>检查 Start、激活或域重复装配的途径。</td><td>三次进入都只登记当前这一轮。</td></tr></tbody></table></div>
 </section>
 
 

@@ -144,7 +144,8 @@
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 启动只弹一句“失败”，十个开发者就会猜出十个原因。让日志报出出事阶段、异常和所属模块，接手的人才能找到第一现场。</p>
 <p><strong>错误消息要交代现场。能定位到哪一步、哪类异常，日志才算尽了责。</strong></p>
-<p>📖 毛泽东在《反对本本主义》写道“没有调查，没有发言权”。定位从现场记录开始。 <a href="https://www.12371.cn/2012/08/10/ARTI1344592797863461.shtml">篇目与出处</a></p>
+<p>📖 “调查就是解决问题。” —— 毛泽东《反对本本主义》</p>
+<p>🔎 先读真实回执，找到现场再下结论。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ 用统一级别与 tag（筛选日志用的分类标签） 留下上下文，运行时输出可以筛选，同一类重复问题也容易汇总。调用者决定什么时候报错，日志系统负责把证据送到可读的地方。</p>
 <h2>🚀 照着做一遍</h2>
@@ -165,6 +166,42 @@ catch (System.Exception error)
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 在受控测试中让启动依赖失败，确认日志显示项目 tag、阶段说明和原异常堆栈。正常成功路径应落到就绪状态。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 一条日志要同时回答哪个阶段出错、哪个对象受影响、下一步去哪查。预期会发生的拒绝走现有业务回执，处理失败用 Error 或 Exception 保存现场。每帧数据先汇总，标签按模块统一，保留热路径的输出预算。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>准备</td><td>在入口列出成功、预期拒绝和意外异常三个结果，用稳定的模块 tag 区分责任。</td><td>同一流程的输出能按 tag 一次找齐。</td></tr>
+<tr><td>执行</td><td>在拥有业务上下文的边界写阶段、当前对象或请求号。已有异常对象时交给 RevLog.Exception。</td><td>读者能从输出跳到具体代码。</td></tr>
+<tr><td>看现场</td><td>在 Console 或框架日志面板按级别和 tag 过滤。对照相同请求的第一条失败回执和其后记录。</td><td>首个异常能对应真实时间和阶段。</td></tr>
+<tr><td>重试</td><td>恢复故意拿掉的依赖，再走正常启动。检查成功链路和上一轮的回执。</td><td>本轮出现新的就绪结果，旧失败仍可查询。</td></tr></tbody></table></div>
+<h3>🔎 异常还能追到哪次启动</h3>
+<pre><code class="language-csharp">            // 在同一个启动边界收拢启动过程。
+            try
+            {
+                // 等待到下一帧，让 Unity 的启动准备先落地。
+                await RevTask.Yield();
+
+                // 跨帧后复查这个宿主是否已结束。
+                if (_released)
+                {
+                    // 宿主结束就终止本轮启动。
+                    return;
+                }
+                // 取正式游戏流程并开始异步启动。
+                RevTask startup = RevServices.GetRequired&lt;GameFlow&gt;().StartAsync();
+// 测试动作仅在允许诊断的构建编译。
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || REV_AUTOMATION
+                // 登记项目的测试动作入口。
+                GameGmCommands.RegisterTestActionCommands();
+// 结束条件编译区间。
+#endif
+                // 等待实际启动任务，让其中的异常进入本边界。
+                await startup;</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Startup/GameBootstrap.cs#L173-L187">GameBootstrap.cs · 第 173–187 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>一秒刷几十条</td><td>查日志调用是否放在 Update 或循环体，确认重复抑制和汇总口径。</td><td>连续几轮可读，首个异常和汇总次数都保留。</td></tr>
+<tr><td>只有失败，没堆栈</td><td>查捕获时是否只拼了 Message，改为提交原 Exception。</td><td>从回执能定位原抛出点。</td></tr>
+<tr><td>编辑器有，正式包看不见</td><td>核对项目定义的编译开关、级别和输出接收端。</td><td>在交付平台确认需要的级别仍可见。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>OnReport 各订阅者异常单独隔离，上报器内部写异常日志不会递归触发上报；上报失败走安全 fallback。新 Play 会话清除旧 OnReport 订阅，请在启动入口重新订阅。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>

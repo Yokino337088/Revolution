@@ -9,7 +9,8 @@
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 测试都跑完了，临时截图和工单还堆在库里，下一个人连哪张图属于自己的用例都要猜。</p>
 <p><strong>谁领结果，谁确认消费。临时证据用完就回收。</strong></p>
-<p>📖 借《党委会的工作方法》的办法看这一步。互相通知，要有明确的发送者、结果和接收人。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<p>📖 “在我党的一切实际工作中，凡属正确的领导，必须是从群众中来，到群众中去。” —— 毛泽东《关于领导方法的若干问题》</p>
+<p>🔎 从实际业务取得事实，再把能核对的结果送到需要它的地方。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ 正常请求优先走内存。执行端保存有期限的请求身份和回执。客户端确认领取后释放大结果，短时身份负责避免断线重试造成重复执行。旧文件通道和截图分别按各自的消费点清理。</p>
 <h2>🚀 照着做一遍</h2>
@@ -18,7 +19,7 @@
 <li>🎯 看当前存储时，按项目通道用 RevCLI 查编辑器的 storage.status。要看可清理范围时用 storage.prune 的默认预览。</li>
 <li>🎯 有正式报告需求就在 rev_run 显式指定报告目录。游戏状态的恢复写进 finally，调用者自己创建的临时输入由调用者收尾。</li>
 </ol>
-<h2>🧩 RevGame 的实际代码</h2>
+<h2>🧩 RevGame 框架快照里的工单实现</h2>
 <p>🔎 这是 RevGame 所带框架快照的运行时确认入口。接收端拿到终态之后，清正文、留一个已领取标记。 片段来自固定版本的源码，行上方是说明。</p>
 <pre><code class="language-csharp">// 客户端拿请求 ID 确认已经读完结果。
 public bool Ack(string id)
@@ -36,6 +37,38 @@ public bool Ack(string id)
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 保存成功及失败两类回执。确认响应领取后不再占用大 payload，仍在执行或还没过领取期限的工单仍受保护。历史 Windows 验证条件和清理范围见工程原文。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 一次调用需要两样东西，结果和可追问的身份。服务端结果在领取确认后可释放，去重身份在约定期限内仍能解释重试。自动化收尾要分别检查任务执行和材料消费。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>发起</td><td>让 RevCLI 或 RevMCP 使用当前的受支持通道。计划优先内联，记下这次工单身份。</td><td>出现断线还能追问原请求。</td></tr>
+<tr><td>完成</td><td>服务保存终态和响应，释放原来用于执行的请求正文。</td><td>同一个 ID 能暂时返回已完成结果。</td></tr>
+<tr><td>领取</td><td>客户端成功消费后确认。普通临时证据按载体消费点清理。</td><td>大结果从内存去掉，工单身份仍受短时保护。</td></tr>
+<tr><td>留档</td><td>确需留报告明确指定路径；旧文件先用 storage.status 和 storage.prune 的预览查清归属。</td><td>需要移交的证据能找到，临时区可回收。</td></tr></tbody></table></div>
+<h3>🔎 执行端先完成这只工单</h3>
+<pre><code class="language-csharp">// 在动作执行结束时保存指定工单的结果。
+public void Complete(string id, string response)
+{
+    // 用同一把锁更改工单状态。
+    lock (_gate)
+    {
+        // 找不到已登记工单就结束。
+        if (!_jobs.TryGetValue(id, out Job job)) { return; }
+        // 保存响应和完成时间，释放原请求正文。
+        job.response = response; job.finishedTicks = DateTime.UtcNow.Ticks; job.payload = null;
+        // 按当前时间清理可回收的记录。
+        Prune(DateTime.UtcNow);
+    }
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/Revolution/Runtime/RevAutomation/Core/RevAutomationMemoryJobs.cs#L74-L82">RevAutomationMemoryJobs.cs · 第 74–82 行</a></p>
+<h3>🧰 从编辑器侧看清理范围</h3>
+<p>📋 先读取存储状态，再请求默认预览。使用本工程的 <code>rev.py</code>，连接目标在线编辑器。预览只列范围。</p>
+<pre><code class="language-powershell">py -3.13 rev.py --project &quot;D:/MyUnityProject&quot; --mode live call storage.status
+py -3.13 rev.py --project &quot;D:/MyUnityProject&quot; --mode live call storage.prune</code></pre>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>超时后再发导致重复动作</td><td>用原 ID 查就绪和终态，检查重试是否误建新请求。</td><td>同一业务动作最多执行一次。</td></tr>
+<tr><td>读取过结果仍占空间</td><td>检查响应消费确认、读取者和待领取窗口。</td><td>释放正文与保护活跃工单同时成立。</td></tr>
+<tr><td>日志中出现凭据</td><td>查摘要保留字段与真实报告内容，缩小到公开的身份。</td><td>报告能据此复盘，连接秘密保留在本机。</td></tr></tbody></table></div>
 </section>
 <details><summary>操作细节与既有验证</summary><pre># RevMCP 内存通道与临时文件清理
 

@@ -202,7 +202,8 @@
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ Boss 倒下了，镜头推进时用户退出。下局开始还在慢动作，说明收尾没跟着演出去。</p>
 <p><strong>动作可以多，收尾必须认同一个主人。</strong></p>
-<p>📖 毛泽东在《党委会的工作方法》写道“学会‘弹钢琴’”。同时发生的事要配合，交接时按明确节奏来。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<p>📖 “要产生好的音乐，十个指头的动作要有节奏，要互相配合。” —— 毛泽东《党委会的工作方法》</p>
+<p>🔎 先把依赖和交接排清楚，每一步走到位再交下一步。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevSequence 把一组动作和等待描述成蓝图，执行时带实际上下文与取消策略。完成、取消和恢复分开声明，异步步骤可以复用现有 RevTask。</p>
 <h2>🚀 照着做一遍</h2>
@@ -237,6 +238,36 @@ private static readonly RevSequenceDefinition BossVictorySequence = RevSequence.
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 在 Boss 死亡、棋盘波浪、剧情三个阶段分别完成或取消。验证视图退场和时间恢复，结算只在业务条件成功时交付。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 动作序列让演出步骤有名字、失败有出口、取消有补偿。定义可复用，运行实例属于当前业务宿主。持续相互依赖的步骤顺序等待；独立工作才放并行，并记清父序列什么时候继续。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>立项</td><td>列出玩家能看到的几个阶段和成功终点，区分异步动作与瞬时动作。</td><td>每个阶段都有一个可读状态。</td></tr>
+<tr><td>搭链</td><td>在定义里设置并发，每步注明失败时分支。入场只创建本轮运行。</td><td>重复获胜消息不会拉起两轮演出。</td></tr>
+<tr><td>清尾</td><td>镜头、时间、音效、棋盘、遮罩的恢复写进 Finally。最后才推进流程交接。</td><td>取消和失败会走统一回收。</td></tr>
+<tr><td>验收</td><td>用正常触发取证，并在镜头或剧情段取消一次再重入。</td><td>完成、取消返回不同结果，且都能继续玩。</td></tr></tbody></table></div>
+<h3>🔎 找到实际发起这条序列的位置</h3>
+<pre><code class="language-csharp">// 实际 Boss 击败事件到达该入口。
+private void OnBossDefeated(BossDefeatedInfo info)
+{
+    // 已销毁、正在演出或已离开 Battle 时进入拒绝路径。
+    if (_disposed || IsBossVictoryPlaying || Screen != GameScreen.Battle)
+    {
+        // 拒绝额外演出。
+        return;
+    }
+    // 登记本章实际通关。
+    RevServices.GetRequired&lt;YayaMemoryProgress&gt;().RecordClear(info.Chapter);
+    // 表明当前由正常游戏推进。
+    _victoryPreview = false;
+    // 从当前击败事实启动演出序列。
+    StartVictorySequence(info);
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/States/Boss/GameFlow.BossVictory.cs#L51-L61">GameFlow.BossVictory.cs · 第 51–61 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>重复 Boss 胜利弹重面板</td><td>查 source 和 RejectPerSource，核对项目是否先拦正在演出。</td><td>同一局只触发一条活跃序列。</td></tr>
+<tr><td>取消后时间一直慢</td><td>复查 Finally 是否恢复了进入前保存的时间状态。</td><td>正常速度返回且可以开始下一局。</td></tr>
+<tr><td>前段开了下一段先到了</td><td>核对上一步 WaitTask 返回的真实任务。</td><td>终态按定义的顺序观测到。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>RevSequenceEventBus.Publish 对监听者逐个隔离异常并记日志，后续订阅者继续执行；事件监听异常不再从 Publish 向外传播，也不触发序列步骤失败。派发使用委托快照，会产生数组分配。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>

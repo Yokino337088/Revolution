@@ -4,7 +4,9 @@
 
 **谁领结果，谁确认消费。临时证据用完就回收。**
 
-📖 借《党委会的工作方法》的办法看这一步。互相通知，要有明确的发送者、结果和接收人。 [篇目与出处](https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml)
+📖 “在我党的一切实际工作中，凡属正确的领导，必须是从群众中来，到群众中去。” —— 毛泽东《关于领导方法的若干问题》
+
+🔎 从实际业务取得事实，再把能核对的结果送到需要它的地方。
 
 ## 🧭 为什么这样设计
 
@@ -16,7 +18,7 @@
 2. 🎯 看当前存储时，按项目通道用 RevCLI 查编辑器的 storage.status。要看可清理范围时用 storage.prune 的默认预览。
 3. 🎯 有正式报告需求就在 rev_run 显式指定报告目录。游戏状态的恢复写进 finally，调用者自己创建的临时输入由调用者收尾。
 
-## 🧩 RevGame 的实际代码
+## 🧩 RevGame 框架快照里的工单实现
 
 🔎 这是 RevGame 所带框架快照的运行时确认入口。接收端拿到终态之后，清正文、留一个已领取标记。 片段来自固定版本的源码，行上方是说明。
 
@@ -40,6 +42,55 @@ public bool Ack(string id)
 ## 🧪 把结果拿回来
 
 ✅ 保存成功及失败两类回执。确认响应领取后不再占用大 payload，仍在执行或还没过领取期限的工单仍受保护。历史 Windows 验证条件和清理范围见工程原文。
+
+## 🔩 把它接进实际工程
+
+🛠️ 一次调用需要两样东西，结果和可追问的身份。服务端结果在领取确认后可释放，去重身份在约定期限内仍能解释重试。自动化收尾要分别检查任务执行和材料消费。
+
+| 阶段 | 怎么接 | 这一阶段交什么结果 |
+| --- | --- | --- |
+| 发起 | 让 RevCLI 或 RevMCP 使用当前的受支持通道。计划优先内联，记下这次工单身份。 | 出现断线还能追问原请求。 |
+| 完成 | 服务保存终态和响应，释放原来用于执行的请求正文。 | 同一个 ID 能暂时返回已完成结果。 |
+| 领取 | 客户端成功消费后确认。普通临时证据按载体消费点清理。 | 大结果从内存去掉，工单身份仍受短时保护。 |
+| 留档 | 确需留报告明确指定路径；旧文件先用 storage.status 和 storage.prune 的预览查清归属。 | 需要移交的证据能找到，临时区可回收。 |
+
+### 🔎 执行端先完成这只工单
+
+```csharp
+// 在动作执行结束时保存指定工单的结果。
+public void Complete(string id, string response)
+{
+    // 用同一把锁更改工单状态。
+    lock (_gate)
+    {
+        // 找不到已登记工单就结束。
+        if (!_jobs.TryGetValue(id, out Job job)) { return; }
+        // 保存响应和完成时间，释放原请求正文。
+        job.response = response; job.finishedTicks = DateTime.UtcNow.Ticks; job.payload = null;
+        // 按当前时间清理可回收的记录。
+        Prune(DateTime.UtcNow);
+    }
+}
+```
+
+[RevAutomationMemoryJobs.cs · 第 74–82 行](https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/Revolution/Runtime/RevAutomation/Core/RevAutomationMemoryJobs.cs#L74-L82)
+
+### 🧰 从编辑器侧看清理范围
+
+📋 先读取存储状态，再请求默认预览。使用本工程的 `rev.py`，连接目标在线编辑器。预览只列范围。
+
+```powershell
+py -3.13 rev.py --project "D:/MyUnityProject" --mode live call storage.status
+py -3.13 rev.py --project "D:/MyUnityProject" --mode live call storage.prune
+```
+
+## 🔎 排错与验收
+
+| 现场现象 | 先查哪里 | 通过要看到什么 |
+| --- | --- | --- |
+| 超时后再发导致重复动作 | 用原 ID 查就绪和终态，检查重试是否误建新请求。 | 同一业务动作最多执行一次。 |
+| 读取过结果仍占空间 | 检查响应消费确认、读取者和待领取窗口。 | 释放正文与保护活跃工单同时成立。 |
+| 日志中出现凭据 | 查摘要保留字段与真实报告内容，缩小到公开的身份。 | 报告能据此复盘，连接秘密保留在本机。 |
 
 ## 📚 操作细节与既有验证
 

@@ -155,7 +155,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 点击弹窗按钮，异步加载开始了。若这时用户已经回大厅，晚到的一扇窗应该算谁的？</p>
 <p><strong>开窗要有主人。窗口没装好之前，按钮和测试都得等实际状态。</strong></p>
-<p>📖 借《关心群众生活，注意工作方法》的办法看这一步。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<p>📖 “我们不但要提出任务，而且要解决完成任务的方法问题。” —— 毛泽东《关心群众生活，注意工作方法》</p>
+<p>🔎 把接口落实成读者能操作、能检查的步骤。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevUI 负责面板装配、层级和退场。业务决定打开条件与数据交接点，面板只负责显示与输入转发。异步回调回来的时候重新核对当前宿主。</p>
 <h2>🚀 照着做一遍</h2>
@@ -216,6 +217,37 @@ public void SetVisible(bool visible)
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 连续请求开窗并在加载期退出。确认没有重开的窗口，失败有可定位的日志，重新进场打开后有有效数据。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 窗口生命周期交给 RevUI，业务决定打开时机和这个面板要显示的数据。窗口绑定控件时做一次装配，刷新只落屏，收尾撤监听和资源。跨帧打开需要能够拒绝重复请求并处理迟到回调。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>定义</td><td>在已有项目按 Panel 与 Part 的职责选落脚，核对 Prefab、分层和逻辑路径。</td><td>同份面板来自真实资源清单。</td></tr>
+<tr><td>打开</td><td>在业务 <code>GameFlow</code> 或允许的宿主发出请求，按当前状态拒绝重入。</td><td>开窗回调有实例和失败两种可读结果。</td></tr>
+<tr><td>刷新</td><td>用 SetData 把状态交给面板，面板只负责 UI。已经原地变动的数据用 RefreshView。</td><td>界面反映同一轮的实际数据。</td></tr>
+<tr><td>退出</td><td>关窗先终止旧查询或委托，再由面板和域回收对应资源。</td><td>关闭后旧点击和迟到回调不会重新开窗。</td></tr></tbody></table></div>
+<h3>🔎 面板真正可见后再刷新</h3>
+<pre><code class="language-csharp">// 定时器调用这里刷新显示。
+private void Publish()
+{
+    // 查找当前实际的性能面板。
+    PerformanceMonitorPanel panel = RevUI.Get&lt;PerformanceMonitorPanel&gt;();
+    // 继续工作前要求面板存在且真的打开。
+    if (panel == null || !panel.IsOpened)
+    {
+        // 关窗后的计时回调在检查处结束。
+        return;
+    }
+    // 读取一份最近窗口的真实采样快照。
+    RevPerformanceSnapshot s = RevRuntimeAutomation.PerformanceSnapshot();
+    // 所有输出复用这只格式化缓冲。
+    _text.Clear();
+    // 把运行后端和构建类型作为读数条件一并呈现。
+    _text.Append(s.backend).Append(s.development ? &quot; · 开发构建&quot; : &quot; · 发布构建&quot;).Append(&quot; · &quot;).Append(s.editor ? &quot;编辑器&quot; : &quot;独立游戏&quot;).AppendLine();</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePerformanceMonitor.cs#L90-L99">GamePerformanceMonitor.cs · 第 90–99 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>接受开窗但玩家看不见</td><td>查回调的面板对象、分层、Prefab 和真实 AB。</td><td>对象在正确层显示并能点击。</td></tr>
+<tr><td>数据改了控件没变</td><td>查 SetData、OnRefreshView 和共享可变数据道。</td><td>刷新后显示可检查的新状态。</td></tr>
+<tr><td>切场面板还在</td><td>查手动持有面板是否移出了域，以及移出的对象由谁关闭。</td><td>原域退出后界面可复入且资源回收。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>自定义打开转场抛错时完成失败通知（回调 null），清理面板与资源；关闭转场抛错直接进入关闭收尾。实例化/装配失败同样归还资源。租约保留原始资源句柄，旧面板释放不会扣同路径新缓存。正常转场仍必须调用 onDone。动画回调可安全停止其它动画；StopAll/StopAllOf 只处理调用开始时的动画。GlobalSpeed 允许 0，拒绝负数/NaN/Infinity，进新 Play 恢复 1；时长、延迟、步长须为有限数。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>

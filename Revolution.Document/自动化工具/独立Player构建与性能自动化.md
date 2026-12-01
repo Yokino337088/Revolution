@@ -4,7 +4,9 @@
 
 **测哪个包，就先认哪个包的身份。少一项条件，平均数也站不住。**
 
-📖 毛泽东在《党委会的工作方法》写道“胸中有‘数’”。用同口径数据交代情况。 [篇目与出处](https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml)
+📖 “任何质量都表现为一定的数量，没有数量也就没有质量。” —— 毛泽东《党委会的工作方法》
+
+🔎 把样本、单位和成功条件说到可以复算的程度。
 
 ## 🧭 为什么这样设计
 
@@ -38,6 +40,38 @@ RevServices.GetRequired<RevGame.Automation.GamePlayerPerformanceSession>();
 ✅ 报告写明构建、分辨率、焦点、负载和预热。p95 表示约 95% 的整帧耗时处在这条线以内。没有有效 GPU 样本时记为缺样。本文的构建示例适用于 Windows 独立 Player。
 
 📚 [RevGame 独立性能会话源码](https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePlayerPerformanceSession.cs) · [RevMCP 使用说明](https://github.com/Yokino337088/Revolution/wiki/RevMCP%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E)
+
+## 🔩 把它接进实际工程
+
+🛠️ 采样能代表谁，先由构建和进程身份决定。Windows 性能验收用指定目标、固定画质和真实资源包。业务负载的就绪条件、终态、采样帧和释放都单独回读。
+
+| 阶段 | 怎么接 | 这一阶段交什么结果 |
+| --- | --- | --- |
+| 出包 | 按目标准备原生 AB、场景、IL2CPP 工具链。记录 Build ID、平台、编译选项和回执。 | 能找回对应的独立进程与产物。 |
+| 识别 | 用独立会话启动并绑定 RevMCP。先读身份、窗口状态和采样能力。 | 复测不会混到 Editor 或另一个测试包。 |
+| 热身与采样 | 先准备真实业务负载，等夹具就绪再开采样。统一窗口尺寸、焦点和时间。 | 帧数、平均 FPS、P95 和长帧数能复算。 |
+| 退出 | 读取同一运行编号，执行负载清理并等首页，再关本次 Player。 | 无异常残留，下一轮能复用同口径。 |
+
+### 🔎 从已连接 Player 取真实负载
+
+```csharp
+// 提供夹具是否就绪、真实棋数和回收结果。
+RevRuntimeAutomation.Register("game.performance.state", "只读夹具就绪、实际棋数/攻击、首页回收", empty, _ => State(), true, owner: this);
+// 登记同一会话的背景状态查询。
+RevRuntimeAutomation.Register("game.performance.background", "只读当前章节背景的实际纹理、图集和显示状态", empty,
+    // 读现场的背景实物并将查询归属当前会话。
+    _ => BackgroundState(FindBackground()), true, owner: this);
+```
+
+[GamePlayerPerformanceSession.cs · 第 67–69 行](https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePlayerPerformanceSession.cs#L67-L69)
+
+## 🔎 排错与验收
+
+| 现场现象 | 先查哪里 | 通过要看到什么 |
+| --- | --- | --- |
+| 读到了样本，实际在空大厅 | 检查 ready、棋子/攻击计数和玩法屏幕。 | 样本覆盖期待的真实负载。 |
+| GPU 样本为缺省值 | 检查 Frame Timing Stats 与有效样本数。 | 把缺样真实标注，整帧统计仍有来源。 |
+| 本来测试包，能力在正式包仍可发现 | 核对构建宏，启动实际发行包做能力发现。 | 正式发行按项目只暴露允许的入口。 |
 
 ## 📚 操作细节与既有验证
 

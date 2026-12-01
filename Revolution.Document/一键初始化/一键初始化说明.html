@@ -18,7 +18,8 @@
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 开局第一张图要找资源，图集也在等登记。启动顺序差一拍，面板就可能白着脸见玩家。</p>
 <p><strong>资源策略先就位，第一屏才有资格开门。</strong></p>
-<p>📖 毛泽东在《关心群众生活，注意工作方法》写道“要解决完成任务的方法问题”。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<p>📖 “我们不但要提出任务，而且要解决完成任务的方法问题。” —— 毛泽东《关心群众生活，注意工作方法》</p>
+<p>🔎 把接口落实成读者能操作、能检查的步骤。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevInitialize 只装配必须由宿主显式启动的资源策略。框架模块按自身生命周期启动，项目服务由项目注册。这一刀把框架准备和业务装配的责任划清。需要接资源扩展时，回调先执行，资源策略随后建立。</p>
 <h2>🚀 照着做一遍</h2>
@@ -45,6 +46,37 @@ RevServices.GetRequired&lt;View.GameSpriteAtlasService&gt;();</code></pre>
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 启动后先核对 RevInitialize.IsInitialized，再检查真实首屏贴图。测试下一次 Play（Unity 编辑器里的运行模式），确认第一次请求仍能获得图集。扩展装配失败时检查原异常与初始化标记，修好原因后重新启动。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 启动门面在第一次资源读取前明确装配当前资源策略，项目服务仍由 Bootstrap 决定什么时候创建。一次会话的重复调用可重入检查，真实扩展失败要保留异常，下一轮才知道该修哪儿。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>定位入口</td><td>找最早会加载资源的启动阶段，先完成项目需要的根目录、画布等配置。</td><td>没有页面比资源策略先打开。</td></tr>
+<tr><td>装配</td><td>常规工程在 Bootstrap 调用 RevInitialize.Initialize。资源扩展在 beforeResourceInitialization 回调完成接线。</td><td>框架在资源策略创建前已经读到扩展设置。</td></tr>
+<tr><td>取服务</td><td>常驻依赖由业务登记。要抢在首帧回调前准备的实例提前 GetRequired。</td><td>Unity 首次请求图集时接收端在线。</td></tr>
+<tr><td>复进</td><td>检查第一次 Play、域重载关闭后的第二次 Play 和失败重试。</td><td>每一轮独立初始化，实际首屏能读到真实资源。</td></tr></tbody></table></div>
+<h3>🔎 本轮只保留一个启动宿主</h3>
+<pre><code class="language-csharp">// 在原启动场景的 Awake 接管会话。
+private void Awake()
+{
+    // 发现已存在的启动宿主时直接退出新副本。
+    if (_instance != null &amp;&amp; _instance != this)
+    {
+        // 只销毁这次多出来的启动对象。
+        Destroy(gameObject);
+        // 重复副本不继续注册服务。
+        return;
+    }
+    // 登记本轮唯一宿主。
+    _instance = this;
+    // 明确本轮由它持有服务。
+    _ownsServices = true;
+    // 切换场景时同一宿主持有常驻服务。
+    DontDestroyOnLoad(gameObject);</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Startup/GameBootstrap.cs#L27-L36">GameBootstrap.cs · 第 27–36 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>第一次没图，第二次有</td><td>对照首次图集请求和服务构造的顺序。</td><td>冷启动也能加载图集。</td></tr>
+<tr><td>初始化中抛异常</td><td>核对准确阶段及门面状态。</td><td>修正扩展设置后从真实入口成功重试。</td></tr>
+<tr><td>重复开关 Play 产生两份回调</td><td>查项目服务的 owner 和取消订阅路径。</td><td>旧会话结束，新会话独立接好。</td></tr></tbody></table></div>
 </section>
 
   <section>

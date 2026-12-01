@@ -4,7 +4,9 @@
 
 **先认阶段，再送命令。RevGame 编辑器走 RevCLI，Play 业务走 RevMCP。**
 
-📖 借《矛盾论》的办法看这一步。先抓决定交付成败的那一步。 [篇目与出处](https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml)
+📖 “捉住了这个主要矛盾，一切问题就迎刃而解了。” —— 毛泽东《矛盾论》
+
+🔎 先查哪一步决定整个流程的成败。
 
 ## 🧭 为什么这样设计
 
@@ -47,6 +49,48 @@ public static object Mode(RevAutomationRequest request)
 
 ✅ 编辑态设置背景资源模式后，使用隔离 Play 核对真实 AB（供游戏加载的资源包） 状态。让模式切换动作在 Play 被明确拒绝，再核对用户数据。
 
+## 🔩 把它接进实际工程
+
+🛠️ 编辑器命令拥有资产与工程事务，Play 中的业务观测交给 RevMCP。用离线命令清单准备，用在线真实动作查能力，进入 Play 前结束配置阶段。命令能合并时才减少往返，编译、重载与多步业务各按自己的边界执行。
+
+| 阶段 | 怎么接 | 这一阶段交什么结果 |
+| --- | --- | --- |
+| 发现 | 从项目 CLI 查编辑器实例和对应 action。探明操作是否写入、是否需要编辑态。 | 当前窗口和目标工程一致。 |
+| 制作 | 执行场景、图集、AB 或构建动作，真实读回修改结果。 | 回执包含目标或新产物身份。 |
+| 编译 | 导入完成后调用正式重编，再等指定请求终态。 | 核对匹配 ID、成功标志和全部编译错误。 |
+| 换阶段 | 用 RevCLI 进入 Play。RevMCP 重新发现游戏能力后才做业务验收。 | 编辑器与 Play 回执能分开定位。 |
+
+### 🔎 资产构建入口和实际目标
+
+```csharp
+// 声明建立目标 AB 的项目编辑器特有动作。
+[RevAutomationAction("game.background.build", Keys = new[] { "target" }, Description = "通过项目资源入口构建并发布 PC 或 Android AB")]
+// 让 Unity 编辑器执行给定包目标的构建请求。
+public static object Build(RevAutomationRequest request)
+{
+    // 按已有请求结构解析目标。
+    Options options = JsonUtility.FromJson<Options>(request.payloadJson);
+    // 准备存放 Unity 真正使用的构建目标。
+    BuildTarget target;
+
+    // 识别 Windows 项目支持的目标名或别名。
+    if (options.target == "StandaloneWindows64" || options.target == "PC")
+    {
+        // 选择对应的 StandaloneWindows64。
+        target = BuildTarget.StandaloneWindows64;
+    }
+```
+
+[GameChapterBackgroundAutomation.cs · 第 123–132 行](https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/Editor/RevGame/ResourceBuild/GameChapterBackgroundAutomation.cs#L123-L132)
+
+## 🔎 排错与验收
+
+| 现场现象 | 先查哪里 | 通过要看到什么 |
+| --- | --- | --- |
+| 已改资源，Play 还是旧画面 | 查编辑态配置是否持久保存，目标包映射、当前会话加载模式。 | 真实运行入口读到新资源。 |
+| 操作说受理，项目没变化 | 检查是否还有导入、编译或异步工单。 | 最终状态能读取实际结果。 |
+| 同工程连到第二个 Editor | 比较 workspace、进程和会话端点并沿同一工作区操作。 | 最终回执只来自目标实例。 |
+
 ## 📚 API 与操作参考
 
 2026-11-01 · Unity 2022.3 · Python 3.10+ 标准库 · 示例路径均为相对路径
@@ -67,7 +111,7 @@ public static object Mode(RevAutomationRequest request)
 | 游戏运行时的 GM 指令、点 UI、读运行时状态 | **RevCLI** | `runtime start` 后用 `game gm` / `game call` |
 | 长自动化测试、多步断言、要带截图和 GIF 的 HTML 报告 | **RevMCP** | `rev_run` |
 
-一句话：**轻量操作用 CLI，长自动化测试、要带截图和 GIF 的 HTML 报告用 MCP。** 两者区别和利弊见 [RevCLI 与 RevMCP 怎么选](RevCLI与RevMCP怎么选.md)。
+**按阶段划分。** RevGame 的编辑器和进出 Play 走 RevCLI，Play 中的游戏操作与断言走 RevMCP。两者的具体分工见 [RevCLI 与 RevMCP 怎么选](RevCLI与RevMCP怎么选.md)。
 
 Console 直接返回 Unity 保存的完整分页消息和源文件行列，可用 `--severity`、`--query` 和 `--offset` 筛选。若 `editor wait` 以非零退出，先读随附的本次会话诊断和 Console，修复后再重编，并用 `editor compilation` 核对新工单。
 

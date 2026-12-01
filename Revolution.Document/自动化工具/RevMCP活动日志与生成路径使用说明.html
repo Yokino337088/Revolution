@@ -147,7 +147,8 @@ td,th{overflow-wrap:anywhere;}section>p{overflow-wrap:anywhere;}
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 工具说“调用完成”，可这句话是哪次工单的？同一个资源名到底从哪个根目录生成？先把这两条记录对齐。</p>
 <p><strong>动作查工单，资源查生成源。靠猜出来的路径迟早找不到文件。</strong></p>
-<p>📖 借《反对本本主义》的办法看这一步。定位从现场记录开始。 <a href="https://www.12371.cn/2012/08/10/ARTI1344592797863461.shtml">篇目与出处</a></p>
+<p>📖 “调查就是解决问题。” —— 毛泽东《反对本本主义》</p>
+<p>🔎 先读真实回执，找到现场再下结论。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ 实时活动保留请求阶段与结构化结果，生成路径沿项目实际资源根和配置生成。诊断记录与生产内容各有用途，写明实际动作、结果和生效路径。</p>
 <h2>🚀 照着做一遍</h2>
@@ -156,7 +157,7 @@ td,th{overflow-wrap:anywhere;}section>p{overflow-wrap:anywhere;}
 <li>🎯 查资源配置与实际 AssetDatabase 路径，沿正式的映射和生成入口更新。</li>
 <li>🎯 核对日志关闭、动作失败与生成结果的真实状态。临时证据按项目目录约定归还。</li>
 </ol>
-<h2>🧩 RevGame 的实际代码</h2>
+<h2>🧩 RevGame 的活动记录与资源配置入口</h2>
 <p>🔎 RevGame 的 RevMCP 活动收尾只保存所需证据，查询活动本身只保留摘要。资源生成从项目明确的 GameRes 根开始。 片段来自固定版本的源码，行上方是说明。</p>
 <pre><code class="language-python"># 同一次活动返回后进入终态上报。
 def finish(self, ticket, response=None, error=None):
@@ -205,6 +206,37 @@ config.checkUnmarkedAssets = true;</code></pre>
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 对一次正式动作核对开始、完成、工单和耗时。另查同一资源的已生成地址与实际资源映射是否对应。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 活动窗口负责解释一次调用的来龙去脉，生成代码负责可查的资源路径。遇到操作失败先追原工单。看生成路径时沿出包配置和生成入口找到事实，项目业务资源以自己的实际 AB 规则为准。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>查看</td><td>打开现有活动窗口并找到本次调用的目标、阶段、jobId 和耗时。</td><td>可找到这一轮开始及结束。</td></tr>
+<tr><td>定位</td><td>失败时从活动摘要回查原结果与实际业务状态。避免仅靠截断的摘要下结论。</td><td>错误阶段和原工单一致。</td></tr>
+<tr><td>生成</td><td>从项目资源根与 AB 标记策略确认资产归属，再运行生成入口。</td><td>生成路径可按逻辑名字回查实际资产。</td></tr>
+<tr><td>清理</td><td>确认窗口退出和临时证据释放。必要报告到用户指定目录。</td><td>普通运行的临时状态可归还。</td></tr></tbody></table></div>
+<h3>🔎 只在窗口订阅时准备活动</h3>
+<pre><code class="language-python"># 准备开始记录一个面向窗口的动作。
+def start(self, target, action, arguments=None):
+    &quot;&quot;&quot;实时窗口订阅后才构造摘要，普通自动化不分配日志 JSON。&quot;&quot;&quot;
+    # 窗口发布关闭时立即跳过。
+    if self.publish is None or (self.enabled is not None and not self.enabled()):
+        # 普通调用在这里保持轻量。
+        return None
+    # 构造新的活动身份和实际目标。
+    row = dict(id=uuid.uuid4().hex, source=&quot;Agent&quot;, target=target, action=action,
+               # 参数先安全处理，再截成窗口需要的长度。
+               argumentsJson=safe_text(json.dumps(safe_value(arguments or {}), ensure_ascii=False), 8192),
+               # 保留当前计划和步骤上下文。
+               **getattr(self.context, &quot;values&quot;, {}))
+    # 在开始时登记 Running。
+    self.write(dict(row, state=&quot;Running&quot;))
+    # 返回同一个条目和计时起点给结束阶段。
+    return row, time.monotonic()</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/Revolution.RevMCP/revmcp/activity.py#L63-L71">activity.py · 第 63–71 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>活动条目重复</td><td>对照是否出现不同 jobId、同一次执行的开始结束，或窗口筛选重复。</td><td>每次执行的身份可以追溯。</td></tr>
+<tr><td>活动摘要成功但业务失败</td><td>取完整动作回执，对照游戏实际状态。</td><td>同一动作的协议状态和业务状态都能解释。</td></tr>
+<tr><td>手改生成文件又恢复</td><td>查资源根、标记和生成器的输入。</td><td>重跑生成得到一致结果。</td></tr></tbody></table></div>
 </section>
 <section class="toc"><h2>目录</h2><ol><li><a href="#s1">1. 打开窗口，先看 AI 在做什么</a></li><li><a href="#s2">2. AI 的目的与接口用途怎样区分</a></li><li><a href="#s3">3. 日志查看与筛选</a></li><li><a href="#s4">4. 连接设置更简单了</a></li><li><a href="#s5">5. 指定 RevResPath.cs 的生成路径</a></li><li><a href="#s6">6. 相关文档</a></li></ol><p>更新：2026-10-29</p></section><section id="s1"><h2>1. 打开窗口，先看 AI 在做什么</h2><p>Unity 菜单：<code>Revolution.Tools/AI/RevMCP 控制台</code>。默认打开“活动日志”，另一页是“连接设置”。顶栏显示工程和游戏状态，常用的“复制 Agent 配置”就在右上方。</p><p>每条记录先用中文说明操作，再说明用途，例如：</p><div class="table-wrap"><table>
 <thead>

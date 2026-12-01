@@ -9,12 +9,13 @@ main{max-width:1000px;margin:0 auto;padding:26px 24px 70px;}section{background:v
 pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15px 17px;overflow-x:auto;font-family:"Cascadia Mono",Consolas,monospace;font-size:12.5px;line-height:1.7;margin:14px 0;}.callout{border-radius:8px;padding:14px 16px;margin:14px 0;font-size:14.5px;border-left:4px solid var(--accent);background:var(--accent-soft);}.callout.warn{border-left-color:var(--warn);background:var(--warn-soft);}.callout.good{border-left-color:var(--good);background:var(--good-soft);}.callout .t{font-weight:700;display:block;margin-bottom:4px;}
 @media(max-width:760px){.hero h1{font-size:23px;}section{padding:18px 16px;}}
 </style></head><body>
-<header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · REVCLI</span><h1>RevCLI 优先工作流</h1><p>编辑器操作、预制体、UI 面板、打包、Revolution 全链路走 CLI；Play 中调 GM 也可以用 CLI 的 <code>game gm</code>，MCP 按需选用。</p><p class="meta">2026-11-01 · Unity 2022.3 · Python 3.10+ 标准库 · 示例路径为相对路径</p></div></header>
+<header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · REVCLI</span><h1>RevCLI 优先工作流</h1><p>编辑器制作、资源、编译和进出 Play 走 RevCLI。进入 RevGame 的 Play 后，游戏操作和验证走 RevMCP。</p><p class="meta">2026-11-01 · Unity 2022.3 · Python 3.10+ 标准库 · 示例路径为相对路径</p></div></header>
 <main>
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 改导入配置是编辑器操作，角色真实落子是 Play（Unity 编辑器里的运行模式） 业务。把两个阶段塞进一次盲发，出了错很难定位。</p>
 <p><strong>先认阶段，再送命令。RevGame 编辑器走 RevCLI，Play 业务走 RevMCP。</strong></p>
-<p>📖 借《矛盾论》的办法看这一步。先抓决定交付成败的那一步。 <a href="https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml">篇目与出处</a></p>
+<p>📖 “捉住了这个主要矛盾，一切问题就迎刃而解了。” —— 毛泽东《矛盾论》</p>
+<p>🔎 先查哪一步决定整个流程的成败。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevCLI 的效率来自把编辑器短动作落在同一个目标工程里。Play 测试使用实际注册入口、状态断言与退出清理。分工明确才能分辨请求接受、装配和真实结果。</p>
 <h2>🚀 照着做一遍</h2>
@@ -47,11 +48,41 @@ public static object Mode(RevAutomationRequest request)
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 编辑态设置背景资源模式后，使用隔离 Play 核对真实 AB（供游戏加载的资源包） 状态。让模式切换动作在 Play 被明确拒绝，再核对用户数据。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 编辑器命令拥有资产与工程事务，Play 中的业务观测交给 RevMCP。用离线命令清单准备，用在线真实动作查能力，进入 Play 前结束配置阶段。命令能合并时才减少往返，编译、重载与多步业务各按自己的边界执行。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>发现</td><td>从项目 CLI 查编辑器实例和对应 action。探明操作是否写入、是否需要编辑态。</td><td>当前窗口和目标工程一致。</td></tr>
+<tr><td>制作</td><td>执行场景、图集、AB 或构建动作，真实读回修改结果。</td><td>回执包含目标或新产物身份。</td></tr>
+<tr><td>编译</td><td>导入完成后调用正式重编，再等指定请求终态。</td><td>核对匹配 ID、成功标志和全部编译错误。</td></tr>
+<tr><td>换阶段</td><td>用 RevCLI 进入 Play。RevMCP 重新发现游戏能力后才做业务验收。</td><td>编辑器与 Play 回执能分开定位。</td></tr></tbody></table></div>
+<h3>🔎 资产构建入口和实际目标</h3>
+<pre><code class="language-csharp">// 声明建立目标 AB 的项目编辑器特有动作。
+[RevAutomationAction(&quot;game.background.build&quot;, Keys = new[] { &quot;target&quot; }, Description = &quot;通过项目资源入口构建并发布 PC 或 Android AB&quot;)]
+// 让 Unity 编辑器执行给定包目标的构建请求。
+public static object Build(RevAutomationRequest request)
+{
+    // 按已有请求结构解析目标。
+    Options options = JsonUtility.FromJson&lt;Options&gt;(request.payloadJson);
+    // 准备存放 Unity 真正使用的构建目标。
+    BuildTarget target;
+
+    // 识别 Windows 项目支持的目标名或别名。
+    if (options.target == &quot;StandaloneWindows64&quot; || options.target == &quot;PC&quot;)
+    {
+        // 选择对应的 StandaloneWindows64。
+        target = BuildTarget.StandaloneWindows64;
+    }</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/Editor/RevGame/ResourceBuild/GameChapterBackgroundAutomation.cs#L123-L132">GameChapterBackgroundAutomation.cs · 第 123–132 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>已改资源，Play 还是旧画面</td><td>查编辑态配置是否持久保存，目标包映射、当前会话加载模式。</td><td>真实运行入口读到新资源。</td></tr>
+<tr><td>操作说受理，项目没变化</td><td>检查是否还有导入、编译或异步工单。</td><td>最终状态能读取实际结果。</td></tr>
+<tr><td>同工程连到第二个 Editor</td><td>比较 workspace、进程和会话端点并沿同一工作区操作。</td><td>最终回执只来自目标实例。</td></tr></tbody></table></div>
 </section>
 
 
 <div class="callout"><span class="t">开工和重启后</span>用 <code>connect</code> 一条命令恢复，全链路能力见 <a href="RevCLI全链路开发与重启连接使用说明.html">全链路开发与重启连接</a>。本文只讲通道与耗时。</div>
-<section><h2><span class="num">一</span>分工规则</h2><p class="lead">轻量操作用 CLI，长自动化测试、要带截图和 GIF 的 HTML 报告用 MCP。区别和利弊见 <a href="RevCLI与RevMCP怎么选.html">RevCLI 与 RevMCP 怎么选</a>。</p>
+<section><h2><span class="num">一</span>分工规则</h2><p class="lead">RevGame 的编辑器和进出 Play 走 RevCLI。Play 中的游戏操作与断言走 RevMCP。具体分工见 <a href="RevCLI与RevMCP怎么选.html">RevCLI 与 RevMCP 怎么选</a>。</p>
 <div class="table-wrap"><table><thead><tr><th>要做的事</th><th>走哪里</th><th>原因</th></tr></thead><tbody>
 <tr><td>场景、对象、组件、变换、RectTransform</td><td><b>RevCLI</b></td><td>编辑器同步操作，不需要常驻 MCP 握手</td></tr>
 <tr><td>UI 面板制作（13 种 UGUI 控件）</td><td><b>RevCLI</b></td><td><code>ui.create</code> + <code>rect.set</code>，Undo 完整</td></tr>

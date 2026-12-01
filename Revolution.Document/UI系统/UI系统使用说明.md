@@ -4,7 +4,9 @@
 
 **开窗要有主人。窗口没装好之前，按钮和测试都得等实际状态。**
 
-📖 借《关心群众生活，注意工作方法》的办法看这一步。把目标拆成读者能操作、能检查的步骤。 [篇目与出处](https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml)
+📖 “我们不但要提出任务，而且要解决完成任务的方法问题。” —— 毛泽东《关心群众生活，注意工作方法》
+
+🔎 把接口落实成读者能操作、能检查的步骤。
 
 ## 🧭 为什么这样设计
 
@@ -74,6 +76,49 @@ public void SetVisible(bool visible)
 ## 🧪 把结果拿回来
 
 ✅ 连续请求开窗并在加载期退出。确认没有重开的窗口，失败有可定位的日志，重新进场打开后有有效数据。
+
+## 🔩 把它接进实际工程
+
+🛠️ 窗口生命周期交给 RevUI，业务决定打开时机和这个面板要显示的数据。窗口绑定控件时做一次装配，刷新只落屏，收尾撤监听和资源。跨帧打开需要能够拒绝重复请求并处理迟到回调。
+
+| 阶段 | 怎么接 | 这一阶段交什么结果 |
+| --- | --- | --- |
+| 定义 | 在已有项目按 Panel 与 Part 的职责选落脚，核对 Prefab、分层和逻辑路径。 | 同份面板来自真实资源清单。 |
+| 打开 | 在业务 `GameFlow` 或允许的宿主发出请求，按当前状态拒绝重入。 | 开窗回调有实例和失败两种可读结果。 |
+| 刷新 | 用 SetData 把状态交给面板，面板只负责 UI。已经原地变动的数据用 RefreshView。 | 界面反映同一轮的实际数据。 |
+| 退出 | 关窗先终止旧查询或委托，再由面板和域回收对应资源。 | 关闭后旧点击和迟到回调不会重新开窗。 |
+
+### 🔎 面板真正可见后再刷新
+
+```csharp
+// 定时器调用这里刷新显示。
+private void Publish()
+{
+    // 查找当前实际的性能面板。
+    PerformanceMonitorPanel panel = RevUI.Get<PerformanceMonitorPanel>();
+    // 继续工作前要求面板存在且真的打开。
+    if (panel == null || !panel.IsOpened)
+    {
+        // 关窗后的计时回调在检查处结束。
+        return;
+    }
+    // 读取一份最近窗口的真实采样快照。
+    RevPerformanceSnapshot s = RevRuntimeAutomation.PerformanceSnapshot();
+    // 所有输出复用这只格式化缓冲。
+    _text.Clear();
+    // 把运行后端和构建类型作为读数条件一并呈现。
+    _text.Append(s.backend).Append(s.development ? " · 开发构建" : " · 发布构建").Append(" · ").Append(s.editor ? "编辑器" : "独立游戏").AppendLine();
+```
+
+[GamePerformanceMonitor.cs · 第 90–99 行](https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePerformanceMonitor.cs#L90-L99)
+
+## 🔎 排错与验收
+
+| 现场现象 | 先查哪里 | 通过要看到什么 |
+| --- | --- | --- |
+| 接受开窗但玩家看不见 | 查回调的面板对象、分层、Prefab 和真实 AB。 | 对象在正确层显示并能点击。 |
+| 数据改了控件没变 | 查 SetData、OnRefreshView 和共享可变数据道。 | 刷新后显示可检查的新状态。 |
+| 切场面板还在 | 查手动持有面板是否移出了域，以及移出的对象由谁关闭。 | 原域退出后界面可复入且资源回收。 |
 
 ## 📚 API 与操作参考
 

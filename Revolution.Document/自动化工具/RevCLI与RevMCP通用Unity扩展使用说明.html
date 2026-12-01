@@ -16,7 +16,8 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 一次建十个对象，第九个配置错了。留下八个半成品，下一次重试只会把场景搞得更乱。</p>
 <p><strong>一批修改认一个目标。失败回滚本批对象，成功留下能验证的场景。</strong></p>
-<p>📖 毛泽东在《党委会的工作方法》写道“学会‘弹钢琴’”。同时发生的事要配合，交接时按明确节奏来。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<p>📖 “要产生好的音乐，十个指头的动作要有节奏，要互相配合。” —— 毛泽东《党委会的工作方法》</p>
+<p>🔎 先把依赖和交接排清楚，每一步走到位再交下一步。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ 通用编辑器动作将用户输入转成受控的对象、组件、布局和场景修改。目标场景、父节点和 Undo（Unity 的撤销记录） 在执行之前设定，失败路径负责撤回本轮已创建的节点。</p>
 <h2>🚀 照着做一遍</h2>
@@ -25,7 +26,7 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 <li>🎯 将对象树交给项目 RevCLI。收到结果后用只读查询核对对象层级或具体属性。</li>
 <li>🎯 在隔离场景准备一份失败输入。确认本批未留下半成品，完整成功后再按授权保存。</li>
 </ol>
-<h2>🧩 RevGame 的实际代码</h2>
+<h2>🧩 RevGame 框架快照里的编辑器动作实现</h2>
 <p>🔎 这是 RevGame 正式随框架同步的编辑器动作实现。它把同一批新增对象登记在同一个 Undo 组里。 片段来自固定版本的源码，行上方是说明。</p>
 <pre><code class="language-csharp">// 开始一个独立的撤销组。
 Undo.IncrementCurrentGroup();
@@ -59,9 +60,35 @@ EditorSceneManager.MarkSceneDirty(destination);</code></pre>
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 先建一棵小树，核对层级和 Undo。再让一个组件配置故意不合法，确认本批创建结果已撤回，原对象不受影响。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 通用动作先预检对象、资源和权限，成功提交为可撤销操作。失败时回滚这批创建的东西。复用场景对象的引用用同批内解析，持久资产按路径回读。RevGame 编辑器阶段的调用从项目 RevCLI 发送。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>选目标</td><td>发现在线编辑器能力。确认 scene、parent 与要编辑的 Prefab。</td><td>绝对路径、目标场景和对象身份能对应上。</td></tr>
+<tr><td>组装</td><td>把节点、变换、组件、属性和同批引用放成一份请求，使用有 schema 的动作。</td><td>每个对象在本批中有可回查的路径。</td></tr>
+<tr><td>提交</td><td>检查返回对象数和创立清单，完成场景或资产保存。</td><td>停用再重开还能读到正确结构。</td></tr>
+<tr><td>验错</td><td>让一个引用或字段刻意无效，验证创建批原子回滚；有用户对象时只核对它仍在。</td><td>失败后本批对象数回到起点。</td></tr></tbody></table></div>
+<h3>🔎 对照父对象和目标场景</h3>
+<pre><code class="language-csharp">// 按当前动作 schema 解析整棵对象树。
+var roots = ParseRoots(request);
+// 取得目标工作区和场景选项。
+var p = RevAutomationEditorOptions.Read(request);
+// 解析已有父节点。
+Transform parent = RevAutomationWorkspace.Parent(p.parent);
+// 定位实际想写入的场景。
+Scene scene = RevAutomationWorkspace.FindScene(p.scene);
+// 父对象所在场景与显式场景矛盾时在创建前拒绝。
+if (parent != null &amp;&amp; !string.IsNullOrEmpty(p.scene) &amp;&amp; parent.gameObject.scene != scene) { throw new ArgumentException(&quot;parent 与 scene 不一致&quot;); }
+// 选定唯一目的场景给后续批次。
+Scene destination = parent != null ? parent.gameObject.scene : scene;</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/Revolution/Editor/RevAutomation/RevAutomationWorld.cs#L135-L140">RevAutomationWorld.cs · 第 135–140 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>节点跑到另一个场景</td><td>检查 parent 实际所在 scene 和请求指定的 scene。</td><td>提交前就能报告冲突。</td></tr>
+<tr><td>材质写入后显示异常</td><td>核对实际 Shader、属性类型和生效 Renderer。</td><td>对象实际使用本轮提交的属性。</td></tr>
+<tr><td>失败还留下半棵树</td><td>复核这批创建集合及失败清理分支。</td><td>同场只剩提交前已有内容。</td></tr></tbody></table></div>
 </section>
 <nav class="toc"><ol><li><a href="#s0">〇　先用一句话</a></li><li><a href="#s1">一　现有与新增能力</a></li><li><a href="#s2">二　原始体与三维变换</a></li><li><a href="#s3">三　Shader 和材质</a></li><li><a href="#s4">四　AI 正确操作流程</a></li><li><a href="#s5">五　CLI、MCP 与 Skill</a></li><li><a href="#s6">六　参考工具与边界</a></li></ol></nav>
-<section id="s0"><h2><span class="num">〇</span>先用一句话</h2><p class="lead">先配常驻 RevMCP，让 AI 查询真实接口；CLI 命令是 AI/CI 参考，不是新手作业。</p>
+<section id="s0"><h2><span class="num">〇</span>先用一句话</h2><p class="lead">用 RevCLI 发现并调用实际的编辑器接口。进入 RevGame 的 Play 后用 RevMCP 验证业务。</p>
 <div class="plain"><span class="tag">搭建场景</span>“在指定场景里创建 Cube，设置世界位置和局部缩放，读回确认正确。不要覆盖我的场景，临时对象做完清理。”</div>
 <div class="plain"><span class="tag">调整材质</span>“查这份材质真实 Shader 属性，克隆一份再改颜色；保留原件和 GUID，给我读回结果及实际画面。不存在的属性请明确报错。”</div>
 <p>这两件事都走 Unity 正常 API、Undo/Prefab 规则与资产保存链，不是改 YAML，也不是让 AI 随意执行 C#。</p></section>

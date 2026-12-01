@@ -119,7 +119,8 @@
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 想换个键，只改键表。四个面板都各自判断 F10，下一版改键就要去四处找人。</p>
 <p><strong>让玩法读动作，让设备负责按键。</strong></p>
-<p>📖 毛泽东在《整顿党的作风》写道“有的放矢”。先确定目标对象与实际参数，每次提交都得对得上。 <a href="https://www.12371.cn/2021/02/01/ARTI1612139878347284.shtml">篇目与出处</a></p>
+<p>📖 “不解决桥或船的问题，过河就是一句空话。” —— 毛泽东《关心群众生活，注意工作方法》</p>
+<p>🔎 把结果要求落到一条真实可走的调用路径上。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevInput 将名字、设备绑定和屏蔽状态统一起来。业务读按下或按住的语义，手柄、键鼠和触控入口最后汇入现有的同一种操作。</p>
 <h2>🚀 照着做一遍</h2>
@@ -157,6 +158,34 @@ if (RevInput.Pressed(ToggleAction))
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 按 F10 看测试面板是否只切一次，另外从真实三指入口检查是否汇入同一个 Toggle。失焦或释放后从下一轮开始。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 给玩法一个稳定的动作名，输入层在设备变化时改绑定。边沿触发、持续按住和弹起分别处理。手势、失焦和 UI 抢占由拥有输入上下文的宿主收束到同一个业务入口。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>绑定</td><td>用可查动作名连接项目键位配置和场景 owner。记录首次判断的时机。</td><td>按键名称改变时玩法入口照常复用。</td></tr>
+<tr><td>读取</td><td>点击用 Pressed，持续移动用同一模块支持的持续读法。手势这类复合输入保存自己的状态。</td><td>每个事件只有一次可观察的业务结果。</td></tr>
+<tr><td>抢占</td><td>进入文字输入、切后台或界面盖住时清掉本轮手势和按住状态。</td><td>回来后新动作从干净位置开始。</td></tr>
+<tr><td>释放</td><td>关闭诊断宿主时回收绑定、帧更新和运行时动作。</td><td>多开关一次仍只命中一个监听。</td></tr></tbody></table></div>
+<h3>🔎 无输入或失焦时退出</h3>
+<pre><code class="language-csharp">// 读取现有触点数，作为手势环境条件。
+int count = Input.touchCount;
+// 无触点或应用失焦进入清理分支。
+if (count == 0 || !Application.isFocused)
+{
+    // 丢弃首次按压的时间窗。
+    _firstPress = -1f;
+    // 清零这一轮新触点数。
+    _freshPresses = 0;
+    // 解除本轮已消费标记。
+    _consumed = false;
+    // 没有新手势可提交，这一帧到此为止。
+    return;
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Diagnostics/GameGmPanelLauncher.cs#L47-L54">GameGmPanelLauncher.cs · 第 47–54 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>按一下触发两次</td><td>检查同一动作是否每帧读了持续态，及重复帧注册。</td><td>一次按下只切换一次。</td></tr>
+<tr><td>三指返回后自动开窗</td><td>核对失焦和所有手指抬起时的重置状态。</td><td>恢复前无旧手势触发。</td></tr>
+<tr><td>输入有响应，界面没动</td><td>查视图是否完成打开、项目是否允许运行或状态是否仍阻塞。</td><td>业务回执和实际面板状态都能解释现象。</td></tr></tbody></table></div>
 </section>
 
 

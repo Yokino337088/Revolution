@@ -154,7 +154,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 加载条到头了，玩家按不动。此时盯着百分数说切场完成，能给玩家一个可点的按钮吗？</p>
 <p><strong>切场成功要看真实目标、加载终态和玩家的下一步。</strong></p>
-<p>📖 毛泽东在《关心群众生活，注意工作方法》写道“要解决完成任务的方法问题”。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<p>📖 “我们不但要提出任务，而且要解决完成任务的方法问题。” —— 毛泽东《关心群众生活，注意工作方法》</p>
+<p>🔎 把接口落实成读者能操作、能检查的步骤。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevScene 负责 Unity 场景的加载状态和进度。业务流核对目标名称，随后装配实际页面、发放操作许可，清退旧场景与域。</p>
 <h2>🚀 照着做一遍</h2>
@@ -185,6 +186,36 @@ request.Token.ThrowIfCancelled();</code></pre>
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 复验从大厅进入剧情与返回。确认实际场景名、首屏可见与玩家交互，并分别触发失败路径检查回收。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 进度条用来告诉玩家现在走到哪里，准入条件用来决定玩法什么时候能接请求。把加载完、实际激活、业务就绪、老域收尾分别观察，失败时从项目流程回退。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>切换前</td><td>确定目标场景和业务许可。为加载面板明确归属，保存取消令牌。</td><td>目标、原场景和此次请求能够回查。</td></tr>
+<tr><td>加载</td><td>调用 RevScene 异步入口并映射进度。必要时盖住中间态的共享画面。</td><td>回执和进度属于同一跳。</td></tr>
+<tr><td>激活</td><td>核对场景名和加载终态，继续准备角色或面板。</td><td>正式玩家在目标画面获得操作权。</td></tr>
+<tr><td>收尾</td><td>成功后回收前一域，失败或重复请求返回明确错误并恢复入口。</td><td>退出后旧场景监听与界面引用消失。</td></tr></tbody></table></div>
+<h3>🔎 先处理遮罩、锁和等待</h3>
+<pre><code class="language-csharp">// 先等待加载面板真正创建。
+_loading = await RevUI.OpenAsync&lt;LoadingPanel&gt;();
+// 跨帧回来看流程对象是否已销毁。
+ThrowIfDisposed();
+// 使加载面板跨过旧域收尾仍由该交接持有。
+RevScope.Detach(_loading);
+// 把遮罩与进度复位。
+_loading.ResetCover();
+// 对玩家报告当前动作。
+Report(0.02f, &quot;正在翻开故事…&quot;);
+// 让出一帧给过场实际落屏。
+await RevTask.Yield();
+// 再次检查流程宿主的寿命。
+ThrowIfDisposed();
+// 检查这次请求是否取消。
+request.Token.ThrowIfCancelled();</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/States/GameFlow.Gal.cs#L43-L50">GameFlow.Gal.cs · 第 43–50 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>到 100% 仍不能点</td><td>分别读场景结果、业务状态和最上层挡输入的面板。</td><td>三项都归对应生命周期，按钮能处理一次真实操作。</td></tr>
+<tr><td>回到原页残留加载遮罩</td><td>查旧 loading 面板所有权和所有失败出口。</td><td>中断或失败后回到可操作画面。</td></tr>
+<tr><td>目标写错一直等</td><td>查目标场景是否在实际构建列表和场景注册表内。</td><td>带着错误原因退出，确定可重试。</td></tr></tbody></table></div>
 </section>
 
 

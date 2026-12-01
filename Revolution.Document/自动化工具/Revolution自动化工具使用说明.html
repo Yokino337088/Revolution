@@ -149,7 +149,8 @@ td,th{overflow-wrap:anywhere;}section>p{overflow-wrap:anywhere;}
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 一轮自动测试能跑完十关，结果却留了个临时强化给下一局。运行得再勤，也抵消不了一次没收尾。</p>
 <p><strong>自动化有开始就有结束。运行协议成功和玩法验收成功各有证据。</strong></p>
-<p>📖 借《实践论》的办法看这一步。先跑真实流程，再用可重复的验证收束结论。 <a href="https://news.12371.cn/2013/12/19/ARTI1387444613103395.shtml">篇目与出处</a></p>
+<p>📖 “通过实践而发现真理，又通过实践而证实真理和发展真理。” —— 毛泽东《实践论》</p>
+<p>🔎 沿实际入口跑一遍，用可重复的结果确认判断。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ Revolution 用受控动作及计划串联真实入口。初始化、业务许可、跨帧等待、失败和清理都能独立核对。工具只做目标工程允许的操作，结果从实际游戏读。</p>
 <h2>🚀 照着做一遍</h2>
@@ -182,6 +183,34 @@ private void StopObserving()
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 运行、取消、关闭各走一次，核对完整的单轮终态和恢复结果，不把接单日志归为业务通过。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 把编辑器制造场景、运行时业务入口、用例执行器和证据交付各自归属。用回执逐段验证，测试直接进入正式流程，采图与日志都服务于已定义的通过条件。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>准备</td><td>列本轮测试目标、实际入口、成功条件和取消后的清理。选择当前实例能发现的能力。</td><td>能写出可复现的前置条件。</td></tr>
+<tr><td>执行</td><td>编辑态用 RevCLI 制作和编译，Play 业务用 RevMCP 的计划与实际项目能力。</td><td>动作从正常入口触发。</td></tr>
+<tr><td>核对</td><td>对比请求结果、状态、效果、资源引用与错误列表。长期报告显式输出。</td><td>每个观察值都能对应一步动作。</td></tr>
+<tr><td>结束</td><td>同步撤掉输入、监听、定时器和战斗倍率等临时状态。</td><td>可立即重做同用例。</td></tr></tbody></table></div>
+<h3>🔎 结束时留下统一终态</h3>
+<pre><code class="language-csharp">// 所有完成、失败和取消进入统一的终态记录。
+private void Finish(string state, string error)
+{
+    // 保存这次运行的实际状态。
+    _report.state = state;
+    // 保存终态对应的失败原因。
+    _report.error = error;
+    // 记录本轮真实用时。
+    _report.elapsedSeconds = (float)(Time.realtimeSinceStartupAsDouble - _startedAt);
+    // 留下带原状态和原因的一条回执。
+    Record(&quot;流程结束&quot;, state + &quot; &quot; + error);
+    // 进入集中回收输入和观察资源的阶段。
+    StopObserving();
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Flow/GameAutomationRunner.cs#L605-L612">GameAutomationRunner.cs · 第 605–612 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>本来是测试，留下游戏加速</td><td>查运行器的 Finish、取消路径和倍率归属。</td><td>结束后 boostReleased 对应真实无倍率状态。</td></tr>
+<tr><td>只保存了逐步操作截图</td><td>再加业务终态和资源回收断言。</td><td>同一次用例能解释画面为何通过。</td></tr>
+<tr><td>结果混到上一次</td><td>核对这轮身份与开始结束时间。</td><td>每个报表只指向自己那一轮。</td></tr></tbody></table></div>
 </section>
 
 <section class="toc"><h2>目录</h2><ol><li><a href="#s1">0. 先说结论：命令不该由你敲</a></li><li><a href="#s2">1. 30 秒跑通（让 AI 跑，不是让你敲）</a></li><li><a href="#s3">2. 它到底怎么工作的（30 秒版）</a></li><li><a href="#s4">3. 命令速查（AI 参考用 / 你排障用）</a></li><li><a href="#s5">4. 失败时怎么看（新手最容易卡住的地方）</a></li><li><a href="#s6">5. 多步流程：也交给 AI</a></li><li><a href="#s7">6. 这几件事它做不到（别浪费时间试）</a></li><li><a href="#s8">7. 为什么默认就推荐 RevMCP</a></li><li><a href="#s9">8. 按需导出测试报告</a></li><li><a href="#s10">9. 验证口径</a></li></ol><p>更新：2026-10-24。适用：Python 3.10+ / Unity 2022.3，无需第三方库。</p>

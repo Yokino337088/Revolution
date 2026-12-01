@@ -144,7 +144,8 @@
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 棋子都收进池了，每帧推进居然还在跑。玩家眼里什么也没发生，CPU 觉得自己还在工作。</p>
 <p><strong>第一次启用登记一次。每一次停用都要真的摘掉回调。</strong></p>
-<p>📖 借《党委会的工作方法》的办法看这一步。同时发生的事要配合，交接时按明确节奏来。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<p>📖 “要产生好的音乐，十个指头的动作要有节奏，要互相配合。” —— 毛泽东《党委会的工作方法》</p>
+<p>🔎 先把依赖和交接排清楚，每一步走到位再交下一步。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevMono 把需要每帧推进的行为集中到统一入口。逻辑可明确选择 Update、LateUpdate 等相位，owner（负责停止和归还的所有者） 决定回收范围。</p>
 <h2>🚀 照着做一遍</h2>
@@ -183,6 +184,36 @@ private void OnDisable()
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 让棋子经历出池、归还和再出池。归还后 Move 不再推进，再出池时同一帧只推进一次。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 需要 Unity 帧节拍的对象明确登记自己。用 Update 推进平滑动画，配合物理或镜头时选择对应相位。每个回调只做这一帧必须完成的工作，回池时把这项开销一起撤下来。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>挑相位</td><td>先写下当前结果依赖输入、物理还是本帧相机。用集中宿主相应相位登记一次。</td><td>帧内先后顺序有明确业务依据。</td></tr>
+<tr><td>启用</td><td>传方法和这个实例作为 owner。把高频分配、查找和临时委托搬到装配阶段。</td><td>连续启用时实际只有本次注册。</td></tr>
+<tr><td>停用</td><td>OnDisable 摘掉回调、取消定时器，并让表现复位，保持回池效果独立。</td><td>对象停用后不再推进。</td></tr>
+<tr><td>复用</td><td>下一次出池先恢复基线，再允许渲染和推进。</td><td>第二次出现时没有上个对象的位置和脉冲。</td></tr></tbody></table></div>
+<h3>🔎 出池时重设表现基线</h3>
+<pre><code class="language-csharp">// 对象池借出棋子时重设表现基线。
+public void OnPoolGet()
+{
+    // 让血条在下次提交时重新计算。
+    _hpVisualValid = false;
+    // 解除上次占用的眼位。
+    SetEyeGarrison(false);
+    // 停止旧的攻击脉冲。
+    StopAttackPulse();
+    // 停止旧本体演出。
+    StopBodyVisual();
+    // 清空上一轮位置有效标记。
+    _hasPosition = false;
+    // 重置移动标记。
+    _moving = false;
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/View/Pieces/PieceView.cs#L180-L189">PieceView.cs · 第 180–189 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>每帧走了两步</td><td>找可能同时注册更新的 Enable、Start 和池回调。</td><td>同一只棋子单帧只推进一次。</td></tr>
+<tr><td>跨场抛 MissingReference</td><td>查 owner 是否由旧宿主注销以及销毁时顺序。</td><td>销毁后无迟到帧回调。</td></tr>
+<tr><td>镜头先于对象导致抖动</td><td>对齐 Update 和 LateUpdate 的采样时机。</td><td>帧内可复现地先推进对象，再更新镜头。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>RevMono.Clear() 只清空业务监听者，保留 UI 动画、服务与作用域的框架基础驱动；返回值只计算本次清除数，清理后 Count 可能大于 0。新 Play 复位仍清空全部监听。基础驱动不受业务注册名额耗尽阻断，总 Count 可能略高于业务相位上限。业务继续优先按 owner/scope 清理。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>

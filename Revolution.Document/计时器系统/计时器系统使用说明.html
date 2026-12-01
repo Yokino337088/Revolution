@@ -144,7 +144,8 @@
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 性能面板半秒更新一次。游戏暂停，工程师还得看数。对象关掉，刷新自然也该停。</p>
 <p><strong>每一只计时器都要知道按哪个钟走、谁来关。</strong></p>
-<p>📖 毛泽东在《党委会的工作方法》写道“胸中有‘数’”。用同口径数据交代情况。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<p>📖 “任何质量都表现为一定的数量，没有数量也就没有质量。” —— 毛泽东《党委会的工作方法》</p>
+<p>🔎 把样本、单位和成功条件说到可以复算的程度。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ 定时执行由 RevTimer 统一调度。调用方声明周期、时间域和 owner（负责停止和归还的所有者），退出时按归属回收。非缩放时间适合暂停后还要工作的诊断和界面。</p>
 <h2>🚀 照着做一遍</h2>
@@ -182,6 +183,33 @@ public void Dispose()
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 暂停游戏后核对性能面板仍更新。释放监控宿主后继续等待几个周期，确认旧 Publish 没有再次执行。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 先决定计时拿哪只钟，再决定由谁按停。业务暂停和界面暂停可能是两件事。一秒日志统计、战斗每步和服务器时刻各由适合的时间域负责，统一给调用留出取消入口。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>登记</td><td>列出触发点、间隔、重复次数和 owner。测试安排一次到点、一次取消。</td><td>同一宿主重复打开最多登记一次。</td></tr>
+<tr><td>暂停</td><td>分别让缩放游戏时间停住和恢复。比较匹配的秒数。</td><td>战斗倒计时服从游戏钟，监看数据照指定时钟更新。</td></tr>
+<tr><td>迁移</td><td>复用单个句柄管理提前停止。宿主整体结束时通过 owner 或场景域批量撤销。</td><td>被撤销的回调数回到入口预期。</td></tr>
+<tr><td>复进</td><td>关面板或离开旧场景后再进入，记录第一轮和第二轮的触发数。</td><td>第二次只有本轮回调。</td></tr></tbody></table></div>
+<h3>🔎 看计时结果有没有真正落屏</h3>
+<pre><code class="language-csharp">// 登记性能面板写入入口，参数约定由 schema 检查。
+RevRuntimeAutomation.Register(&quot;game.performance.panel&quot;, &quot;打开/隐藏真机性能面板；accepted后查panel-state&quot;, schema, json =&gt;
+{
+    // 把 JSON 中的可见开关交到面板入口。
+    SetVisible(JsonUtility.FromJson&lt;PanelOptions&gt;(json).visible);
+    // 返回已受理，实际开屏由下一个接口观察。
+    return new PanelResult { accepted = true };
+// 让这项注册跟随同一个监控器销毁。
+}, owner: this);
+// 提供只读状态动作查询面板。
+RevRuntimeAutomation.Register(&quot;game.performance.panel-state&quot;, &quot;只读面板可见/开屏状态&quot;, &quot;{\&quot;type\&quot;:\&quot;object\&quot;,\&quot;properties\&quot;:{},\&quot;additionalProperties\&quot;:false}&quot;, _ =&gt;
+    // 返回真实打开与开屏中状态，显式标记只读并归属当前实例。
+    new PanelResult { visible = RevUI.Get&lt;PerformanceMonitorPanel&gt;()?.IsOpened == true, opening = _opening }, readOnly: true, owner: this);</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePerformanceMonitor.cs#L27-L33">GamePerformanceMonitor.cs · 第 27–33 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>暂停后照样推进玩法</td><td>对照 RevTimeDomain 和 pause 的实际来源。</td><td>暂停阶段的业务计数保持稳定。</td></tr>
+<tr><td>回首页仍刷新</td><td>查注册与 Remove 的 owner 是否同一个实例。</td><td>关窗并跨过多个间隔，旧回调不再到达。</td></tr>
+<tr><td>回调重事情掉帧</td><td>看看任务是否集中在同一时刻，按真实帧时重排预算。</td><td>同负载的结果与回收数量一致。</td></tr></tbody></table></div>
 </section>
 
 

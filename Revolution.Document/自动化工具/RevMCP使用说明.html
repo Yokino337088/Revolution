@@ -147,7 +147,8 @@ td,th{overflow-wrap:anywhere;}section>p{overflow-wrap:anywhere;}
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ AI 发出一条指令，回了 success。玩家到底有没有进场、棋局到底有没有清掉，还得问真实游戏。</p>
 <p><strong>接单是接单。只有读到目标状态，用例才能交卷。</strong></p>
-<p>📖 毛泽东在《实践论》写道“实践、认识、再实践、再认识”。先跑真实流程，再用可重复的验证收束结论。 <a href="https://news.12371.cn/2013/12/19/ARTI1387444613103395.shtml">篇目与出处</a></p>
+<p>📖 “通过实践而发现真理，又通过实践而证实真理和发展真理。” —— 毛泽东《实践论》</p>
+<p>🔎 沿实际入口跑一遍，用可重复的结果确认判断。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevMCP 以发现、调用与计划为通路。发现提供当前实例登记，调用返回真实结果，计划把等待、业务断言、截图与收尾串成同一个用例。</p>
 <h2>🚀 照着做一遍</h2>
@@ -187,6 +188,45 @@ td,th{overflow-wrap:anywhere;}section>p{overflow-wrap:anywhere;}
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 在隔离 Play（Unity 编辑器里的运行模式） 执行用例，从等待稳定首页到实际进入后退出。核对每条真实状态和最后的 Home，先区分业务拒绝与连接故障。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 把发现、提交、跨帧结果、业务断言和清理排成可观察的顺序。查询只要一个事实时用 rev_call；一次真实流程有多个状态和恢复动作时，用 rev_run 让计划自己做完核对。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>发现</td><td>绑定目标实例，先读身份。根据返回的能力、参数和只读标记选择动作。</td><td>确认处在预期工程、Player 或 Play。</td></tr>
+<tr><td>受理</td><td>把可判定的输入发给业务。accepted 明确只说明可以开始。</td><td>能用状态接口追查同一请求。</td></tr>
+<tr><td>完成</td><td>until 用有上限的等待观察业务终态，expect 断言玩家实际结果。</td><td>屏幕、隔离标记与结果都满足本轮合同。</td></tr>
+<tr><td>收尾</td><td>计划 finally 复位和离场，等已回到安全状态。</td><td>错误和取消也能进入下一轮。</td></tr></tbody></table></div>
+<h3>🔎 从接单等到隔离局真正打开</h3>
+<pre><code class="language-jsonc">{
+  // 造局进入真实游戏目标。
+  &quot;target&quot;: &quot;game&quot;,
+  // 沿已有无尽模式交接入口发起。
+  &quot;action&quot;: &quot;endless.enter&quot;,
+  // 让这一轮用清楚的阵型参数。
+  &quot;arguments&quot;: {&quot;formation&quot;: 0},
+  // 先确认这次请求已受理。
+  &quot;expect&quot;: [{&quot;path&quot;: &quot;/data/accepted&quot;, &quot;equals&quot;: true}]
+},
+{
+  // 继续从同一个游戏会话观察。
+  &quot;target&quot;: &quot;game&quot;,
+  // 读取真正的无尽状态接口。
+  &quot;action&quot;: &quot;endless.state&quot;,
+  // 直到跨帧流程结束，最多等待六十秒。
+  &quot;until&quot;: {&quot;path&quot;: &quot;/data/transitioning&quot;, &quot;equals&quot;: false, &quot;timeoutSeconds&quot;: 60},
+  // 接下来要逐个检查玩家实际收到的状态。
+  &quot;expect&quot;: [
+    // 无尽界面是可观察终态。
+    {&quot;path&quot;: &quot;/data/screen&quot;, &quot;equals&quot;: &quot;Endless&quot;},
+    // 测试仍在隔离会话。
+    {&quot;path&quot;: &quot;/data/isolated&quot;, &quot;equals&quot;: true}
+  ]
+},</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/tools/automation/first-chapter-delivery.json#L21-L35">first-chapter-delivery.json · 第 21–35 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>动作突然消失</td><td>先按域重载或切设备重新发现，并核对身份。</td><td>发现返回这个实例的真实注册。</td></tr>
+<tr><td>收到 accepted 就算通过</td><td>加上真实状态查询和通过条件。</td><td>看得到结果到达的阶段。</td></tr>
+<tr><td>断言失败后进入不了下一次</td><td>读 finally 结果及未回收的测试资源。</td><td>旧隔离场退出，流程重新可用。</td></tr></tbody></table></div>
 </section>
 <section class="toc"><h2>目录</h2><ol><li><a href="#s1">0. 先搞清一件事：RevMCP 和 Automation 有啥区别？</a></li><li><a href="#s2">1. 3 分钟接线（以 CodeBuddy / Codex 为例）</a></li><li><a href="#s3">2. 接上之后先说这三句话（渐进式）</a></li><li><a href="#s4">3. 三个稳定工具（AI 最常用的就这三个）</a></li><li><a href="#s5">4. 让 AI 测你自己的游戏功能（关键一步）</a></li><li><a href="#s6">5. 常见问题（新手 90% 卡在这几条）</a></li><li><a href="#s7">6. 它做不到什么（提前说清，省得你试）</a></li><li><a href="#s8">7. 执行结果与按需导出的报告</a></li><li><a href="#s9">8. 验证口径</a></li><li><a href="#s10">9. 相关文档</a></li></ol><p>更新：2026-10-29</p><div class="callout good"><p><strong>2026-10-29 更新</strong>：Unity 控制台新增实时活动日志，用中文解释 AI 在做什么和有什么用，并独立显示 Agent 明确提供的 intent。连接设置收在单独页签。完整教程见 <a href="RevMCP活动日志与生成路径使用说明.html">活动日志与生成路径使用说明</a>。RevResPath 支持自定义生成路径；RevSoundPath 保持原生成方式和位置。</p></div><div class="callout good"><p>一句话：<strong>你说话，AI 动手</strong>。你说“点一下增加按钮，再用 GM 加 2，确认计数是 3，截个图”，AI 会自己去发现接口、按顺序执行、把截图和结果给你。 它不是一个新软件，而是给 AI 装的一双“手”——这双手的肌肉，就是 <code>Revolution.RevCLI</code>。</p></div></section><section id="s1"><h2>0. 先搞清一件事：RevMCP 和 Automation 有啥区别？</h2><p>很多人一上来就懵：仓库里怎么有两个自动化目录？其实它们是<strong>上下游</strong>，不是两个竞争品。</p><div class="table-wrap"><table>
 <thead>
@@ -212,7 +252,7 @@ td,th{overflow-wrap:anywhere;}section>p{overflow-wrap:anywhere;}
         ↓
    Revolution.RevCLI（真正干活的命令行）
         ↓
-     Unity 编辑器 / 开发版 Player</code></pre><h3>该用哪个？——默认就用 RevMCP，别手敲命令</h3><div class="table-wrap"><table>
+     Unity 编辑器 / 开发版 Player</code></pre><h3>按项目阶段选择工具</h3><div class="table-wrap"><table>
 <thead>
 <tr>
 <th>你的目的</th>

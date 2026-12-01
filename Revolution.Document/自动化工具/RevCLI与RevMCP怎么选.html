@@ -16,7 +16,8 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 改棋盘 Prefab（能反复使用的物体模板）、进 Play（Unity 编辑器里的运行模式）、验落子是三步。要改场景时找到编辑器，要验落子时去问正在运行的游戏。</p>
 <p><strong>以阶段划工具，拿实际状态交卷。</strong></p>
-<p>📖 毛泽东在《矛盾论》写道“捉住了这个主要矛盾”。先抓决定交付成败的那一步。 <a href="https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml">篇目与出处</a></p>
+<p>📖 “捉住了这个主要矛盾，一切问题就迎刃而解了。” —— 毛泽东《矛盾论》</p>
+<p>🔎 先查哪一步决定整个流程的成败。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevCLI 负责编辑器操作与进入、退出 Play。RevMCP 为 AI 提供运行实例发现、业务动作调用和多步骤验收。两边都可返回回执，各自的回执证明各自的事情。</p>
 <h2>🚀 照着做一遍</h2>
@@ -47,5 +48,55 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 <p>✅ 发现后读取身份。分别核对编辑器编译回执和独立 Play 中的业务状态。对于无尽关卡这一计划，要看到游戏真的走到 Endless、使用隔离局并在最后回到 Home。</p>
 <p>📚 <a href="https://github.com/Yokino337088/Revolution/wiki/RevCLI%E4%BC%98%E5%85%88%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E">RevGame 编辑器工作流</a> · <a href="https://github.com/Yokino337088/Revolution/wiki/RevMCP%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E">RevMCP 发现、调用、断言</a></p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 先问你要动 Unity 工程，还是要验证已经跑起来的游戏。编辑事务由 RevCLI 给真实回执。进 Play 后，RevMCP 负责发现、调用、断言和清理。工具分工建立在所有权和阶段上，报告有无只是结果选项。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>先认工程</td><td>用项目 RevCLI 的 online live 模式读当前编辑器状态。确认工程和会话。</td><td>资产、脚本、编译和 Play 的每次操作都能关联目标。</td></tr>
+<tr><td>改工程</td><td>场景、资源、设置或进出 Play 用 RevCLI。最后一次改 C# 后按刷新、重编、等候和诊断走完整编译。</td><td>同一请求的终态成功才进 Play。</td></tr>
+<tr><td>玩游戏</td><td>RevMCP 先发现当前 Play 或 Player 的能力，通用业务单步用 rev_call，多步用 rev_run。</td><td>进入实际模式、UI 和数据可按状态验证。</td></tr>
+<tr><td>收场</td><td>在 finally 退还测试状态，等回到正常首页。需要退出 Play 时回到 RevCLI。</td><td>还原成功，结论来自业务最终结果。</td></tr></tbody></table></div>
+<h3>🔎 Play 阶段的提交边界</h3>
+<pre><code class="language-jsonc">{
+  // 以游戏能力为目标发送一次请求。
+  &quot;target&quot;: &quot;game&quot;,
+  // 沿无尽模式登记的正式进入动作。
+  &quot;action&quot;: &quot;endless.enter&quot;,
+  // 提供该计划使用的阵型参数。
+  &quot;arguments&quot;: {&quot;formation&quot;: 0},
+  // 先核对接单，后续步骤要另查交接。
+  &quot;expect&quot;: [{&quot;path&quot;: &quot;/data/accepted&quot;, &quot;equals&quot;: true}]
+},</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/tools/automation/first-chapter-delivery.json#L21-L26">first-chapter-delivery.json · 第 21–26 行</a></p>
+<h3>🧰 可以照抄的两种请求</h3>
+<p>🖥️ 从 RevGame 根目录把 Unity 工程的身份查清。下面这条只读编辑器状态，编辑态与进出 Play 都沿该工具。</p>
+<pre><code class="language-powershell">py -3.13 .\RevGame_Client\UnityProject\Revolution.RevCLI\rev.py --project .\RevGame_Client\UnityProject\RevGame.Unity --mode live editor status</code></pre>
+<p>🎮 用项目 RevCLI 进入 Play 并用 RevMCP 完成发现后，下列参数交给 <code>rev_run</code>。从已完成初始化的首页开始，读取当前游戏状态。此计划只读；带实际修改的计划应保留实际复位动作。</p>
+<pre><code class="language-json">{
+  &quot;plan&quot;: {
+    &quot;name&quot;: &quot;读取隔离 Play 的首页状态&quot;,
+    &quot;steps&quot;: [
+      {
+        &quot;target&quot;: &quot;game&quot;,
+        &quot;action&quot;: &quot;endless.state&quot;,
+        &quot;until&quot;: {
+          &quot;path&quot;: &quot;/data/transitioning&quot;,
+          &quot;equals&quot;: false,
+          &quot;timeoutSeconds&quot;: 20
+        },
+        &quot;expect&quot;: [
+          {
+            &quot;path&quot;: &quot;/data/screen&quot;,
+            &quot;equals&quot;: &quot;Home&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>复用上一次 compile success</td><td>查本次请求号、finished 和错误级别。</td><td>最后一次改动确实编译过。</td></tr>
+<tr><td>发现刷的是另一个 Player</td><td>比较实际 endpoint 的会话、Build ID 或运行环境。</td><td>能力目录来自当前目标。</td></tr>
+<tr><td>用例接受后画面在过渡</td><td>等 until 并检查具体屏幕。</td><td>真正到达目标，清理后重回原页。</td></tr></tbody></table></div>
 </section>
 </main></body></html>

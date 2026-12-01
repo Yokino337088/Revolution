@@ -154,7 +154,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 开战第一帧冒出几十个弹道，临时创建一批对象。训练场空仓时看不出，打一把就开始卡。</p>
 <p><strong>复用要查借出和归还。只把对象留在池里，旧状态也会被留给下一局。</strong></p>
-<p>📖 借《关心群众生活，注意工作方法》的办法看这一步。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<p>📖 “我们不但要提出任务，而且要解决完成任务的方法问题。” —— 毛泽东《关心群众生活，注意工作方法》</p>
+<p>🔎 把接口落实成读者能操作、能检查的步骤。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevPool 管对象实例复用。业务用类型或既有资源约定申请，归还前收好计时、事件与显示状态。异步请求会遇到退出，迟到对象需要归还。</p>
 <h2>🚀 照着做一遍</h2>
@@ -181,6 +182,28 @@ if (_disposed)
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 用同一输入出池和归还两次。验证实际实例能复用，旧动画不残留。中途离场时检查迟到对象也归还。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 复用是借还合同。预热预算放在玩家允许等待的时段，借出重设业务状态，归还停止所有表现。取消可能发生在等待对象回来之后，这个结果由预热当事人负责归还。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>准备</td><td>按真实同屏数量选类型和上限。预热入口明确 Prefab 地址和打包模式。</td><td>首轮到达目标对象时池能正常借出。</td></tr>
+<tr><td>借出</td><td>重设位置、显示、事件和动画状态。业务规则仍由当前局初始化。</td><td>对象只包含当前实例的数据。</td></tr>
+<tr><td>取消</td><td>异步拿到对象先检查宿主是否退出。迟到的对象归还，复位任务跟随本轮结束。</td><td>退出后所有已借实例能归还。</td></tr>
+<tr><td>复进</td><td>第二次出池读实际状态，按同负载观察新增实例和内存。</td><td>池的保有量和可用数量符合预算。</td></tr></tbody></table></div>
+<h3>🔎 预热失败时指出具体对象</h3>
+<pre><code class="language-csharp">// 预热实例需要真实取得。
+if (instance == null)
+{
+    // 失败回执明确指出第几只对象没有拿到。
+    throw new InvalidOperationException(&quot;对象池预热失败，序号&quot; + i);
+}
+// 先记录本轮借入实例，统一收尾能追到它。
+_instances.Add(instance);</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Flow/Loading/SceneResourceWarmup.cs#L161-L165">SceneResourceWarmup.cs · 第 161–165 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>棋子带上局的特效</td><td>查 OnPoolReturn/OnPoolGet 和帧更新注销顺序。</td><td>重借后状态与第一次相同。</td></tr>
+<tr><td>退出后多了活跃对象</td><td>查异步等待后是否及时识别取消。</td><td>迟到对象立即归还，消息能解释停止。</td></tr>
+<tr><td>预热本身卡顿</td><td>按每帧预算、真实 AB 和创建量对照。</td><td>实际目标设备开局时序符合交付预算。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>池每 60 次 Tick 扫描借出集合，移除已被场景或外部销毁的对象并累计 Lost 诊断计数，防止托管包装对象长期残留。暂停 Tick 时清理延后，正常取用仍需成对归还。异步资源池持有独立引用，避免与请求方共享一次性类型视图的释放标记。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>

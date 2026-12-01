@@ -4,7 +4,9 @@
 
 **一份业务状态认一个写主。现实变化从同一份快照通知出去。**
 
-📖 借《矛盾论》的办法看这一步。先抓决定交付成败的那一步。 [篇目与出处](https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml)
+📖 “捉住了这个主要矛盾，一切问题就迎刃而解了。” —— 毛泽东《矛盾论》
+
+🔎 先查哪一步决定整个流程的成败。
 
 ## 🧭 为什么这样设计
 
@@ -46,6 +48,50 @@ _preferences = persist
 ## 🧪 把结果拿回来
 
 ✅ 用正常启动与隔离测试启动分别改变窗口。核对界面更新一致，测试运行不会改变玩家的持久设置。
+
+## 🔩 把它接进实际工程
+
+🛠️ 用模型保存一份业务事实，页面只订阅读视图。把提交、通知、落盘和申请系统显示变化分清时机，测试数据在隔离模式单独建模。保存失败后还能按原所有者重试。
+
+| 阶段 | 怎么接 | 这一阶段交什么结果 |
+| --- | --- | --- |
+| 建模 | 选包含实际值的快照，写入只放在业务动作入口。用户设置分应用状态和按实际成功读回的值。 | 能说清谁唯一负责写。 |
+| 通知 | 写入通过 RevModel 版本化，界面订阅读视图，复制或限制可变输入。 | 重复写相同状态时根据模型规则处理。 |
+| 保存 | 根据业务语义选延迟保存或明确 Checkpoint。测试模式创建同形状的内存模型。 | 实测回执能识别是否写了用户存档。 |
+| 退出 | 在阶段交接和真正完成的保存点记录状态，解绑订阅者并复查反序列化。 | 重新打开读到的是成功提交那一份数据。 |
+
+### 🔎 从实际显示尺寸写回快照
+
+```csharp
+// 读取当前保存的显示快照作为判定基线。
+DisplayPreferences current = _preferences.Read();
+// 切换进行中或目标等于当前状态时提前回去。
+if (Switching || fullscreen == current.Fullscreen)
+{
+    // 这一轮保持现有显示请求。
+    return;
+}
+// 只有窗口态才从实际屏幕拿正常窗口尺寸。
+if (Screen.fullScreenMode == FullScreenMode.Windowed)
+{
+    // 读 Unity 当前窗口宽高。
+    var size = new Vector2Int(Screen.width, Screen.height);
+    // 把校过的尺寸提交到同一模型。
+    _preferences.Set(new DisplayPreferences(current.Fullscreen, ValidWindowSize(size, current.WindowSize)));
+}
+// 提出目标全屏模式的切换请求。
+RequestMode(fullscreen);
+```
+
+[GameDisplaySettings.cs · 第 104–114 行](https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Services/Progression/GameDisplaySettings.cs#L104-L114)
+
+## 🔎 排错与验收
+
+| 现场现象 | 先查哪里 | 通过要看到什么 |
+| --- | --- | --- |
+| 界面亮了，重开丢设置 | 查提交后是否调用了保存检查点以及写入结果。 | 重启后取到同一份成功结果。 |
+| 不停刷新，数据似乎没变 | 查可变引用是不是被原地更新，检查版本和观察者。 | 订阅在明确变化后得到一次可读快照。 |
+| 测试串到用户存档 | 查测试会话标记和模型创建分支。 | 隔离会话结束后原值保持可读。 |
 
 ## 📚 API 与操作参考
 

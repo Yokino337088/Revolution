@@ -16,7 +16,8 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 窗口写着 Hold on，项目到底卡住还是在压图？先看真实进程、桥接心跳和当前工单。</p>
 <p><strong>连接靠在线证据。重开一个窗口解决不了正在运行的工单。</strong></p>
-<p>📖 借《反对本本主义》的办法看这一步。定位从现场记录开始。 <a href="https://www.12371.cn/2012/08/10/ARTI1344592797863461.shtml">篇目与出处</a></p>
+<p>📖 “调查就是解决问题。” —— 毛泽东《反对本本主义》</p>
+<p>🔎 先读真实回执，找到现场再下结论。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevCLI 面向一个明确的工程。已有在线编辑器就用 live 读状态，启动路径复用就绪窗口并保留日志。连接后才能对照注册表执行制作、导入和编译。</p>
 <h2>🚀 照着做一遍</h2>
@@ -25,7 +26,7 @@ pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15p
 <li>🎯 需要重新建立连接时用 connect，读取状态、步骤和错误。编辑器仍开着时，核对正在导入、编译还是有用户工单。</li>
 <li>🎯 连接后用实际注册的制作命令。修改代码走 refresh、重编、等待与对应编译回执。</li>
 </ol>
-<h2>🧩 RevGame 的实际代码</h2>
+<h2>🧩 RevGame 所带 RevCLI 的真实连接实现</h2>
 <p>🔎 RevGame 随工程维护的 RevCLI 实现先尝试复用当前图形编辑器。工程打开而桥接没就绪时会把问题报出来，让人有处查。 片段来自固定版本的源码，行上方是说明。</p>
 <pre><code class="language-python"># 读取该工程已经发布的桥接端点。
 endpoint = self.endpoint()
@@ -49,6 +50,42 @@ process = subprocess.Popen([str(editor), &quot;-projectPath&quot;, str(self.proj
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 先验证已打开的工程不会启动第二个实例，再从正常关闭的工程启动，看同一路径的窗口、桥接和编译结果。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 开发链路有三种证据，当前在线编辑器、当前编译请求和真实资产产物。启动连接优先复用目标实例，变更先验证目标工程和模式。导入、编译、脚本挂载及 AB 分开读回执。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>认实例</td><td>用项目 RevCLI 获取在线编辑器的工程与状态。编辑器未开才进入正式 launch，检查目标排他条件。</td><td>实际 Bridge 连接的是此工程。</td></tr>
+<tr><td>制作</td><td>已知命令先看 schema。用一份对象树搭场景时检查目的场景和父对象。</td><td>创建、验证和保存各拿到真实状态。</td></tr>
+<tr><td>编译</td><td>脚本变动后先刷新、再发重编、等编译终态。最后核对相同编号的 diagnostics。</td><td>最后一次修改对应的编译没有 Error。</td></tr>
+<tr><td>输出</td><td>用正式导表与打包入口。出包时核对目标和目标资源清单。</td><td>构建回执能定位完整产物。</td></tr></tbody></table></div>
+<h3>🔎 等到这次编辑器真实可用</h3>
+<pre><code class="language-python"># 按本次配置的超时设等待上限。
+end = time.monotonic() + self.timeout
+# 循环观察刚启动编辑器的真实端点。
+while time.monotonic() &lt; end:
+    # 查询现在实际有回应的连接。
+    endpoint = self.endpoint()
+    # 只接受图形编辑器的端点。
+    if endpoint and not endpoint.get(&quot;batchMode&quot;):
+        # 计算原有预算还剩多少。
+        remaining = end - time.monotonic()
+        # 保存客户端后续调用的默认超时。
+        original = self.timeout
+        # 用本轮剩余预算等待编辑器就绪。
+        self.timeout = max(.01, remaining)
+        # 等待阶段也要保障客户端参数最终恢复。
+        try:
+            # 返回准备结果并带上这次启动日志位置。
+            return dict(self.wait_ready(), logPath=str(log))
+        # 退出该阶段时始终执行恢复。
+        finally:
+            # 恢复原超时，避免影响后续动作。
+            self.timeout = original</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/Revolution.RevCLI/revautomation/client.py#L517-L527">client.py · 第 517–527 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>工程打开但 bridge 读不到</td><td>用状态和编译诊断定位卡在哪一段，避免并行打开同工程。</td><td>同一会话真实可发现。</td></tr>
+<tr><td>挂组件时报类型没找到</td><td>查编译新程序集、可挂载类型名和导入状态。</td><td>能从资产或场景查回实际组件。</td></tr>
+<tr><td>退出并重开后接旧会话</td><td>比较会话标记、进程与日志来源。</td><td>连接当前活跃实例。</td></tr></tbody></table></div>
 </section>
 <nav class="toc"><ol><li><a href="#s0">〇　直接对 AI 说</a></li><li><a href="#s1">一　重启后重新连接</a></li><li><a href="#s2">二　CLI 和 MCP 的分工</a></li><li><a href="#s3">三　全链路能做什么</a></li><li><a href="#s4">四　一份 JSON 搭场景</a></li><li><a href="#s5">五　写脚本并挂上去</a></li><li><a href="#s6">六　导表、打 AB、出包</a></li><li><a href="#s7">七　和参考工具的差距</a></li><li><a href="#s8">八　验证结果</a></li></ol></nav>
 <section id="s0"><h2><span class="num">〇</span>直接对 AI 说</h2><p class="lead">不用记命令。AI 读 <code>Skills/revolution-unity-editor</code> 后会自己连接、查能力、读回结果。</p>
@@ -62,10 +99,10 @@ process = subprocess.Popen([str(editor), &quot;-projectPath&quot;, str(self.proj
 <div class="table-wrap"><table><thead><tr><th>东西</th><th>重启后</th><th>怎么处理</th></tr></thead><tbody><tr><td>Unity 编辑器、常驻服务</td><td>没了</td><td><code>connect</code> 自动恢复</td></tr><tr><td>RevMCP</td><td>由 AI 客户端启动</td><td>不用管；工具不见了就重开客户端会话</td></tr><tr><td><code>Temp/UnityLockfile</code></td><td>断电时残留</td><td><code>connect</code> 能认出没人持有，不要手动删</td></tr><tr><td><code>instance:</code> 对象 id、未完成的工单</td><td>全部失效</td><td>重新查询；结果未知的写操作不要重放</td></tr><tr><td>未保存的场景</td><td>丢失</td><td>AI 改完要 <code>scene.save</code></td></tr><tr><td>Unity 路径</td><td>记在工程 Library 里</td><td>自动复用</td></tr><tr><td>Excel 来源</td><td>保留</td><td>之前的框架版本重启会丢，这次修好了</td></tr></tbody></table></div>
 <div class="callout"><span class="t">实测耗时</span>全新工程（没有 Library）924 秒，强杀 Unity 后恢复 71 秒。测试时机器上同时开着三个 Unity，换机器数字会变。</div>
 <p>失败时读返回里的 <code>steps[].fix</code>，每一步都写了下一步怎么办。完整对照见 Skill 的 <code>references/reconnect.md</code>。</p></section>
-<section id="s2"><h2><span class="num">二</span>CLI 和 MCP 的分工</h2><p class="lead">轻量操作用 CLI，长自动化测试、要带截图和 GIF 的 HTML 报告用 MCP。完整对比见 <a href="RevCLI与RevMCP怎么选.html">RevCLI 与 RevMCP 怎么选</a>。</p>
+<section id="s2"><h2><span class="num">二</span>CLI 和 MCP 的分工</h2><p class="lead">RevGame 按阶段选。编辑器操作和进出 Play 走 RevCLI。Play 中的业务查询与验收走 RevMCP。完整对比见 <a href="RevCLI与RevMCP怎么选.html">RevCLI 与 RevMCP 怎么选</a>。</p>
 <div class="table-wrap"><table><thead><tr><th>要做的事</th><th>走哪里</th><th>原因</th></tr></thead><tbody><tr><td>场景、对象、脚本、Prefab、UI、材质、动画、烘焙、导表、打 AB、打包</td><td><b>RevCLI</b></td><td>没有固定 token 开销，单次结果约为 MCP 的一半</td></tr><tr><td>Play 中或独立 Player 里调 GM、点 UI、读状态</td><td><b>RevCLI</b></td><td><code>runtime start</code> 后 <code>game gm</code> / <code>game call</code></td></tr><tr><td>长自动化测试、多步断言、要带截图和 GIF 的 HTML 报告</td><td><b>RevMCP</b></td><td><code>rev_run</code> 一次提交</td></tr></tbody></table></div>
 <p>token 实测数字见 <code>Skills/revolution-ai-automation/references/token-cost.md</code>，调用耗时见 <a href="RevCLI优先工作流使用说明.html">CLI 优先工作流</a>。</p></section>
-<section id="s3"><h2><span class="num">三</span>全链路能做什么</h2><p class="lead">当前 CLI 清单 181 项，真实 Unity 注册 178 个。框架窗口里的功能都有对应动作，AI 用 <code>commands --query &lt;关键词&gt;</code> 查。</p>
+<section id="s3"><h2><span class="num">三</span>全链路能做什么</h2><p class="lead">早期验证的 CLI 清单是 181 项，当时 Unity 注册了 178 个。框架窗口里的功能都有对应动作，AI 用 <code>commands --query &lt;关键词&gt;</code> 查。</p>
 <div class="table-wrap"><table><thead><tr><th>领域</th><th>动作</th><th>这次新增</th></tr></thead><tbody><tr><td>搭场景</td><td><code>scene.*</code>、<code>gameobject.*</code>、<code>transform.*</code>、<code>component.*</code></td><td><code>scene.compose</code>、<code>scene.capture</code>、<code>scene.save-all</code>、<code>gameobject.configure</code>、<code>sceneview.frame</code></td></tr><tr><td>写代码</td><td><code>script.*</code>、<code>asset.read-text/write-text</code></td><td>全部新增，含 <code>editor.recompile</code></td></tr><tr><td>资产</td><td><code>asset.*</code>、<code>material.*</code>、<code>shader.list</code></td><td><code>asset.import-file</code></td></tr><tr><td>Prefab</td><td><code>prefab.*</code></td><td><code>apply</code>、<code>revert</code>、<code>unpack</code>、<code>variant</code></td></tr><tr><td>UI</td><td><code>ui.*</code>、<code>rect.*</code></td><td><code>ui.create</code> 13 种控件、<code>ui.snapshot</code>、<code>rect.get/set</code></td></tr><tr><td>动画</td><td><code>clip.*</code>、<code>animator.*</code></td><td>全部新增</td></tr><tr><td>烘焙</td><td><code>navmesh.*</code>、<code>lighting.*</code>、<code>bake.status</code></td><td>全部新增</td></tr><tr><td>工程</td><td><code>settings.*</code>、<code>package.*</code>、<code>build.*</code></td><td>Tag/Layer、包管理、平台与 Build 场景</td></tr><tr><td>导表</td><td><code>excel.*</code></td><td><code>excel.check</code>、<code>excel.preview</code>、<code>skipInvalid</code></td></tr><tr><td>打 AB</td><td><code>ab.*</code></td><td><code>ab.issues</code>、<code>ab.extract-shared</code>、<code>ab.top-assets</code>、<code>baseline=last-build</code></td></tr><tr><td>出包</td><td><code>ship</code></td><td>切平台 → 导表 → 打 AB → 构建 Player，失败即停</td></tr></tbody></table></div></section>
 <section id="s4"><h2><span class="num">四</span>一份 JSON 搭场景</h2><p class="lead"><code>scene.compose</code> 一次建好整棵对象树，任何一步失败都销毁本次创建的全部对象，不留半个场景。</p>
 <pre>{"nodes": [

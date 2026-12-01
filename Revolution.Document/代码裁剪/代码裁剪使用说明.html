@@ -154,7 +154,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 编辑器一切正常，真机上有个面板就是打不开。第一反应别去改一套 UI，先从真实包上查类型有没有被链接器拿掉。</p>
 <p><strong>编辑器通过只是起点。裁剪的结论归实际构建和 Player（打包后的独立游戏程序）。</strong></p>
-<p>📖 借《党委会的工作方法》的办法看这一步。用同口径数据交代情况。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<p>📖 “任何质量都表现为一定的数量，没有数量也就没有质量。” —— 毛泽东《党委会的工作方法》</p>
+<p>🔎 把样本、单位和成功条件说到可以复算的程度。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ 代码裁剪根据引用裁掉托管代码。反射绑定、间接创建的类型和泛型需要在目标平台的构建中检查。保护清单与字符串探针各司其职。</p>
 <h2>🚀 照着做一遍</h2>
@@ -163,7 +164,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <li>🎯 对已知反射入口配置 Preserve 或 link.xml，结合框架 RevStripGuard 检查关键类型。</li>
 <li>🎯 按同一代码和资源打目标平台包，比较包体，逐个打开实际依赖反射的入口并查 Player 日志。</li>
 </ol>
-<h2>🧩 RevGame 的实际代码</h2>
+<h2>🧩 RevGame 的构建配置证据</h2>
 <p>🔎 RevGame 提交中的 Player Settings 记录了各目标的选项。这里照录 WebGL 的序列化字段，实际出包还要查构建时覆盖。 片段来自固定版本的源码，行上方是说明。</p>
 <pre><code class="language-yaml"># 后端按构建目标单独保存。
 scriptingBackend:
@@ -188,6 +189,48 @@ WebGL: 1</code></pre>
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 在实际 APK 或 WebGL 构建核对 GM、UI 绑定和运行时入口；将生效构建设置、缺失类型和包体差异记录在同一次结果里。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 裁剪控制打包时保留哪些托管类型。优先把真实使用路径做成编译器能跟踪的引用，反射、序列化和外部调用再精确保留。框架提供 RevStripGuard 作为可选启动探针，RevGame 这段证据来自项目自己的平台配置。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>找入口</td><td>列出目标平台及反射、序列化、AssetBundle 和原生回调使用的类型。</td><td>知道每个需保留声明的真实调用者。</td></tr>
+<tr><td>配置</td><td>主路径尽量直接引用。必须反射的目标使用对应 Preserve 或 link.xml 精确保留。</td><td>针对真实符号的精确清单可回查。</td></tr>
+<tr><td>构建</td><td>记录执行目标、脚本后端、裁剪配置和 Build ID。走项目正式测试包入口。</td><td>报告能定位同一个产物。</td></tr>
+<tr><td>验收</td><td>冷启动目标 Player，触发每个关键入口并读取实际状态。</td><td>反射和序列化的模块都能正常运行。</td></tr></tbody></table></div>
+<h3>🧪 框架自检入口</h3>
+<p>🧭 框架检查自己登记的关键类型，并把缺项交给日志。上一段 RevGame 配置用来确认实际构建条件。正式验证再触发项目自己的玩法和反射入口。</p>
+<pre><code class="language-csharp">// 执行一轮框架关键类型自检。
+public static int Check()
+{
+    // 清空上次检查的缺项。
+    _missing.Clear();
+
+    // 遍历框架的记录表。
+    for (int i = 0; i &lt; WatchedTypes.Length; i++)
+    {
+        // 用所登记的类型名读取实际环境，累积缺失项和原因。
+        if (Type.GetType(WatchedTypes[i].Key) == null) { _missing.Add(WatchedTypes[i].Key + &quot;  →  &quot; + WatchedTypes[i].Value); }
+    }
+
+    // 没有找不到的关键类型时走成功分支。
+    if (_missing.Count == 0)
+    {
+        // 把实际检查数量写入框架日志。
+        RevLog.Info(&quot;[裁剪自检] 关键类型全部在位（已查 &quot; + WatchedTypes.Length + &quot; 项）&quot;, LogTag);
+        // 返回零个缺项。
+        return 0;
+    }
+
+    // 输出有缺项时的诊断。
+    Report();
+    // 交回真实缺项数。
+    return _missing.Count;
+}</code></pre>
+<p><a href="https://github.com/Yokino337088/Revolution/blob/fd02de078e5db93d1e04bb30738a15ed257de71b/RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevStripGuard/RevStripGuard.cs#L88-L105">RevStripGuard.cs · 第 88–105 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>Editor 好，WebGL 缺组件</td><td>查目标平台 link.xml、对应程序集名和符号、实际包内容。</td><td>实包中的入口在同条件成功。</td></tr>
+<tr><td>加入全保留才能跑</td><td>定位第一个丢失的类型或成员，缩小保留范围再对照。</td><td>最小必要清单通过同用例。</td></tr>
+<tr><td>两次构建结论相反</td><td>核对平台和不同脚本后端、宏、裁剪档位再比较。</td><td>一份记录能复核真实配置。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>RevStripGuard 的全部 Type.GetType 条目改为“类型全名, 程序集名”；避免把未裁掉的类型错误报告为缺失。检查仍以字符串完成，不通过直接引用干扰裁剪结果；实际 Player/IL2CPP 裁剪效果需在目标平台确认。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>

@@ -4,7 +4,9 @@
 
 **GM 负责把用例送到真入口。业务结果要由真实流程交回来。**
 
-📖 借《实践论》的办法看这一步。先跑真实流程，再用可重复的验证收束结论。 [篇目与出处](https://news.12371.cn/2013/12/19/ARTI1387444613103395.shtml)
+📖 “通过实践而发现真理，又通过实践而证实真理和发展真理。” —— 毛泽东《实践论》
+
+🔎 沿实际入口跑一遍，用可重复的结果确认判断。
 
 ## 🧭 为什么这样设计
 
@@ -40,6 +42,40 @@ RevRuntimeAutomation.Register("pvp.duel-enter-computer", "经正式 GameFlow 直
 ## 🧪 把结果拿回来
 
 ✅ 在隔离人机局查询命令真实登记。测试开关和恢复，确认离开局面后的业务状态回到预期。
+
+## 🔩 把它接进实际工程
+
+🛠️ GM 把容易反复构造的场景交给现有业务。调试口的职责是准备条件、走合法入口和回报结果。专用开关应带守卫、对称复位和读取状态，参数与能力以当前实例发现为准。
+
+| 阶段 | 怎么接 | 这一阶段交什么结果 |
+| --- | --- | --- |
+| 登记 | 用完整分组名、用途和参数类型注册。写明适用玩法与测试环境。 | 控制台和 RevMCP 都能发现同一名字。 |
+| 调用 | 先确认隔离会话和动作的前置状态。命令内部复用 Flow 或 Service 的入口。 | 回执能给出当前状态或拒绝原因。 |
+| 完成 | 跨帧动作继续读业务终态。对比规则和画面，不只数发送请求。 | 玩家能看到预期结果，状态接口能对上。 |
+| 复位 | 异常和断言失败也执行恢复开关、离场和确认清理。 | 下一局保持用户正常规则。 |
+
+### 🔎 两条可回读的正式运行时动作
+
+```csharp
+// 登记合法构造决斗测试局的运行时入口。
+RevRuntimeAutomation.Register("pvp.duel-fixture", "用合法围棋命令走到黑方明显劣势，随后切换到本地人机",
+    // 把状态和错误从正式服务交回。
+    Empty, _ => Result(Service.PrepareDuelFixture(), Service.Status), owner: Owner);
+// 登记读取当前劣势后可挑战的业务入口。
+RevRuntimeAutomation.Register("pvp.duel-challenge", "调用真实劣势决斗入口", Empty,
+    // 仍调用正式 ChallengeDuel，并返回服务实际状态。
+    _ => Result(Service.ChallengeDuel(), Service.Status), owner: Owner);
+```
+
+[PvpAutomation.Duel.cs · 第 66–69 行](https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Diagnostics/Pvp/PvpAutomation.Duel.cs#L66-L69)
+
+## 🔎 排错与验收
+
+| 现场现象 | 先查哪里 | 通过要看到什么 |
+| --- | --- | --- |
+| 搜得到，执行说参数错 | 比对当前 discovery 的位置、类型和缺省值。 | 合法输入成功，非法输入给出可读提示。 |
+| 命令报成功，画面没切 | 查跨帧受理与 `GameFlow` 的真实终态。 | 实际切到期待的模式才算达成。 |
+| 开关带进下一局 | 核对测试 owner 的退场复位。 | 退出再入局时规则恢复。 |
 
 ## 📚 API 与操作参考
 

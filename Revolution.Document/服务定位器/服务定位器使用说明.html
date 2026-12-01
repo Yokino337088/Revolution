@@ -152,7 +152,8 @@
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 一张界面的图集突然空了。服务确实注册过，可 Unity 第一次要图时，那个负责接电话的实例还没出生。</p>
 <p><strong>登记属于装配。真正准备好的，是那个已经能接请求的实例。</strong></p>
-<p>📖 借《关心群众生活，注意工作方法》的办法看这一步。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<p>📖 “我们不但要提出任务，而且要解决完成任务的方法问题。” —— 毛泽东《关心群众生活，注意工作方法》</p>
+<p>🔎 把接口落实成读者能操作、能检查的步骤。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevServices 让组合根登记所需的实现，调用方按契约获取。常用惰性创建节省启动，必须先接的系统要在真实依赖之前主动装配，并由 owner（负责停止和归还的所有者） 管理注销。</p>
 <h2>🚀 照着做一遍</h2>
@@ -173,6 +174,26 @@ RevServices.GetRequired&lt;View.GameSpriteAtlasService&gt;();</code></pre>
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 重新打开场景，验证第一批图集请求可以被服务接住。退出再进 Play（Unity 编辑器里的运行模式） 检查监听次数与同一服务实例归属。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ 注册写职责，Get 写用法，归属写结束点。常驻业务可按启动宿主管理。按需实例化适合普通服务，图集监听这种要抢在 Unity 首次发请求之前的依赖必须提前取得对象。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>注册</td><td>先列出模块公开给调用者的接口和实现，注明归属和依赖准备时间。</td><td>其他模块可以按契约找到唯一服务。</td></tr>
+<tr><td>启动</td><td>通常由首次 Get 实例化。依赖要在图集、面板等引擎回调前就位时在 Bootstrap 主动取一次。</td><td>首次请求到达时监听已生效。</td></tr>
+<tr><td>使用</td><td>必需服务 GetRequired 让缺项报清楚，可选服务先查存在性。</td><td>失败回执指向缺少的具体接口。</td></tr>
+<tr><td>注销</td><td>宿主负责注销注册和释放实例，按依赖清理顺序退出。</td><td>下一次启动首次取到新实例。</td></tr></tbody></table></div>
+<h3>🔎 按所有权注销服务</h3>
+<pre><code class="language-csharp">// 先结束流程服务，让它收尾自己的作用域。
+RevServices.Unregister&lt;GameFlow&gt;();
+// 再注销这个启动宿主持有的其他服务。
+RevServices.UnregisterAllOf(this);
+// 把项目配置恢复为下个启动需要的状态。
+GameConfig.Reset();</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Startup/GameBootstrap.cs#L222-L225">GameBootstrap.cs · 第 222–225 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>首屏图集偶尔空</td><td>查懒创建服务是否在 Unity 首次请求之前构造。</td><td>冷启动第一帧也能找到图集。</td></tr>
+<tr><td>偶尔取得另一个同型实例</td><td>查接口注册范围和所有者。</td><td>同轮多处调用返回约定的服务身份。</td></tr>
+<tr><td>第二次 Play 重复监听</td><td>查首次注册处和 owner 的注销路径。</td><td>重新进入后能看到一套监听。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>Builder 容器的 Tick 使用脏快照逐服务隔离异常，Tick 中新增服务下一帧推进；已移除实例不再调用。工厂或 OnInit 内关闭 owner/root 会使本次获取以 ObjectDisposedException 失败，按所有权回滚，避免返回已释放实例。全局服务的框架 Tick 不再被 RevMono.Clear 清掉。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>

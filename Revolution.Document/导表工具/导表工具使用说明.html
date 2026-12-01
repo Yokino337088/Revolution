@@ -154,7 +154,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <section id="field-guide" aria-label="现场上手说明">
 <p>⚡ 策划改了数值，表能导出，游戏却拿到一串无效数字。这个时候再靠默认值撑过去，只会把错误推给玩家。</p>
 <p><strong>表格可以变，数据契约必须站得住。缺键和非法数值在进场前就要指出来。</strong></p>
-<p>📖 毛泽东在《反对本本主义》写道“没有调查，没有发言权”。定位从现场记录开始。 <a href="https://www.12371.cn/2012/08/10/ARTI1344592797863461.shtml">篇目与出处</a></p>
+<p>📖 “调查就是解决问题。” —— 毛泽东《反对本本主义》</p>
+<p>🔎 先读真实回执，找到现场再下结论。</p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ 导表把配置变成同一份类型契约。生产资源携带导出数据，业务以有类型的表读取并按字段范围验证。</p>
 <h2>🚀 照着做一遍</h2>
@@ -187,6 +188,41 @@ public static void Validate()
 <h2>🧪 把结果拿回来</h2>
 <p>✅ 换一个合法参数看真实表现；再在隔离环境制造缺键或非法值，确认输出点名具体键并停止装配。</p>
 <hr>
+<h2>🔩 把它接进实际工程</h2>
+<p>🛠️ Excel 是策划输入，生成表由工具产出，运行时按强类型读取。正数、范围和外键是玩法契约，应在启动或载入点验证。缺失时指出具体表和键，错误配置会比晚到游戏里更早暴露。</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>怎么接</th><th>这一阶段交什么结果</th></tr></thead><tbody>
+<tr><td>准备</td><td>确定 Excel 工作表、字段类型、主键和引用约束，由业务声明跨表条件。</td><td>同名键的来源和单位一致。</td></tr>
+<tr><td>生成</td><td>改结构走全量，纯值改动沿用当前结构导数据。验证生成代码和目标数据文件的对应关系。</td><td>运行项目加载的是这一轮同一份产物。</td></tr>
+<tr><td>登记</td><td>沿既有表注册和加载入口取强类型数据。必要键和范围由模块启动校验。</td><td>缺行立刻指出键名。</td></tr>
+<tr><td>验证</td><td>用一条有效行、一条缺键和一条异常数值回归。真实 AB 装好后再跑同一玩法。</td><td>编辑器与目标包读到同样业务配置。</td></tr></tbody></table></div>
+<h3>🔎 配错必填数值时明确报键</h3>
+<pre><code class="language-csharp">// 把校验所需读取收在局部函数。
+float V(string key)
+{
+    // 逐键读取，并拒绝空、NaN 或无穷。
+    if (!rules.FindByKey(key, out YayaReactionRule row) || float.IsNaN(row.Value) || float.IsInfinity(row.Value))
+    {
+        // 输出方便策划定位的键名。
+        throw new InvalidOperationException(&quot;鸦鸦互动参数缺失或非法：&quot; + key);
+    }
+    // 交回已验证存在且为有限值的数据。
+    return row.Value;
+}
+// 列举必须是正值的玩法参数。
+foreach (string key in new[] { &quot;WindowSeconds&quot;, &quot;GlobalCooldown&quot;, &quot;SameBandCooldown&quot;, &quot;InitialDelay&quot;, IdleTauntSecondsKey, &quot;CampaignGoodKills&quot;, &quot;EndlessGoodKills&quot;, &quot;PoorLosses&quot;, &quot;PopupSeconds&quot;, &quot;SampleSeconds&quot;, &quot;MaximumLines&quot; })
+{
+    // 对每个必填项做范围检查。
+    if (V(key) &lt;= 0)
+    {
+        // 范围不合法时确切报告这一项。
+        throw new InvalidOperationException(&quot;鸦鸦互动参数必须为正数：&quot; + key);
+    }</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/01d6ebf1a58d88454f502f232f31ea00763476cc/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Data/Yaya/YayaReactionConfig.cs#L38-L51">YayaReactionConfig.cs · 第 38–51 行</a></p>
+<h2>🔎 排错与验收</h2>
+<div class="table-wrap"><table><thead><tr><th>现场现象</th><th>先查哪里</th><th>通过要看到什么</th></tr></thead><tbody>
+<tr><td>改 Excel 但行为没变化</td><td>依次查数据导出时间、逻辑地址、平台 AB 和读取键。</td><td>真实包的数值能从应用端回读。</td></tr>
+<tr><td>主键存在却报非法</td><td>查类型与数值校验，例如 NaN、无穷和必须为正的时间。</td><td>异常值在启动预检处被拒绝。</td></tr>
+<tr><td>生成代码被覆盖</td><td>回到源 Excel 和模板更改。</td><td>重新导出后差异可重复。</td></tr></tbody></table></div>
 </section>
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>运行时配置表加载中的构造、元数据、解析及登记异常会完成失败任务；回调版本只通知一次。UnloadAll 会取消在途请求并阻止旧表回填，新 Play 会话清理静态表缓存；单表 Unload 仍只卸载已登记表。同类型同步 Load 不抢占在途异步加载。表资源按取得的句柄身份归还，同名表拒绝覆盖。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>
