@@ -3,6 +3,7 @@
 框架开发遵循 [Revolution 官方编程架构规范](Revolution.Document/编程范式/Revolution官方编程架构规范.md)。涉及导入、分包或发布资源时，同时查阅 [资源加载与 AB 技能](Skills/revolution-framework/references/resource-and-ab.md)。
 
 - 每个需求先设计验收。实现时同时交付用例所需的测试接口和 GM 指令，用 `RevGM.Register` 注册指令，由指令调用测试接口，供 AI 和用户执行。复用能覆盖用例的现有指令，缺项随需求补齐。交付前按实际注册的完整名称调用并核对业务结果。 [框架 Skill 最高开发规范](Skills/revolution-framework/SKILL.md#最高开发规范)
+- 功能涉及进游戏自动化验收时，在关键结果落屏后截取本轮实测画面。交付回复在对话中直接展示验收截图，写明本次改动及每张图对应的验证结果。 [自动化验收证据](Skills/revolution-ai-automation/SKILL.md#正式业务测试的报告与证据)
 - 按用户本轮要完成的工作自动选择技能。需求跨实现、编辑、实测或交付时，只读各阶段适用的入口。用户点名或排除技能时按本轮要求处理。 [技能联动表](Skills/revolution-workflow/SKILL.md)
 
 - 写业务、维护框架门面或验收时，优先用 [RevGame 工程实践索引](Skills/revolution-framework/references/revgame-practice-map.md) 找职责相近的真实入口和回归证据，再结合目标项目已安装版本、平台、规则和资产归属适配。

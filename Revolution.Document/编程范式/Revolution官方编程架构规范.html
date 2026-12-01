@@ -19,6 +19,7 @@ main{max-width:1040px;margin:26px auto 70px;padding:0 20px}section,.toc{backgrou
 <nav class="toc" aria-label="本文目录"><b>阅读顺序</b><br><a href="#principles">01 门面优先</a><a href="#flow">02 FSM × 游戏域</a><a href="#gm">03 业务 GM</a><a href="#agent">04 MCP 自动验收</a><a href="#checklist">05 交付检查</a><a href="#services">06 服务注册键</a><a href="#resource-ownership">07 资源导入与 AB 归属</a></nav>
 <section id="principles"><h2>01 · 常用功能统一使用框架现有接口</h2><p>项目仅实现自己的登录协议、玩家数据、关卡规则、流程转移与接线；不重造框架已有的加载、回收、派发或计时。业务不直接调用 <code>Core/Implementation/Support</code> 内核。示意业务接口不是框架 API。</p>
 <div class="note good"><b>每个需求先设计验收，再实现需求。</b> 列出要测试的场景、前置条件、玩家操作、通过条件和清理方式。可执行需求同时交付测试接口和调用这些接口的 GM 指令，供 AI 和用户使用。已有接口和指令能覆盖就复用并复验，缺项随需求补齐。 <a href="https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-framework/SKILL.md#最高开发规范">框架 Skill 最高开发规范</a></div>
+<p><b>进游戏自动化验收要让用户看到结果。</b> 关键状态稳定后截取本次真实运行画面，交付回复直接展示截图，写明做了哪些改动、每张图验证了什么。业务状态和数值继续按实际断言核对。</p>
 <div class="table"><table><thead><tr><th>需求</th><th>框架现有入口</th><th>项目责任</th></tr></thead><tbody>
 <tr><td>启动、场景切换</td><td><code>RevInitialize</code>、<code>RevScene</code></td><td>场景选择、失败回退</td></tr>
 <tr><td>游戏阶段 / AI</td><td><code>RevLightFSM</code> / <code>RevLightStackFSM</code> / <code>RevHeavyFSM</code></td><td>状态、合法转移及宿主驱动</td></tr>
