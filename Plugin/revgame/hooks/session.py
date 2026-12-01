@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from skill_routing import revgame_root, roots_for, routing_context
+from skill_routing import FEATURE_TEST_GUIDANCE, revgame_root, roots_for, routing_context
 
 
 # 即使只安装 RevGame 插件，也优先读取工作区中随工程同步的 Skill。
@@ -139,6 +139,7 @@ def main():
             "additionalContext": (
                 "RevGame 规则入口是根目录 AGENTS.md 与 .codex/skills/revgame-development/SKILL.md。"
                 "先查代码搜索库定位模块所有者，需交接状态时看 RevGame 工程实践索引和业务自动交付契约。"
+                f"{FEATURE_TEST_GUIDANCE}"
                 "按本轮请求用 revolution-workflow 联动相关专题。Unity 编辑、资源、编译和构建用项目 RevCLI live。"
                 "Play 业务验收用 RevMCP 先发现能力，按真实入口、精确断言和 finally 清理。"
                 "禁止自写 Python 驱动 Play 测试。按新手注释守则覆盖声明和关键实现，交付前核对 diff。"

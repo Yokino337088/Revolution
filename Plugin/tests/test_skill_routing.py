@@ -108,6 +108,15 @@ class SkillRoutingTests(unittest.TestCase):
         names, _ = self.prompt(REVGAME, self.game_project, story)
         self.assertEqual(names, ["revolution-framework", "revolution-ai-automation"])
 
+    def test_feature_prompt_includes_test_design_guidance(self):
+        """用户只提出功能时，两个插件仍提醒先设计验收并预留 GM 接口。"""
+        for plugin, cwd in ((FRAMEWORK, self.framework), (REVGAME, self.game_project)):
+            with self.subTest(plugin=plugin.name):
+                names, context = self.prompt(plugin, cwd, "大厅加一个设置面板")
+                self.assertIn("revolution-framework", names)
+                self.assertIn("先列验收用例", context)
+                self.assertIn("预留 GM 可调用的测试接口", context)
+
     def test_explicit_names_come_first_and_respect_exclusions(self):
         """显式选择排首位。只用、排除或多次提及同一个技能都有确定结果。"""
         text = "先用 $revolution:revolution-performance 分析，然后改 Shader 并进 Play 验收"
