@@ -48,6 +48,7 @@ description: 在 Revolution Unity 项目中执行真实测试、检查功能完�
 - `until` 仅轮询实时声明 readOnly 的查询，必须有期限；变更不能因为超时就自动重复。普通成功响应不等于业务正确，必须断言数量、状态差、命中、目标或资源回收。
 - `finally` 放清理；取消后仍执行清理。清理失败要保留并继续尝试剩余步骤，不能报整体通过。工具 confirm 字段表示调用参数要求，不增加也不替代用户授权；按照已有任务授权判断。
 - 读取 Editor Console 或 `runtime.logs`，比较本次新增 Error/Exception。开发功能需要进游戏验收时，在主路径的关键结果稳定后调用 `runtime.screenshot`，离开该状态前收好真实 PNG 或 MCP image。业务数值另用实际状态断言。
+- Shader 预览、烘焙、取证和计时先从 Editor 的 `ta.` 动作发现。用 `ta.render` 收真实 PNG，用 `ta.bake` 验实际导入纹理，检查 `ta.profile` 的 `available` 和有效样本数。抓帧和计时是跨帧操作，按 `rev_call` 或 `rev_run` 等终态。 [技术美术工具的动作与断言](../revolution-ta/references/editor-tools.md)
 - 拖动卡片、滑块和滚动列表时，先发现 `ui.drag`、`ui.scroll`，根据 `ui.raycast` 核对真实命中，再用业务状态或列表位置断言结果。
 - 画面验收用 `runtime.screenshot` 记录帧号、渲染条件和镜头。用 `frame.inspect` 查疑似品红，`frame.compare` 通过 `$ref: "shot#/data"` 对照原始 PNG 的同一区域，再用 `render.inspect` 回查绑定。见 [拖动界面并读懂画面差异](https://github.com/Yokino337088/Revolution/blob/main/Revolution.Document/自动化工具/拖动界面并读懂画面差异.md)。
 

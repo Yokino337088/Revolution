@@ -2181,6 +2181,574 @@
       "description": "按源文件体积列出最大的资源，可限定某个包，用于定位包体热点",
       "environment": "edit",
       "readOnly": true
+    },
+    {
+      "id": "ta.bake",
+      "description": "将 Shader 或材质的指定 Pass 烘焙为 Assets 下 PNG，支持单帧或有边距的循环动画图集",
+      "environment": "edit",
+      "keys": [
+        "columns",
+        "duration",
+        "frames",
+        "height",
+        "inputTexture",
+        "linear",
+        "output",
+        "overwrite",
+        "padding",
+        "pass",
+        "source",
+        "textureProperty",
+        "time",
+        "timeProperty",
+        "width"
+      ],
+      "confirm": true,
+      "resumesAfterReload": false,
+      "readOnly": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "duration": {
+            "type": "number"
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "height": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "inputTexture": {
+            "type": "string"
+          },
+          "linear": {
+            "type": "boolean"
+          },
+          "output": {
+            "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
+          },
+          "padding": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "pass": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "source": {
+            "type": "string"
+          },
+          "textureProperty": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "timeProperty": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "output",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "fileBytes": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "frameHeight": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "frameStep": {
+            "type": "number"
+          },
+          "frameWidth": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "height": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "output": {
+            "type": "string"
+          },
+          "padding": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "srgb": {
+            "type": "boolean"
+          },
+          "startTime": {
+            "type": "number"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "columns",
+          "fileBytes",
+          "frameHeight",
+          "frameStep",
+          "frameWidth",
+          "frames",
+          "height",
+          "output",
+          "padding",
+          "rows",
+          "srgb",
+          "startTime",
+          "width"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "ta.frame-events",
+      "description": "在 Editor Play 抓取本地 Game 视图的 Frame Debugger 事件及类型统计，结束后恢复播放状态",
+      "environment": "live",
+      "keys": [
+        "limit",
+        "offset"
+      ],
+      "confirm": true,
+      "resumesAfterReload": false,
+      "readOnly": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": -2147483648,
+                  "maximum": 2147483647
+                },
+                "kind": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "count",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": -2147483648,
+                  "maximum": 2147483647
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "objectName": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "kind",
+                "objectName",
+                "scope"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "graphicsApi": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "playing": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "counts",
+          "events",
+          "graphicsApi",
+          "offset",
+          "playing",
+          "total",
+          "truncated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "ta.inspect",
+      "description": "检查 Shader 或材质的 Pass、关键字、当前图形 API 支持情况和 Shader 编译消息",
+      "environment": "either",
+      "keys": [
+        "source"
+      ],
+      "confirm": false,
+      "resumesAfterReload": false,
+      "readOnly": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "ta.profile",
+      "description": "用 Windows DX11 的 GPU 时间戳测离屏 Shader Pass，可做同尺寸 A/B，返回样本数和毫秒 P50/P95",
+      "environment": "edit",
+      "keys": [
+        "comparePass",
+        "compareSource",
+        "draws",
+        "height",
+        "inputTexture",
+        "linear",
+        "pass",
+        "samples",
+        "source",
+        "textureProperty",
+        "time",
+        "timeProperty",
+        "warmup",
+        "width"
+      ],
+      "confirm": false,
+      "resumesAfterReload": false,
+      "readOnly": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "comparePass": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "compareSource": {
+            "type": "string"
+          },
+          "draws": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "height": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "inputTexture": {
+            "type": "string"
+          },
+          "linear": {
+            "type": "boolean"
+          },
+          "pass": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "samples": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "source": {
+            "type": "string"
+          },
+          "textureProperty": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "timeProperty": {
+            "type": "string"
+          },
+          "warmup": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "width": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "object",
+            "properties": {
+              "medianMs": {
+                "type": "number"
+              },
+              "p95Ms": {
+                "type": "number"
+              },
+              "pass": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "samples": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "medianMs",
+              "p95Ms",
+              "pass",
+              "samples",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "b": {
+            "type": "object",
+            "properties": {
+              "medianMs": {
+                "type": "number"
+              },
+              "p95Ms": {
+                "type": "number"
+              },
+              "pass": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "samples": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "medianMs",
+              "p95Ms",
+              "pass",
+              "samples",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "clock": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "draws": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "graphicsApi": {
+            "type": "string"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "message": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "a",
+          "available",
+          "b",
+          "clock",
+          "device",
+          "draws",
+          "graphicsApi",
+          "height",
+          "message",
+          "width"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "ta.render",
+      "description": "在独立 UV 平面离屏渲染 Shader Pass，返回实际 PNG，不编辑场景或原材质",
+      "environment": "edit",
+      "keys": [
+        "height",
+        "inputTexture",
+        "linear",
+        "pass",
+        "source",
+        "textureProperty",
+        "time",
+        "timeProperty",
+        "width"
+      ],
+      "confirm": false,
+      "resumesAfterReload": false,
+      "readOnly": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "height": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "inputTexture": {
+            "type": "string"
+          },
+          "linear": {
+            "type": "boolean"
+          },
+          "pass": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "source": {
+            "type": "string"
+          },
+          "textureProperty": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "timeProperty": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "contractVersion": 1,

@@ -216,7 +216,7 @@ def _build_parser():
             if (family, operation) == ("runtime", "screenshot"):
                 action.add_argument("--after-frames", type=int)
                 action.add_argument("--timeout-seconds", type=float)
-            if (family, operation) in (("runtime", "screenshot"), ("scene", "capture")):
+            if (family, operation) in (("runtime", "screenshot"), ("scene", "capture"), ("ta", "render")):
                 action.add_argument("--save", type=Path, help="保存收到的原始 PNG 到本地")
             if (family, operation) == ("scene", "capture"):
                 action.add_argument("--view", choices=("iso", "top", "front", "side", "camera", "sceneview"))
