@@ -1,5 +1,46 @@
 # 独立Player构建与性能自动化
 
+⚡ Editor 跑得顺，只说明编辑器这次跑得顺。要交独立包上的性能答卷，就让玩家将来要启动的那个进程上场。
+
+**测哪个包，就先认哪个包的身份。少一项条件，平均数也站不住。**
+
+📖 毛泽东在《党委会的工作方法》写道“胸中有‘数’”。用同口径数据交代情况。 [篇目与出处](https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml)
+
+## 🧭 为什么这样设计
+
+🛠️ 把构建、会话身份、业务负载和帧采样各自验证。IL2CPP 是 Unity 把脚本编成原生程序的后端。性能验收测试包可以使用非 Development 配置，明确打开自动化和帧时统计，正式发行关掉诊断入口。
+
+## 🚀 照着做一遍
+
+1. 🎯 按项目流程准备目标平台的 AB（供游戏加载的资源包） 与场景。RevGame 的 Windows 本机诊断走项目 RevCLI。记录构建目标、Build ID 和真实构建回执。
+2. 🎯 让 RevCLI 启动本次独立 Player（打包后的独立游戏程序），RevMCP 绑定本次返回的 runtimeEndpoint。先发现能力，再查 runtime.identity 和 game.performance.state。
+3. 🎯 用实际支持的动作准备固定负载并等到就绪，再采样。结束后读取同一采样编号的帧数和 p95，确认清理并停止本次进程。
+
+## 🧩 RevGame 的实际代码
+
+🔎 RevGame 在允许诊断的构建分支登记常驻监看和独立性能会话。以下是该条件分支内部的四行装配。 片段来自固定版本的源码，行上方是说明。
+
+```csharp
+// 把性能监视器的寿命交给启动宿主。
+RevServices.Register<RevGame.Automation.GamePerformanceMonitor, RevGame.Automation.GamePerformanceMonitor>(owner: this);
+// 立刻实例化，挂上监看所需入口。
+RevServices.GetRequired<RevGame.Automation.GamePerformanceMonitor>();
+// 另登记独立负载和验收会话。
+RevServices.Register<RevGame.Automation.GamePlayerPerformanceSession, RevGame.Automation.GamePlayerPerformanceSession>(owner: this);
+// 在首个自动化请求前准备好会话对象。
+RevServices.GetRequired<RevGame.Automation.GamePlayerPerformanceSession>();
+```
+
+[GameBootstrap.cs · 第 147–150 行](https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Startup/GameBootstrap.cs#L147-L150)
+
+## 🧪 把结果拿回来
+
+✅ 报告写明构建、分辨率、焦点、负载和预热。p95 表示约 95% 的整帧耗时处在这条线以内。没有有效 GPU 样本时记为缺样。本文的构建示例适用于 Windows 独立 Player。
+
+📚 [RevGame 独立性能会话源码](https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePlayerPerformanceSession.cs) · [RevMCP 使用说明](https://github.com/Yokino337088/Revolution/wiki/RevMCP%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E)
+
+## 📚 操作细节与既有验证
+
 2026-10-31。适用于Unity 2022.3、Windows x64；CLI/MCP负责构建与调度，游戏内面板只消费同一份运行时采样。本文的手机/WebGL部分是边界说明，不代表已经支持或验收。
 
 ## 1. 两种测试包
@@ -24,7 +65,7 @@ py -3.13 Revolution.RevCLI/rev.py --project D:/Game --mode live --timeout 3600 b
 
 返回真实BuildReport：result、errors、warnings、seconds、bytes、backend、buildId。仅Succeeded且errors=0为成功；输出旁写rev-build.json，包含构建身份、不含凭据。backend、Frame Timing Stats、IL2CPP编译配置在finally恢复；编辑器崩溃时不承诺finally执行，应核对项目设置后继续。
 
-MCP调用：
+框架通用的 MCP 转发示例见下。RevGame 的编辑器构建走本页前面的项目 RevCLI 入口。
 
 ```json
 {"target":"editor","action":"build.player","arguments":{"target":"StandaloneWindows64","path":"D:/Builds/Game/20261031-01/Game.exe","backend":"il2cpp","development":false,"automation":true,"frameTiming":true},"intent":"构建独立IL2CPP性能测试包"}
@@ -36,7 +77,7 @@ MCP调用：
 
 ```powershell
 py -3.13 Revolution.RevCLI/rev.py player launch --executable D:/Builds/Game/20261031-01/Game.exe --directory D:/Evidence/Game/session-01 --port 18766
-py -3.13 Revolution.RevMCP/rev_mcp.py --runtime-endpoint D:/Evidence/Game/session-01/runtime.json --reports D:/Evidence/Game/mcp serve
+py -3.13 Revolution.RevMCP/rev_mcp.py --runtime-endpoint D:/Evidence/Game/session-01/runtime.json serve
 py -3.13 Revolution.RevCLI/rev.py player status --directory D:/Evidence/Game/session-01
 py -3.13 Revolution.RevCLI/rev.py player stop --directory D:/Evidence/Game/session-01
 ```

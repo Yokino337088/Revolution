@@ -180,6 +180,36 @@ pre:hover .copy,.copy:focus-visible{opacity:1;}
 </header>
 
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ Editor 跑得顺，只说明编辑器这次跑得顺。要交独立包上的性能答卷，就让玩家将来要启动的那个进程上场。</p>
+<p><strong>测哪个包，就先认哪个包的身份。少一项条件，平均数也站不住。</strong></p>
+<p>📖 毛泽东在《党委会的工作方法》写道“胸中有‘数’”。用同口径数据交代情况。 <a href="https://news.12371.cn/2016/02/25/ARTI1456354051355105.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ 把构建、会话身份、业务负载和帧采样各自验证。IL2CPP 是 Unity 把脚本编成原生程序的后端。性能验收测试包可以使用非 Development 配置，明确打开自动化和帧时统计，正式发行关掉诊断入口。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 按项目流程准备目标平台的 AB（供游戏加载的资源包） 与场景。RevGame 的 Windows 本机诊断走项目 RevCLI。记录构建目标、Build ID 和真实构建回执。</li>
+<li>🎯 让 RevCLI 启动本次独立 Player（打包后的独立游戏程序），RevMCP 绑定本次返回的 runtimeEndpoint。先发现能力，再查 runtime.identity 和 game.performance.state。</li>
+<li>🎯 用实际支持的动作准备固定负载并等到就绪，再采样。结束后读取同一采样编号的帧数和 p95，确认清理并停止本次进程。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 在允许诊断的构建分支登记常驻监看和独立性能会话。以下是该条件分支内部的四行装配。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 把性能监视器的寿命交给启动宿主。
+RevServices.Register&lt;RevGame.Automation.GamePerformanceMonitor, RevGame.Automation.GamePerformanceMonitor&gt;(owner: this);
+// 立刻实例化，挂上监看所需入口。
+RevServices.GetRequired&lt;RevGame.Automation.GamePerformanceMonitor&gt;();
+// 另登记独立负载和验收会话。
+RevServices.Register&lt;RevGame.Automation.GamePlayerPerformanceSession, RevGame.Automation.GamePlayerPerformanceSession&gt;(owner: this);
+// 在首个自动化请求前准备好会话对象。
+RevServices.GetRequired&lt;RevGame.Automation.GamePlayerPerformanceSession&gt;();</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Startup/GameBootstrap.cs#L147-L150">GameBootstrap.cs · 第 147–150 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 报告写明构建、分辨率、焦点、负载和预热。p95 表示约 95% 的整帧耗时处在这条线以内。没有有效 GPU 样本时记为缺样。本文的构建示例适用于 Windows 独立 Player。</p>
+<p>📚 <a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Automation/Diagnostics/GamePlayerPerformanceSession.cs">RevGame 独立性能会话源码</a> · <a href="https://github.com/Yokino337088/Revolution/wiki/RevMCP%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E">RevMCP 使用说明</a></p>
+<hr>
+</section>
+<p>📌 下文保留框架通用的构建与接线参考。RevGame 的编辑器构建走项目 RevCLI，Play 内的业务验收走 RevMCP。</p>
+
 
   <nav class="toc reveal">
     <ol>

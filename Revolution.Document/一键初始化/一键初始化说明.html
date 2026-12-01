@@ -15,6 +15,38 @@
 <body>
 <header class="hero"><div class="wrap"><span class="kicker">REVOLUTION FRAMEWORK · BOOTSTRAP</span><h1>一键初始化 · 使用说明</h1><p>在游戏启动入口调用一次 <code>RevInitialize.Initialize()</code>，统一装配资源加载策略；不必再记住直接调用 <code>RevResBootstrap.Instance.Init()</code>。</p></div></header>
 <main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 开局第一张图要找资源，图集也在等登记。启动顺序差一拍，面板就可能白着脸见玩家。</p>
+<p><strong>资源策略先就位，第一屏才有资格开门。</strong></p>
+<p>📖 毛泽东在《关心群众生活，注意工作方法》写道“要解决完成任务的方法问题”。把目标拆成读者能操作、能检查的步骤。 <a href="https://fuwu.12371.cn/2012/06/12/ARTI1339481015940129_8.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevInitialize 只装配必须由宿主显式启动的资源策略。框架模块按自身生命周期启动，项目服务由项目注册。这一刀把框架准备和业务装配的责任划清。需要接资源扩展时，回调先执行，资源策略随后建立。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 在启动场景现有的 Awake 或 Start 设置项目依赖的初始化前配置。</li>
+<li>🎯 首次加载资源前调用 RevInitialize.Initialize()。有资源扩展才传入装配回调，回调内完成配置并返回。</li>
+<li>🎯 登记项目服务。图集监听等必须在首帧就位的服务，注册后立即显式取用。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 先确定 UI 组织方式，再建立资源策略，最后赶在 Unity 请求图集之前装好监听。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-csharp">// 挑选横屏画布布局。
+RevUISetting.CanvasOrientation = RevUICanvasOrientation.Landscape;
+// 从项目统一布局拿设计坐标。
+RevUISetting.ReferenceResolution = UI.GameBattleLayout.DesignResolution;
+// 保留结算和奖励面板上的继续入口。
+RevUISetting.ClickMaskClosesTop = false;
+// 就地完成框架的资源策略装配。
+RevInitialize.Initialize();
+// 登记图集服务，把寿命交给这个启动对象。
+RevServices.Register&lt;View.GameSpriteAtlasService, View.GameSpriteAtlasService&gt;(owner: this);
+// 立即构造服务，赶在首帧图集请求之前订阅。
+RevServices.GetRequired&lt;View.GameSpriteAtlasService&gt;();</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Bootstrap/Startup/GameBootstrap.cs#L42-L54">GameBootstrap.cs · 第 42–54 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 启动后先核对 RevInitialize.IsInitialized，再检查真实首屏贴图。测试下一次 Play（Unity 编辑器里的运行模式），确认第一次请求仍能获得图集。扩展装配失败时检查原异常与初始化标记，修好原因后重新启动。</p>
+<hr>
+</section>
+
   <section>
     <h2><span class="num">01</span>最快接入：启动时调用一行</h2>
     <p>把初始化放在首个业务场景开始加载资源之前。推荐使用独立的 Boot 场景，在它的启动脚本 <code>Awake</code> 或 <code>Start</code> 中调用：</p>

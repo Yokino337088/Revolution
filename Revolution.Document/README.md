@@ -28,7 +28,7 @@
 
 ## 目录一览（点链接直接跳转）
 
-也可以从 Wiki 按问题查 28 篇上手教程，每篇都链接 RevGame 的逐行代码实践。 [框架使用说明](https://github.com/Yokino337088/Revolution/wiki/%E6%A1%86%E6%9E%B6%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E)
+也可以从 Wiki 按问题查 34 篇上手教程，每篇都链接 RevGame 的逐行代码实践。 [框架使用说明](https://github.com/Yokino337088/Revolution/wiki/%E6%A1%86%E6%9E%B6%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E)
 
 每个模块都有**《使用说明》（手把手）**；带 ✅ 的还有**《架构解析》（设计论证）**。内容一致，两种读法：**网页** = 在线站排版版（也可本地双击 `index.html` 看），**md** = 仓库版（GitHub 直接渲染、便于 diff）。
 

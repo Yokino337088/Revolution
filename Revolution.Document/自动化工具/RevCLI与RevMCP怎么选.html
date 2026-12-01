@@ -11,44 +11,41 @@ main{max-width:1000px;margin:0 auto;padding:26px 24px 70px;}section{background:v
 pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:15px 17px;overflow-x:auto;font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.7;margin:14px 0;}pre .c{color:#7D8CA6;}pre .k{color:#8FB8FF;}pre .s{color:#A5D6A7;}pre .n{color:#FFB86C;}pre b{color:#FFD479;font-weight:700;}.card{border:1px solid var(--border);border-radius:10px;background:#FBFCFE;padding:16px 18px;margin:16px 0;}.card>.h{font-weight:700;font-size:15.5px;margin-bottom:4px;}.card>.when{font-size:13.5px;color:var(--text-sub);margin-bottom:10px;}.card pre{margin:10px 0;}.card .note{font-size:13px;color:var(--text-sub);margin-top:8px;}.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}.cmp>div{border-radius:9px;padding:12px 14px;font-size:13.5px;border:1px solid;}.cmp .no{background:var(--bad-soft);border-color:#F3C9C3;}.cmp .yes{background:var(--good-soft);border-color:#BFE9D2;}.cmp .h{font-weight:700;margin-bottom:6px;}.cmp pre{margin:6px 0 0;font-size:12px;}.flow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0;}.flow .n{border:1.5px solid var(--border);background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;}.flow .n.on{border-color:var(--accent);background:var(--accent-soft);}.flow .n.wait{border-color:#EBCF8A;background:var(--warn-soft);}.flow .ar{color:var(--accent);font-weight:700;}.cheat{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:14px 0;}.cheat div{border:1px solid var(--border);border-radius:8px;background:#fff;padding:9px 12px;font-size:13px;}.cheat div b{display:block;font-size:12.5px;color:var(--text-sub);font-weight:400;margin-bottom:2px;}footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);font-size:13px;}
 @keyframes march{to{background-position:28px 0;}}@media(max-width:760px){.hero h1{font-size:23px;}section{padding:18px 16px;}.cmp{grid-template-columns:1fr;}}@media(prefers-reduced-motion:reduce){.hero .deco{animation:none!important;}html{scroll-behavior:auto;}}@media print{body{background:#fff;font-size:12px;}.hero{background:#fff;color:#000;border-bottom:2px solid #000;}.hero .kicker,.hero .meta{color:#333;}section{break-inside:avoid;border:0;padding:0;margin-bottom:20px;}pre{background:#F5F5F5;color:#000;border:1px solid #CCC;}.toc{display:none;}}
 </style></head><body>
-<header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · REVCLI / REVMCP</span><h1>RevCLI 与 RevMCP：怎么选</h1><p>两者连的是同一套 Unity 能力，区别在接入方式、token 成本和编排习惯。</p><p class="meta">2026-11-01</p></div><div class="deco"></div></header>
-<main><p>两者连的是<b>同一套</b> Unity 能力：编辑器动作注册表、游戏运行时注册表、RevGM。区别在于“AI 怎么把请求送进去”，所以能做的事几乎一样，成本和习惯不一样。</p>
-<section id="s1"><h2>一句话结论</h2>
-<p>按测试轻重选，AI 会自动判断：</p>
-<ul><li><b>轻量操作用 RevCLI</b>：编辑器操作、出包、调一两条 GM、点一下 UI、读一次状态，不用配客户端。</li><li><b>重量级测试用 RevMCP 的 <code>rev_run</code></b>：长自动化测试、多步断言、失败也必须清理、要一份带截图和 GIF 的 HTML 报告。</li></ul>
-<p>拿不准时：要报告就 MCP，不要报告就 CLI。</p>
-<p>两者可以混用，互不冲突。</p>
+<header class="hero"><div class="wrap"><span class="kicker">REVOLUTION · REVCLI / REVMCP</span><h1>RevCLI 与 RevMCP：怎么选</h1><p>编辑器操作用 RevCLI，进入 Play 后用 RevMCP 核对真实业务。</p><p class="meta">2026-11-01</p></div><div class="deco"></div></header>
+<main>
+<section id="field-guide" aria-label="现场上手说明">
+<p>⚡ 改棋盘 Prefab（能反复使用的物体模板）、进 Play（Unity 编辑器里的运行模式）、验落子是三步。要改场景时找到编辑器，要验落子时去问正在运行的游戏。</p>
+<p><strong>以阶段划工具，拿实际状态交卷。</strong></p>
+<p>📖 毛泽东在《矛盾论》写道“捉住了这个主要矛盾”。先抓决定交付成败的那一步。 <a href="https://news.12371.cn/2017/08/29/ARTI1504001209326173.shtml">篇目与出处</a></p>
+<h2>🧭 为什么这样设计</h2>
+<p>🛠️ RevCLI 负责编辑器操作与进入、退出 Play。RevMCP 为 AI 提供运行实例发现、业务动作调用和多步骤验收。两边都可返回回执，各自的回执证明各自的事情。</p>
+<h2>🚀 照着做一遍</h2>
+<ol>
+<li>🎯 编辑场景、资源、编译或切换 Play 时，用 RevGame 项目 RevCLI 的 live 模式，核对当前编辑器。</li>
+<li>🎯 Play 或独立测试 Player（打包后的独立游戏程序） 连上 RevMCP 后先做 rev_discover。单次读取用 rev_call，多步和有写入的验收用带断言与 finally 的 rev_run。</li>
+<li>🎯 根据验收对象取证。编辑器检查编译请求编号和终态，游戏核对玩家能看见的状态、交付结果和清理。</li>
+</ol>
+<h2>🧩 RevGame 的实际代码</h2>
+<p>🔎 RevGame 已入库的第一章验收计划先观察无尽模式交接完成，再读真实场景和隔离标记。 片段来自固定版本的源码，行上方是说明。</p>
+<pre><code class="language-jsonc">{
+  // Play 内找实际的游戏动作。
+  &quot;target&quot;: &quot;game&quot;,
+  // 读取无尽模式状态接口。
+  &quot;action&quot;: &quot;endless.state&quot;,
+  // 最多等六十秒，直到跨帧交接结束。
+  &quot;until&quot;: {&quot;path&quot;: &quot;/data/transitioning&quot;, &quot;equals&quot;: false, &quot;timeoutSeconds&quot;: 60},
+  // 继续检查玩家真正收到的结果。
+  &quot;expect&quot;: [
+    // 界面状态必须是无尽局。
+    {&quot;path&quot;: &quot;/data/screen&quot;, &quot;equals&quot;: &quot;Endless&quot;},
+    // 确认正在使用隔离环境。
+    {&quot;path&quot;: &quot;/data/isolated&quot;, &quot;equals&quot;: true}
+  ]
+},</code></pre>
+<p><a href="https://github.com/Yokino337088/RevGame/blob/083838f919faf9deec5f14318a94526a3191e2b4/tools/automation/first-chapter-delivery.json#L27-L35">first-chapter-delivery.json · 第 27–35 行</a></p>
+<h2>🧪 把结果拿回来</h2>
+<p>✅ 发现后读取身份。分别核对编辑器编译回执和独立 Play 中的业务状态。对于无尽关卡这一计划，要看到游戏真的走到 Endless、使用隔离局并在最后回到 Home。</p>
+<p>📚 <a href="https://github.com/Yokino337088/Revolution/wiki/RevCLI%E4%BC%98%E5%85%88%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E">RevGame 编辑器工作流</a> · <a href="https://github.com/Yokino337088/Revolution/wiki/RevMCP%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E">RevMCP 发现、调用、断言</a></p>
+<hr>
 </section>
-<section id="s2"><h2>对比</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th>RevCLI</th><th>RevMCP</th></tr></thead><tbody><tr><td>怎么接入</td><td>有 Python 3.10+ 就能用，<code>rev.py connect</code> 一条命令</td><td>要在 AI 客户端里配置 MCP 服务，重开会话生效</td></tr><tr><td>换电脑 / 重启后</td><td><code>connect</code> 自动打开 Unity、起服务</td><td>客户端自动拉起，但 Unity 仍要先开</td></tr><tr><td>每轮固定 token</td><td><b>0</b></td><td>紧凑模式 325，全量模式 17,255</td></tr><tr><td>单次结果 token</td><td>约 206</td><td>约 445</td></tr><tr><td>编辑器操作耗时</td><td>常驻服务下约 200ms/次</td><td>117–278ms/次</td></tr><tr><td>调游戏运行时</td><td><code>game gm</code> / <code>game call</code>，编辑器 Play 和独立 Player 同一套</td><td><code>rev_call</code> / <code>rev_run</code></td></tr><tr><td>多步编排</td><td><code>pipeline</code>（等待、断言、<code>batch.call</code>）</td><td><code>rev_run</code>：一份计划带断言、等待、finally 清理，一次提交</td></tr><tr><td>证据报告</td><td><code>evidence</code> / <code>capture --report</code> 手动生成</td><td><code>rev_run</code> 自动生成</td></tr><tr><td>在 CI 和脚本里用</td><td>天然适合，命令可复制、可记录</td><td>不适合</td></tr><tr><td>出错时怎么排查</td><td>命令和输出就在终端里，可原样重跑</td><td>要看客户端日志</td></tr></tbody></table></div>
-<p>数字来自框架工程实测，换机器会变：token 见 <code>Skills/revolution-ai-automation/references/token-cost.md</code>，耗时见 <a href="RevCLI优先工作流使用说明.html">CLI 优先工作流</a>。</p>
-</section>
-<section id="s3"><h2>什么时候选 MCP（重量级测试）</h2>
-<p>命中下面任意一条就用 MCP 的 <code>rev_run</code>：</p>
-<ol><li>要一份 HTML 报告，带截图或 GIF（技能、位移、粒子、UI 过渡这类动态效果）。</li><li>步骤多（大约超过 5 步），或要跨帧等待、轮询状态，例如打完一整关、跑一套新手引导。</li><li>每步都要业务断言，失败要定位到哪一步。</li><li>中途失败也必须清理现场，例如回档、关面板、还原 GM 改过的数据。</li><li>要反复跑做回归或压测。</li></ol>
-<p><code>rev_run</code> 一次提交整份计划，内置断言、有界等待和 <code>finally</code> 清理，默认直接返回结果。用户明确要求时才使用 <code>report: true</code> 或 <code>reportDirectory</code> 导出报告。长测试用 CLI 一步步拼也能做，但要自己记截图路径、合 GIF、保证清理，步骤越多越容易漏，token 也更多。</p>
-<p>其余情况（调一两条 GM、点一下 UI、读一次状态、所有编辑器操作）用 CLI。</p>
-<p>客户端没配 RevMCP 时，AI 会告诉你“用 CLI 降级执行”，逐步截图，最后用 <code>rev.py evidence</code> 和 <code>rev.py gif</code> 生成报告，并在报告里注明是降级执行。</p>
-</section>
-<section id="s4"><h2>用 CLI 调游戏运行时</h2>
-<p>编辑器 Play：</p>
-<pre>rev.py --project &lt;工程&gt; editor play
-rev.py --project &lt;工程&gt; runtime start            开启运行时服务（显式开启，默认不开）
-rev.py --project &lt;工程&gt; game gms --query 道具     看本局有哪些 GM 和参数
-rev.py --project &lt;工程&gt; game gm 背包/添加道具 1001 2
-rev.py --project &lt;工程&gt; game call ui.click --set objectPath="Canvas/Start"
-rev.py --project &lt;工程&gt; game call runtime.state
-rev.py --project &lt;工程&gt; editor stop               退出 Play，服务自动关闭、凭据自动删除</pre>
-<p>独立 Player：</p>
-<pre>rev.py player launch --executable &lt;Game.exe&gt; --directory &lt;新的空会话目录&gt;
-rev.py --project &lt;工程&gt; game gm 背包/添加道具 1001 2 --session &lt;会话目录&gt;
-rev.py player stop --directory &lt;会话目录&gt;</pre>
-<p>Player 要用带自动化的开发版：<code>ship --development --automation</code>。</p>
-<div class="table-wrap"><table><thead><tr><th>命令</th><th>作用</th></tr></thead><tbody><tr><td><code>game status</code></td><td>连通性和本局身份</td></tr><tr><td><code>game gms [--query]</code></td><td>本局注册的 GM、参数、是否高危</td></tr><tr><td><code>game actions [--query]</code></td><td>本局注册的游戏能力（<code>ui.click</code>、<code>runtime.state</code> 等）</td></tr><tr><td><code>game gm &lt;名称&gt; [参数...]</code></td><td>执行一条 GM；高危 GM 要加 <code>--confirm</code></td></tr><tr><td><code>game call &lt;能力&gt; [--json 文件 / --set k=v]</code></td><td>调用一个游戏能力</td></tr></tbody></table></div>
-<h3>为什么运行时服务要显式开启</h3>
-<p>手动 Play 调试时不该莫名多开一个本机端口。所以 <code>runtime start</code> 才开，<code>runtime stop</code> 或退出 Play 就关，凭据文件随之删除。服务只监听 127.0.0.1，每次开启都换新 token 和会话号，token 只写在工程 <code>Library</code> 下，不出现在命令输出里。</p>
-<h3>结果怎么判</h3>
-<ul><li>返回 <code>success: true</code> 才算执行成功。期间 Unity 报了 Error，也会判失败，用 <code>game call runtime.logs</code> 看原因。</li><li>超时会报“结果未知，不要重放”：GM 可能已经执行了，先用 <code>runtime.state</code> 或业务 GM 读回确认，再决定下一步。CLI 自己绝不重发。</li><li>报“会话已更换”说明游戏重启或服务重开过，之前读到的对象 id 都作废，重新查询。</li></ul>
-<h3>速度</h3>
-<p>一次 <code>game</code> 命令的时间主要花在启动 Python 进程上；真正的游戏往返实测约 40ms。要连续调很多次，写一个 Python 脚本在同一进程里用 <code>revautomation.game.GameClient</code>；只在编辑器 Play 里跑的话，也可以用 <code>pipeline</code> 一次提交多步。</p>
-</section></main></body></html>
+</main></body></html>
