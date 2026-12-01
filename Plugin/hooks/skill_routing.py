@@ -5,6 +5,13 @@ import unicodedata
 from pathlib import Path
 
 
+# 需求设计规则同时用于会话恢复和每轮提示，适用于用户只描述功能的请求。
+FEATURE_TEST_GUIDANCE = (
+    "实现需求前先列验收用例、通过条件和清理方式，为可执行行为预留 GM 可调用的测试接口。"
+    "复用玩家真实业务入口和已有测试接口，缺项随实现补齐，交付前通过实际注册的能力断言结果。"
+)
+
+
 # 按职责排列。术语命中只是候选，主技能和实际执行顺序仍由本轮任务决定。
 ROUTES = (
     ("revolution-framework", "业务门面、状态所有者和生命周期",
@@ -157,6 +164,7 @@ def routing_context(prompt, plugin, source=None, revgame=False):
         "这轮按用户要做的工作识别适用 Skill。用户明确选择、排除、目标工程规则和授权优先。"
         "先读承担本轮工作的 SKILL.md，遇到新阶段再读其联动入口，只加载确实需要的参考。"
         "下面的候选补充 Codex 自身的语义选择，未列出的意图仍可按技能说明判断。"
+        f"{FEATURE_TEST_GUIDANCE}"
     )
     if revgame:
         lead = "RevGame 内先读根 AGENTS.md 和 revgame-development。RevCLI 编辑，RevMCP 测试 Play。 " + lead

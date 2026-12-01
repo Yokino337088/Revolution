@@ -27,7 +27,7 @@
 
 核心目标：
 
-- 默认遵循[《Revolution 官方编程架构规范》](https://github.com/Yokino337088/Revolution/blob/main/Revolution.Document/编程范式/Revolution官方编程架构规范.md)：常用能力走现有门面；FSM + RevScope 管流程；关键业务留受控 GM 或结构化能力，优先通过新版 RevMCP 接线，先发现目标工程真实注册表；
+- 每个需求从设计开始明确验收用例，为可执行行为预留 GM 测试接口。常用能力走现有门面，FSM 与 RevScope 管流程。 [框架 Skill 最高开发规范](revolution-framework/SKILL.md#最高开发规范) · [Revolution 官方编程架构规范](../Revolution.Document/编程范式/Revolution官方编程架构规范.md)
 - 让 Agent 一上手就用**门面**写业务（`RevTimer` / `RevResManager` / `RevUI` / `RevEvent` / `RevTask` …），不越界碰内核；
 - 按本框架的**硬规范**生成或检查代码（`Rev` 前缀、方法括号不换行、方法必须带大括号、核心处写小白向注释）；
 - 把"编辑器直读 vs AB 模式""引用计数与分组卸载""面板池与 Back 语义""事件/计时器清理""热更覆盖式语义"这些**只有踩过才知道**的点提前说清；
