@@ -5,7 +5,7 @@ description: 在 RevGame 围棋大作战仓库按用户意图选用项目与框�
 
 # RevGame 项目入口
 
-**验收通过后直接推送，游戏出包由用户在 GitHub Actions 手动启动。** 编辑器编译、Play 和常规仓库检查照项目约定执行。本地 AB 构建或发布、本地 Player 出包和代触发出包流水线，均须用户在本轮明确委托。项目根 `AGENTS.md` 的最高交付规范适用。
+**验收通过后按授权直接推送，游戏出包由用户在 GitHub Actions 手动启动。** 本轮目标平台的新版 AB、资源映射和构建清单随对应源码、资产一起推送。GameCI 从所选提交读取对应平台 AB。本地生成游戏包或代为触发游戏出包流水线，须用户本轮明确委托。详见项目根 `AGENTS.md` 的最高交付规范。
 
 用户直接说玩法现象、画面目标或验收任务时，先确认本轮目标，从项目的 `.codex/skills/revgame-development/SKILL.md` 及 `.codex/skills/revolution-workflow/SKILL.md` 选择主技能和后续阶段。例如“低端安卓测六章的 P95 并写 Wiki”要接真机、跑业务断言、采性能并写 Wiki。只做原生 AB 时查项目分包与 RevCLI。明确点名、排除和授权按本轮要求，局内玩法用已装的功能。
 
@@ -33,6 +33,6 @@ Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑
 
 导入前查 RevGame 中现有资源、逻辑路径、图集和 AB。大厅、战斗与 Gal 共用的资源沿用现有资产，只补真正缺少的项。对同一目标平台，同一资源只保留一份生产资产和一个实体 AB。其他包或模块通过依赖复用。图集和分包变更按项目资源专题核对重复导入、隐式重复依赖与实际包体积。
 
-用户明确委托刷新并发布目标 AB 时，加载 RevGame 项目的 Unity 与资源专题。先验证项目分包与图集，再通过 Revolution 的 `ab.build-incremental` → `ab.check-map` → `ab.publish-incremental` 串行执行，三步使用相同的显式 BuildTarget。读取回执确认实际替换数。Windows Editor 冷启动验证用 StandaloneWindows64。
+本轮交付的平台需要刷新 AB 时，加载 RevGame 项目的 Unity 与资源专题。先验证项目分包与图集，再通过 Revolution 的 `ab.build-incremental` → `ab.check-map` → `ab.publish-incremental` 串行执行，三步使用相同的显式 BuildTarget。读取回执确认实际替换数，核对清单与 SHA-256 后与对应改动一并推送。Windows Editor 冷启动验证用 StandaloneWindows64。
 
 构建成功且 `data.rebuildReason` 非空时，本次已经强制全量。记录原因，继续同平台映射检查和发布。遇到构建未完成、平台不符或校验不一致导致发布被拒时，按项目的增量 AB 配方检查工单并重建。发布回执用于确认实际替换数量。
