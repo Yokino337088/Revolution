@@ -254,7 +254,8 @@ class RevMCPTests(unittest.TestCase):
                 send(dict(jsonrpc="2.0", method="notifications/initialized"))
                 send(dict(jsonrpc="2.0", id=2, method="tools/list"))
                 tools = receive()["result"]["tools"]
-                self.assertEqual(len(tools), 9)
+                self.assertEqual(len(tools), 11)
+                self.assertEqual(sum(t["name"].startswith("cli_wiki_") for t in tools), 2)
                 self.assertEqual(sum(t["name"].startswith("cli_player_") for t in tools), 3)
                 self.assertEqual(sum(t["name"].startswith("cli_frame_") for t in tools), 2)
                 tool = next(t for t in tools if t["name"].startswith("cli_echo_"))

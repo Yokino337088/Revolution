@@ -52,6 +52,12 @@ description: 在 Revolution Unity 项目中执行真实测试、检查功能完�
 - 拖动卡片、滑块和滚动列表时，先发现 `ui.drag`、`ui.scroll`，根据 `ui.raycast` 核对真实命中，再用业务状态或列表位置断言结果。
 - 画面验收用 `runtime.screenshot` 记录帧号、渲染条件和镜头。用 `frame.inspect` 查疑似品红，`frame.compare` 通过 `$ref: "shot#/data"` 对照原始 PNG 的同一区域，再用 `render.inspect` 回查绑定。见 [拖动界面并读懂画面差异](../../Revolution.Document/自动化工具/拖动界面并读懂画面差异.md)。
 
+## 高清画面与连续帧
+
+通过 RevCLI 在编辑态调用 `editor.wiki-view` 的 `prepare` 并核对真实宽高。进 Play 后用 RevMCP 发现 `wiki.screenshot`、`wiki.gif` 和项目的实际连拍能力。`wiki.screenshot` 复用 `runtime.screenshot`，验收 1920×1080 并保留原始 RGB。GIF 等实际连续 PNG 和时间表都就绪后再编码。两种证据动作在 RevMCP 的 `cli` 目标下调用，路径落在绑定项目的 `.codex/work`。验证完成后先退出 Play，再用 RevCLI `restore` 恢复原 Game View。
+
+有代码讲解的验收或 Wiki 文档，在关键函数旁用 Mermaid 流程图画规则与写入，用时序图画动作、回执、下一帧和清理。图走实际调用关系，关键画面用原始截图或连续 GIF 佐证。 [Wiki 高清证据与调用示例](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-wiki/references/wiki-gif.md) · [源码分析图写法](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-wiki/references/code-diagrams.md)
+
 ## 临时文件用完即删
 
 - 日常查询、UI、GM 和计划直接读取本次响应。AI 使用内联参数或标准输入传计划，需要临时输入文件时放系统临时目录，最后一次读取后在 `finally` 永久删除自己创建的文件。
@@ -68,7 +74,7 @@ description: 在 Revolution Unity 项目中执行真实测试、检查功能完�
 - **在交付回复中直接展示关键验收截图。** 写清做了什么，每张图标注用例和实测结果。优先用对话可直接显示的原生图片，需保留图片文件时用项目约定的忽略目录，把图片实际嵌入回复。HTML 报告按用户明确要求生成。
 - 汇报写清环境、覆盖、业务断言、首个失败、清理和未验证项。业务以真实状态和后置断言判定，视觉以实际画面判定。修复后核对首轮失败和同条件回归。
 - **输出路径与范围。** `Revolution.RevMCP/results/` 禁止写入运行产物。明确要求报告且指定目录时，用 `plan.reportDirectory` 或对应工具的路径参数。有报告请求但未给路径时，设 `plan.report: true`，查绑定项目已有文档，优先现有测试报告目录。无法确定时说明并返回本次结果。RevGame 的正式报告仅附必要画面，实际需要的机器证据放项目忽略目录。
-- 图片按网页可用的体积交付：截图转 1600 宽 JPEG（1920×1080 的 PNG 约 3MB → 约 300KB），动图宽 ≤ 720。只压体积，不裁剪、不拼接、不美化。
+- 普通 HTML 验收报告可以附缩略预览。Wiki 和明确要求原始截图的交付用项目实际画布，RevGame 使用 1920×1080 的原生 16:9 PNG。
 
 具体规范、目录结构和反例见 [报告规范](references/report.md)。
 

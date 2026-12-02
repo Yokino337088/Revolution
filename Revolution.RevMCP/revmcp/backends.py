@@ -22,6 +22,7 @@ import uuid
 from revautomation.client import RevClient, RevError, RevCancelled, read_json
 from revautomation.cli import editor_outcome, validate_action
 from .schema import validate, check_schema, object_schema
+from . import wiki_media
 from .activity import Activity, safe_text
 from .reporting import check_output_path, workspace_for
 from revautomation import frame, memory_transport, player
@@ -267,7 +268,7 @@ class Hub:
         if cancel is not None and cancel.is_set():
             raise RevCancelled("Capability lookup cancelled")
         if target == "cli":
-            return dict(success=True, actions=player.specs() + frame.specs() + external_specs(self.external_manifest), commands=[], unavailable=[])
+            return dict(success=True, actions=player.specs() + frame.specs() + wiki_media.specs() + external_specs(self.external_manifest), commands=[], unavailable=[])
         if target != "editor":
             return self.discover(cancel)
         key = self._editor_key()
@@ -318,7 +319,7 @@ class Hub:
         self._editor_catalog = None
         # 编辑模式没有游戏能力时仍可返回 Editor 能力，并把缺项放进 unavailable。
         # 不能拿 commands.json 里的离线说明冒充目标工程已经安装的工具。
-        result = dict(success=True, actions=player.specs() + frame.specs(), commands=[], unavailable=[])
+        result = dict(success=True, actions=player.specs() + frame.specs() + wiki_media.specs(), commands=[], unavailable=[])
         if self.editor:
             try:
                 response = self.editor.call("editor.capabilities", {}, cancel=cancel)
@@ -395,6 +396,10 @@ class Hub:
         if target == "game":
             return self.game_call(action, arguments, confirm, cancel)
         if target == "cli":
+            if action == "wiki.screenshot":
+                return wiki_media.screenshot(self, arguments, cancel, catalog)
+            if action == "wiki.gif":
+                return wiki_media.encode_gif(self, arguments)
             if action in ("player.launch", "player.status", "player.stop"):
                 return player.execute(action, arguments, cancel)
             if action in ("frame.inspect", "frame.compare"):
