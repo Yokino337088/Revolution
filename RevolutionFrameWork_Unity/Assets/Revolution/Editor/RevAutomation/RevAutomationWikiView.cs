@@ -20,9 +20,21 @@ namespace Revolution.Editor
             [RevAutomationOptional] public string mode;
         }
 
+        /// <summary>给调用方核对实际画布和本轮准备状态的可序列化回执。</summary>
+        [Serializable]
+        public sealed class Result
+        {
+            /// <summary>此刻实际选中画布的像素宽度。</summary>
+            public uint width;
+            /// <summary>此刻实际选中画布的像素高度。</summary>
+            public uint height;
+            /// <summary>为真表示已经保存原预设，需要在退出 Play 后执行 restore。</summary>
+            public bool prepared;
+        }
+
         /// <summary>进入 Play 前设置原生 16:9 画布。采集后先退出 Play，再恢复原 Game View。</summary>
         [RevAutomationAction("editor.wiki-view", Description = "准备或恢复 1920×1080 原生 Game View；省略 mode 读取尺寸",
-            Environment = "edit", InputType = typeof(Input))]
+            Environment = "edit", InputType = typeof(Input), OutputType = typeof(Result))]
         public static object Configure(RevAutomationRequest request)
         {
             Input args = JsonUtility.FromJson<Input>(request.payloadJson) ?? new Input();
@@ -72,7 +84,7 @@ namespace Revolution.Editor
                 }
             }
             PlayModeWindow.GetRenderingResolution(out uint width, out uint height);
-            return new { width, height, prepared = SessionState.GetInt(PreviousSize, -1) >= 0 };
+            return new Result { width = width, height = height, prepared = SessionState.GetInt(PreviousSize, -1) >= 0 };
         }
     }
 }
