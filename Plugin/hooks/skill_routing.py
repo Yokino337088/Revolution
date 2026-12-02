@@ -19,9 +19,9 @@ ROUTES = (
      r"rev(?:ui|scope|model|task|services|event|scene|pool|resmanager|initialize)\b|"
      r"\bfsm\b|业务门面|游戏玩法|新增玩法|战斗逻辑|boss.{0,8}(?:阶段|行为|规则)|"
      r"流程切换|切场(?:景)?|存档|storybook|胜利剧情|普通过场|弹窗|面板|手牌|棋子|连点|原生\s*ab\b"),
-    ("revolution-ta", "画面、Shader、材质和贴图",
+    ("revolution-ta", "角色展示、演出、画面和 Shader",
      r"shader|hlsl|渲染|特效|材质|纹理|贴图|图集\s*uv|粉屏|透明排序|画面穿帮|"
-     r"\bvfx\b|\bmaterial\b|\btexture\b|sprite\s*atlas"),
+     r"角色展示|皮肤展示|入场演出|待机镜头|展示复刻|\bvfx\b|\bmaterial\b|\btexture\b|sprite\s*atlas"),
     ("revolution-gal", "Gal 节点、剧情会话与宿主",
      r"(?<![a-z0-9_-])(?:revolution\.gal|revgal|gal)(?![a-z0-9_-])|视觉小说"),
     ("fantasy-net", "Fantasy 协议、Scene、Session 和 FTask",
