@@ -25,9 +25,9 @@ namespace Revolution.Editor
         public sealed class Result
         {
             /// <summary>此刻实际选中画布的像素宽度。</summary>
-            public uint width;
+            public int width;
             /// <summary>此刻实际选中画布的像素高度。</summary>
-            public uint height;
+            public int height;
             /// <summary>为真表示已经保存原预设，需要在退出 Play 后执行 restore。</summary>
             public bool prepared;
         }
@@ -84,7 +84,7 @@ namespace Revolution.Editor
                 }
             }
             PlayModeWindow.GetRenderingResolution(out uint width, out uint height);
-            return new Result { width = width, height = height, prepared = SessionState.GetInt(PreviousSize, -1) >= 0 };
+            return new Result { width = (int)width, height = (int)height, prepared = SessionState.GetInt(PreviousSize, -1) >= 0 };
         }
     }
 }
