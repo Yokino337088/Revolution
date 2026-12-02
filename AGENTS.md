@@ -2,6 +2,7 @@
 
 框架开发遵循 [Revolution 官方编程架构规范](Revolution.Document/编程范式/Revolution官方编程架构规范.md)。涉及导入、分包或发布资源时，同时查阅 [资源加载与 AB 技能](Skills/revolution-framework/references/resource-and-ab.md)。
 
+- **验收通过后直接推送，游戏出包由用户在 GitHub Actions 手动启动。** 完成本轮约定的验收和仓库检查后，按已有授权提交并推送本次改动。编辑器导入、脚本编译和 Play 属于开发验收。切换平台以出包、本地构建或发布 AB、本地构建测试包或正式包，以及代用户触发出包流水线，都须用户在本轮明确委托对应动作。推送触发的常规 CI 检查照常运行。 [框架 Skill 最高开发规范](Skills/revolution-framework/SKILL.md#最高开发规范)
 - 每个需求先设计验收。实现时同时交付用例所需的测试接口和 GM 指令，用 `RevGM.Register` 注册指令，由指令调用测试接口，供 AI 和用户执行。复用能覆盖用例的现有指令，缺项随需求补齐。交付前按实际注册的完整名称调用并核对业务结果。 [框架 Skill 最高开发规范](Skills/revolution-framework/SKILL.md#最高开发规范)
 - 功能涉及进游戏自动化验收时，在关键结果落屏后截取本轮实测画面。交付回复在对话中直接展示验收截图，写明本次改动及每张图对应的验证结果。 [自动化验收证据](Skills/revolution-ai-automation/SKILL.md#正式业务测试的报告与证据)
 - 按用户本轮要完成的工作自动选择技能。需求跨实现、编辑、实测或交付时，只读各阶段适用的入口。用户点名或排除技能时按本轮要求处理。 [技能联动表](Skills/revolution-workflow/SKILL.md)
