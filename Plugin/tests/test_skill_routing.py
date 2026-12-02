@@ -77,6 +77,7 @@ class SkillRoutingTests(unittest.TestCase):
         cases = (
             ("修 Boss 技能 Shader 穿帮，Unity 编辑器里编译，进 Play 跑技能，然后看掉帧",
              ("revolution-ta", "revolution-unity-editor", "revolution-performance", "revolution-ai-automation")),
+            ("从零设计角色展示与入场演出，安排两个待机镜头", ("revolution-ta",)),
             ("低端安卓手机用测试包跑六章，测平均帧率、Ｐ９５，最后写进 Wiki",
              ("revolution-android-testing", "revolution-performance", "revolution-ai-automation", "revolution-wiki")),
             ("大厅新增竖屏设置面板，绑定按钮，Play 一遍并断言返回和重进",
