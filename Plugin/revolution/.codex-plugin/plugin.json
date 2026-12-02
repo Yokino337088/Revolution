@@ -1,6 +1,6 @@
 {
   "name": "revolution",
-  "version": "0.9.44",
+  "version": "0.9.45",
   "description": "根据需求联动 Revolution 业务、Unity 编辑、技术美术、Gal、真机性能和 Wiki 技能，包含 RevCLI 和 RevMCP。",
   "author": { "name": "Revolution" },
   "license": "MIT",
