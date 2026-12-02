@@ -54,7 +54,7 @@ description: 在 Revolution Unity 项目中执行真实测试、检查功能完�
 
 ## 高清画面与连续帧
 
-通过 RevCLI 在编辑态调用 `editor.wiki-view` 的 `prepare` 并核对真实宽高。进 Play 后用 RevMCP 发现 `wiki.screenshot`、`wiki.gif` 和项目的实际连拍能力。`wiki.screenshot` 复用 `runtime.screenshot`，验收 1920×1080 并保留原始 RGB。GIF 等实际连续 PNG 和时间表都就绪后再编码。两种证据动作在 RevMCP 的 `cli` 目标下调用，路径落在绑定项目的 `.codex/work`。验证完成后先退出 Play，再用 RevCLI `restore` 恢复原 Game View。
+通过 RevCLI 在编辑态调用 `editor.wiki-view` 的 `prepare` 并核对真实宽高。进 Play 后用 RevMCP 发现 `wiki.screenshot`、`wiki.gif` 和项目的实际连拍能力。`wiki.screenshot` 复用 `runtime.screenshot`，验收 1920×1080 并保留原始 RGB。GIF 等实际连续 PNG 和时间表都就绪后再编码。录制遇阻时结束本轮动图工作，直接用本轮原图或同场景关键截图完成图证，随后按计划清理。两种证据动作在 RevMCP 的 `cli` 目标下调用，路径落在绑定项目的 `.codex/work`。验证完成后先退出 Play，再用 RevCLI `restore` 恢复原 Game View。
 
 有代码讲解的验收或 Wiki 文档，在关键函数旁用 Mermaid 流程图画规则与写入，用时序图画动作、回执、下一帧和清理。图走实际调用关系，关键画面用原始截图或连续 GIF 佐证。 [Wiki 高清证据与调用示例](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-wiki/references/wiki-gif.md) · [源码分析图写法](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-wiki/references/code-diagrams.md)
 
@@ -87,7 +87,7 @@ python Revolution.RevCLI/rev.py --project <工程> --mode live capture --out "<�
 # 2) 已经有图，只补报告
 python Revolution.RevCLI/rev.py evidence --directory "<本次项目文档目录>" --title "第一章流程自动化测试" --subtitle "截图与动图"
 
-# 3) 只有零散截图，先合成动图（离线，不需要 Unity）
+# 3) 已有合格连续帧时离线合成动图
 python Revolution.RevCLI/rev.py gif a.png b.png c.png --out "<本次项目文档目录>/anim.gif" --delay 120
 ```
 
