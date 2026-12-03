@@ -1,0 +1,98 @@
+name: Revolution 全部产物构建并发布到 Releases
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revolution-bundle-release
+  cancel-in-progress: false
+
+jobs:
+  source:
+    name: 确认正式发布来源
+    if: github.repository == 'Yokino337088/Revolution' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: printf '本轮统一使用提交 %s\n' "$GITHUB_SHA"
+
+  core:
+    needs: source
+    uses: ./.github/workflows/release-core.yml
+
+  gal:
+    needs: source
+    uses: ./.github/workflows/release-gal.yml
+
+  hotupdate:
+    needs: source
+    uses: ./.github/workflows/release-hotupdate.yml
+
+  revasset:
+    needs: source
+    uses: ./.github/workflows/release-revasset.yml
+
+  revcli:
+    needs: source
+    uses: ./.github/workflows/release-revcli.yml
+
+  revmcp:
+    needs: source
+    uses: ./.github/workflows/release-revmcp.yml
+
+  skills:
+    needs: source
+    uses: ./.github/workflows/release-skills.yml
+
+  plugins:
+    needs: source
+    uses: ./.github/workflows/release-plugins.yml
+
+  android-tools:
+    needs: source
+    uses: ./.github/workflows/release-android-tools.yml
+
+  android-desktop:
+    needs: source
+    uses: ./.github/workflows/release-android-desktop.yml
+
+  excel:
+    needs: source
+    uses: ./.github/workflows/release-excel.yml
+
+  cloud:
+    needs: source
+    uses: ./.github/workflows/release-cloud.yml
+
+  android-apk:
+    needs: source
+    uses: ./.github/workflows/android-companion.yml
+
+  publish:
+    name: 核对并公开本轮全部成品
+    needs: [core, gal, hotupdate, revasset, revcli, revmcp, skills, plugins, android-tools, android-desktop, excel, cloud, android-apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: 下载本轮独立构建的成品
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          path: ${{ runner.temp }}/downloads
+      - name: 核对包内入口与资产，生成发布清单
+        run: python -B Tools/Release/release.py prepare "$RUNNER_TEMP/downloads" "$RUNNER_TEMP/release"
+      - name: 上传草稿、回读 SHA-256 并公开
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash Tools/Release/publish.sh "$RUNNER_TEMP/release"

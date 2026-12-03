@@ -1,0 +1,14 @@
+name: Revolution Codex 插件套件
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/release-build-artifact.yml
+    with:
+      product: plugins

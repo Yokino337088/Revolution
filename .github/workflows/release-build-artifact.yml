@@ -1,0 +1,60 @@
+name: Revolution 通用产物构建
+
+on:
+  workflow_call:
+    inputs:
+      product:
+        description: 独立发行工作流选择的产品名
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 构建 ${{ inputs.product }}
+    runs-on: ${{ contains(fromJSON('["android-desktop","excel","cloud"]'), inputs.product) && 'windows-2022' || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@v5
+        if: runner.os == 'Windows'
+        with:
+          dotnet-version: ${{ inputs.product == 'cloud' && '10.0.x' || '8.0.x' }}
+      - name: 核对插件镜像是本轮源码导出
+        if: inputs.product == 'plugins'
+        run: python -B Plugin/package_plugins.py --check
+      - name: 发布带运行时的 Windows 工具并归档
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PRODUCT: ${{ inputs.product }}
+        run: |
+          $projects = @{
+            'android-desktop' = 'Revolution.Android/Desktop/Revolution.Android.Desktop.csproj'
+            'excel' = 'Revolution.ExcelTool/Revolution.ExcelTool.csproj'
+            'cloud' = 'Revolution.Could/Revolution.Could.csproj'
+          }
+          $project = $projects[$env:PRODUCT]
+          $binary = Join-Path $env:RUNNER_TEMP 'binary'
+          dotnet publish $project -c Release -r win-x64 --self-contained true -o $binary
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B Tools/Release/release.py pack $env:PRODUCT dist --binary $binary
+          exit $LASTEXITCODE
+      - name: 构建 Unity 安装包或可移植工具归档
+        if: runner.os != 'Windows'
+        env:
+          PRODUCT: ${{ inputs.product }}
+        run: python -B Tools/Release/release.py pack "$PRODUCT" dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: revolution-release-${{ inputs.product }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7

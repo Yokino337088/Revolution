@@ -1,0 +1,14 @@
+name: Revolution 技能归档
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/release-build-artifact.yml
+    with:
+      product: skills

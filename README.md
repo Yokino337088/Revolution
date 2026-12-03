@@ -14,6 +14,8 @@
 [![框架面向 Unity 2021.3 及以上](https://img.shields.io/badge/Unity-2021.3%2B-blue?logo=unity&logoColor=white)](RevolutionFrameWork_Unity/Assets/Revolution/package.json)
 
 框架发行包的目标下限是 **Unity 2021.3 LTS，使用 .NET Standard 2.1**。国际版、支持同组 API 的国内编辑器和 Unity 6 可以沿用各自项目的 Editor 版本。仓库自带验收工程仍固定它的开发版本。新工程可直接通过 UPM 安装，或把框架放在 `Assets` 中。跨版本以干净工程导入检查为证，原生构建模块与平台 AB 继续按目标 Editor 和平台的要求准备。 [安装与版本覆盖](RevolutionFrameWork_Unity/Assets/Revolution/README.md#安装与版本覆盖)
+
+**发行下载**从 [GitHub Releases](https://github.com/Yokino337088/Revolution/releases) 获取。本体、Gal、HotUpdate 和 RevAsset 各有独立 `.unitypackage`；工具同步提供可移植压缩包、Windows 自包含程序和 Android 测试台 APK。维护者在 [Revolution 全部产物构建并发布到 Releases](https://github.com/Yokino337088/Revolution/actions/workflows/release-bundle.yml) 选择 `main` 启动。全部成品来自同一提交并经过摘要回读后才公开。[发行指南](Tools/Release/README.md)
 [![自动化工具需要 Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](Revolution.RevCLI/README.md)
 [![MIT 许可](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 

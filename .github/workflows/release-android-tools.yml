@@ -1,0 +1,14 @@
+name: Revolution Android 测试台电脑端脚本
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/release-build-artifact.yml
+    with:
+      product: android-tools

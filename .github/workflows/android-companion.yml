@@ -13,6 +13,7 @@ on:
       - 'Revolution.Android/revandroid/**'
       - '.github/workflows/android-companion.yml'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -39,6 +40,11 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
       - run: ./gradlew --no-daemon :app:lintDebug :app:assembleDebug
+      - name: 核对 APK 安装标识及签名
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" | grep '^package: name=.dev\.revolution\.companion.'
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
       - uses: actions/upload-artifact@v4
         with:
           name: Revolution-Android-Test-Companion

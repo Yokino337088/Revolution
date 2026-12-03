@@ -1,0 +1,31 @@
+name: 发布 Revolution.RevAsset 扩展包分支
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'RevolutionFrameWork_Unity/Assets/Revolution.RevAsset/**'
+      - '.github/workflows/sync-revasset-branch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-revolution-revasset
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Yokino337088/Revolution' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: 从正式源码更新 RevAsset 独立分支
+        run: |
+          package=$(git subtree split --prefix=RevolutionFrameWork_Unity/Assets/Revolution.RevAsset HEAD)
+          git cat-file -e "$package:package.json"
+          git push origin "$package:refs/heads/revasset"
