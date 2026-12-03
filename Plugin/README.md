@@ -2,7 +2,7 @@
 
 Revolution 插件包含框架、编辑器、AI 自动化、性能、scenario、[Revolution-TA](revolution/skills/revolution-ta/SKILL.md) 和 [Gal 剧情创作与自定义接入](revolution/skills/revolution-gal/SKILL.md) 技能，以及 RevCLI、RevMCP。Shader 和材质制作、图集 UV、粉屏、目标 AB 或真机渲染可在需要时选用 `$revolution-ta`。RevGame 插件会从项目入口找到这套技术美术流程。两个插件的会话 Hook 都会提醒按改动写面向新手的中文注释并逐项核对。RevGame 的项目规则和检查配置由 RevGame 仓库维护。
 
-写战斗、密集 UI/特效及逐帧处理代码时，使用 `$revolution-performance` 核对 CPU、GPU、内存与缓存。它包含 RevGame 的逻辑帧/表现帧、顶点数据分流、缓存失效和按使用范围预加载实践，以及同负载的功能与性能验证方法。 [性能 Skill](revolution/skills/revolution-performance/SKILL.md)
+使用 `$revolution-performance` 时，说清目标设备、玩家在哪一步卡住，以及要保住的画面和操作反馈。插件会引导 Agent 用真实玩法建立基线，一次只切一项，再按项目和平台选择 CPU、GPU、内存、加载或反馈的优化办法，用完整画面复测。 [性能 Skill](revolution/skills/revolution-performance/SKILL.md) · [换一个游戏怎么测](revolution/skills/revolution-performance/references/performance-investigation.md)
 
 两个插件都随包提供 `$revolution-wiki`。攻坚和高技术含量任务用它写项目 Wiki，把读者看得见的问题、定位过程和实测证据讲给零基础读者。 [Wiki Skill](revolution/skills/revolution-wiki/SKILL.md)
 
