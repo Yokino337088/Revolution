@@ -3,13 +3,6 @@
 //
 // 位置：Assets\Revolution.Demo\RevActionSequence.Demo\
 //
-// 【王者原体系怎么做的】
-//   DimensionSceneMgr.cs:2268-2403
-//     演出 Prefab 预加载 / 缓存池（StartRocketTimelinePreload → GetRocketTimelineGo → RecycleRocketTimelineGo），
-//     低画质设备替换 Show2/Show3 的材质走简化演出（:2432）。
-//   注意原体系这套"预加载 → 取用 → 播 → 回收"是**散在几个方法里的**：
-//   谁先谁后靠调用顺序保证，没有一处能一眼看完整条流程。
-//
 // 【本框架怎么表达同一件事】
 //   一条序列从上到下读完：预加载 → 等就绪 →（音乐 ∥ 演出）→ 等演出完 → 收尾 → 广播。
 //   两个"原体系做不到"的点：

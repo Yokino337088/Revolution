@@ -58,6 +58,7 @@ class FindUnityTests(Base):
         self.hub([dict(version="2023.1.0f1", location=[str(other)]), dict(version="2022.3.15f1c1", location=[str(exe)])])
         self.assertEqual(find_unity(self.project), exe)
 
+
     def test_secondary_install_path_is_searched(self):
         exe = fake_exe(self.root / "second/2022.3.15f1c1/Editor/Unity.exe")
         (self.root / "appdata/UnityHub/secondaryInstallPath.json").write_text(json.dumps(str(self.root / "second")), encoding="utf-8")
@@ -483,6 +484,19 @@ class StaleDaemonTests(Base):
         self.assertFalse(thread.is_alive(), "发现自己过期后要退出")
         self.assertIsNone(daemon.read_endpoint(self.project))
 
+class PackageBridgeTests(Base):
+    """连接预检识别只存在 UPM 声明的宿主，也能容忍 Unity 正在写入的清单。"""
+
+    def test_upm_declaration(self):
+        """空工程声明 Revolution Git 包后可进入后续桥接就绪检查。"""
+        project = make_project(self.root / "upm", bridge=False)
+        packages = project / "Packages"
+        packages.mkdir()
+        manifest = packages / "manifest.json"
+        manifest.write_text('{"dependencies":{"com.yokino.revolution":"https://example.invalid/framework.git"}}', encoding="utf-8")
+        self.assertTrue(connect.bridge_installed(project))
+        manifest.write_text('{"dependencies":', encoding="utf-8")
+        self.assertFalse(connect.bridge_installed(project))
 
 if __name__ == "__main__":
     unittest.main()

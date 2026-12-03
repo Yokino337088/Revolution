@@ -1,0 +1,69 @@
+name: Revolution 多版本 Unity 导入验证
+
+on:
+  workflow_call:
+    inputs:
+      source:
+        type: string
+        required: true
+        description: 已与本次框架发行包核对的完整源码提交 SHA
+    secrets:
+      UNITY_LICENSE:
+        required: true
+      UNITY_EMAIL:
+        required: true
+      UNITY_PASSWORD:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    name: Unity ${{ matrix.unity }} / ${{ matrix.mode }} / ${{ matrix.input }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - unity: 2021.3.45f1
+            image: sha256:03fdab6dd1d79423f2b355f9f17e75d2d129e246d568fc12317d04a0cc462117
+            mode: upm
+            input: legacy
+          - unity: 2022.3.15f1
+            image: sha256:f14abb2f2c97486d9b3b8e458ca8de80b5f251f7ab0457dc69ad38940260bb77
+            mode: assets
+            input: new
+          - unity: 6000.0.62f1
+            image: sha256:712e6ce16e6a346ed16dbab6c703718ded36cc6e40d478982b108ca8bfe24de8
+            mode: upm
+            input: new
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Yokino337088/Revolution
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+          sparse-checkout: |
+            RevolutionFrameWork_Unity/Assets
+            RevolutionFrameWork_Unity/Tests/Compatibility
+      - name: 准备没有 Demo 与第三方依赖的验收工程
+        run: python3 RevolutionFrameWork_Unity/Tests/Compatibility/prepare.py compatibility-host ${{ matrix.unity }} ${{ matrix.mode }} ${{ matrix.input }}
+      - name: 真实编辑器编译并检验导入后的 UI 接线
+        uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ matrix.unity }}
+          projectPath: compatibility-host
+          targetPlatform: StandaloneLinux64
+          customImage: unityci/editor@${{ matrix.image }}
+          buildMethod: RevCompatibilityProbe.Run
+          customParameters: -revCompatibilityMode ${{ matrix.mode }} -revCompatibilityInput ${{ matrix.input }}
+          versioning: None
+          allowDirtyBuild: true
+      - name: 核对真实 Editor 版本与验收回执
+        run: grep -Fx '${{ matrix.unity }} ${{ matrix.mode }} ${{ matrix.input }}' compatibility-host/Library/RevCompatibility.txt

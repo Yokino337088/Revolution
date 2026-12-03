@@ -8,9 +8,7 @@
 //   都是通过 <c>context.Get&lt;IXXXService&gt;()</c> 拿到接口再调，
 //   接口定义在业务侧（本文件），实现也在业务侧（下面那个 Hub）。
 //
-//   对照王者原体系（SimpleActionPlaySound 直接调 CSoundManager.GetInstance()）：
-//   那边节点与业务系统硬耦合 → 无法单测、无法脱离项目编译；
-//   这边同一个动作序列可以换一套服务实现（真实现 / Fake / 录播）跑，行为不变。
+//   同一个动作序列可以换一套服务实现（真实现 / Fake / 录播）跑，行为不变。
 //
 // 【七个接口对应原体系哪些节点 / 能力】
 //   IDemoSoundService    ← SimpleActionPlaySound / SimpleActionResumeMusic

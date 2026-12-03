@@ -1,5 +1,5 @@
 // ============================================================
-// RevActionSequenceDemo.cs —— Demo 入口：把五个王者真实场景跑起来
+// RevActionSequenceDemo.cs —— Demo 入口：把五个完整演示场景跑起来
 //
 // 位置：Assets\Revolution.Demo\RevActionSequence.Demo\
 //
@@ -31,7 +31,7 @@ using UnityEngine;
 
 namespace Revolution.Demo.ActionSequence
 {
-    /// <summary>动作序列框架 Demo 入口（按数字键体验五种王者真实场景）</summary>
+    /// <summary>动作序列框架 Demo 入口（按数字键体验五种完整演示场景）</summary>
     public sealed class RevActionSequenceDemo : MonoBehaviour
     {
         // 由 Inspector 赋值（代码里不该写它）；显式给默认值是为了消除 CS0649 警告（非 Unity 编译环境也会报）
@@ -181,7 +181,7 @@ namespace Revolution.Demo.ActionSequence
         private void OnGUI()
         {
             GUILayout.BeginArea(new Rect(12f, 12f, 580f, 210f), GUI.skin.box);
-            GUILayout.Label("动作序列 Demo（王者真实场景）");
+            GUILayout.Label("动作序列 Demo（完整演示场景）");
             GUILayout.Label($"已完成 {_finishedCount} 条（按 Q 看最近一条；框架不提供查询：要什么就在回调里自己记）");
             GUILayout.Label("1 宝箱区域　空格 交互　2/3/4 灵果　5/6 礼盒　7 特写　8 取特写　9 火箭");
             GUILayout.Label("A 全取消　Q 活跃序列　P await 序列　O 等回包　L 等异步任务");

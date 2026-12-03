@@ -126,7 +126,7 @@
       <li><a href="#s16">十六、版本模型：大版本锚定（大版本内热更，跨大版本重出包）</a></li>
       <li><a href="#s17">十七、平台核实：Android / 小程序上还需要"路径重定向"吗？</a></li>
       <li><a href="#s18">十八、存储与 CDN 选型（Android + 小程序）</a></li>
-      <li><a href="#s22">十九、王者源码对照与修订后的实施方案</a></li>
+      <li><a href="#s22">十九、资源更新实施边界</a></li>
       <li><a href="#s19">附录 A：清单样例全文</a></li>
       <li><a href="#s20">附录 B：一次完整热更的日志长什么样</a></li>
       <li><a href="#s21">附录 C：实施顺序建议（最不容易返工的顺序）</a></li>
@@ -150,7 +150,7 @@
           <tr><td><b>最大风险</b></td><td>iOS 审核合规（纯资源热更 OK，代码热更不行 —— 本方案不做代码热更，方向一致）；Android 首包的 jar 路径问题（第三章 3.3、14.6 有解）</td></tr>
           <tr><td><b>推荐起步方式</b></td><td>⭐ <b>先做第十四章的"分工层"</b>（编辑器里标哪些包走热更 + 持久化优先/内置兜底）—— 它是本文档阶段 1~4 的真子集，3~4 天可独立验收，后续加下载层不返工</td></tr>
           <tr><td><b>最终推荐</b></td><td><b>以第十九章修订方案为准</b>：先建立“目标版本能整体加载”的门槛，再谈回滚/分包/自动发布；第十五章是历史决策（实际 10 条）</td></tr>
-          <tr><td><b>版本模型</b></td><td><b>保留本项目 App 大版本锚定</b>以隔离资源兼容窗口；王者源码体现 App/主资源包分层与 internal 包基准，不能据此承诺“任意旧版指针回滚”或与 <code>Application.version</code> 完全相同（见 19.1）</td></tr>
+          <tr><td><b>版本模型</b></td><td><b>保留本项目 App 大版本锚定</b>以隔离资源兼容窗口；目标 App 版本与可用的旧版本取决于清单和实物校验</td></tr>
           <tr><td><b>存储/CDN</b></td><td>⭐ <b>对象存储 + CDN</b>，首选 <b>腾讯云 COS + CDN</b>（与微信小游戏同生态、国内社区实践最多），次选阿里云 OSS + CDN；客户端只认"一个 HTTPS 域名 + 路径模板"，<b>不引任何云 SDK</b>（第十八章）</td></tr>
         </tbody>
       </table>
@@ -181,7 +181,7 @@
       <table>
         <thead><tr><th>不做</th><th>理由</th></tr></thead>
         <tbody>
-          <tr><td>❌ <b>代码热更</b>（HybridCLR / ILRuntime / 脚本热修复）</td><td>与资源更新是独立的执行与安全边界。王者项目的 Puerts 模块覆盖与数据热修复不能推出已加载模块重新执行，更不能推出 Unity/IL2CPP 能直接热换 C# 程序集；本包不提供代码执行能力（见 19.5）。</td></tr>
+          <tr><td>❌ <b>代码热更</b>（HybridCLR / ILRuntime / 脚本热修复）</td><td>与资源更新是独立的执行与安全边界。参考设计项目的 Puerts 模块覆盖与数据热修复不能推出已加载模块重新执行，更不能推出 Unity/IL2CPP 能直接热换 C# 程序集；本包不提供代码执行能力（见 19.5）。</td></tr>
           <tr><td>❌ AB <b>加密 / 防篡改签名</b></td><td>AB 本来就是可解包的二进制，加密只提高门槛、不解决根本问题，且会让"体积/加载耗时/排查难度"三样一起涨。需要时作为独立可选模块（钩子已留）</td></tr>
           <tr><td>❌ <b>二进制级差量</b>（bsdiff / 按 chunk 打补丁）</td><td>收益不稳定（LZ4 已经块压缩，改一张图就会波及多个块），实现与验证成本极高。<b>做包级差量</b>：只重下"内容变了的包"（5.3）</td></tr>
           <tr><td>❌ <b>灰度发布 / 分渠道分流</b></td><td>属于运营后台能力。本方案只提供 <code>Channel</code> 目录段（<code>.../&lt;平台&gt;/&lt;渠道&gt;/</code>），分流策略由你们的 CDN/服务端做</td></tr>
@@ -684,7 +684,7 @@ RevLog 出口                 <span class="c">// tag = "HotUpdate"；失败必�
       </table>
     </div>
     <h3>5.13 代码热更不是资源热更的自动延伸</h3>
-    <p><code>RevHotUpdate</code> 只负责 AB/ResMap 的版本、传输和加载来源，不接管脚本执行器。<b>不得把下载到的程序集直接 <code>Assembly.Load</code> 并声称支持 IL2CPP 热更</b>：还需要独立的运行时、程序集构建与平台合规评估。王者源码的 <code>CHotFixSystem</code>/Puerts 是另一条脚本和数据热修复链，也不等同 C# 程序集替换；本期不实现。未来若单独立项，先定义代码签名/信任链、灰度/强更和平台能力（见 19.5）。</p>
+    <p><code>RevHotUpdate</code> 只负责 AB/ResMap 的版本、传输和加载来源，不接管脚本执行器。<b>不得把下载到的程序集直接 <code>Assembly.Load</code> 并声称支持 IL2CPP 热更</b>：还需要独立的运行时、程序集构建与平台合规评估。现有实现的 <code>CHotFixSystem</code>/Puerts 是另一条脚本和数据热修复链，也不等同 C# 程序集替换；本期不实现。未来若单独立项，先定义代码签名/信任链、灰度/强更和平台能力（见 19.5）。</p>
   </section>
 
   <!-- ==================== 六、对外 API 草案（业务只用 3 个入口） ==================== -->
@@ -1706,20 +1706,12 @@ RevResBootstrap.Instance.Init();          // ② 重装策略 → 新文件生�
     </div>
   </section>
 
-  <!-- ==================== 十九、王者源码对照与修订后的实施方案 ==================== -->
+  <!-- ==================== 十九、资源更新实施边界 ==================== -->
   <section id="s22">
-    <h2><span class="num">19</span>王者源码对照与修订后的实施方案</h2>
-    <div class="callout warn"><span class="t">2026-10-13 源码复核；本章优先于历史草案</span>王者值得借鉴的不是 QTS/IIPS 的规模，而是<b>启动分阶段 → 必需包与兼容先过关 → 校验、安装、挂载成功才宣布可用 → 中断/坏包有明确恢复路径</b>。本章记录实施前的风险快照；P0/P1 已随后开始编码，但仍未执行 Unity、真机或故障注入验证，不代表可上线。</div>
-
-    <h3>19.1 王者真实链路：迁移关口，不迁移基础设施</h3>
-    <div class="table-wrap"><table><thead><tr><th>源码证据（绝对路径、行号）</th><th>看到的机制</th><th>可迁移的原则</th></tr></thead><tbody>
-      <tr><td><code>F:\system\Program\GameScripts\BaseScripts\Domestic\Framework\GameState\VersionUpdateState.cs:142-174,240-249</code>；<code>F:\system\Program\GameScripts\SystemScripts\Domestic\GameSystem\VersionUpdate\chs\CQtsvfsVersionUpdateSystem.cs:679-755</code></td><td>启动状态中按 App、更新前配置、本地包/平台抽取、推荐下载、安装、整理、修复、导出、加载编排 Action；Editor / <code>SGAME_LITE</code> 有跳过路径</td><td>进入游戏之前设置有序门禁；国内/国际、Editor 与小游戏不是同一套启动流程</td></tr>
-      <tr><td><code>F:\system\Program\GameScripts\Plugins\Shared\Resource\ResourcePackage\CResourcePackageManager.cs:90-145</code>；<code>F:\system\Program\GameScripts\SystemScripts\Domestic\GameSystem\VersionUpdate\VersionUpdateAction\CVersionUpdateRecommendDownloadAction.cs:414-456</code></td><td>internal 包作为必装基准，必需列表和推荐下载分开</td><td>区分启动必需集和可选集；先保证最低可玩集的依赖闭包</td></tr>
-      <tr><td><code>F:\system\Program\GameScripts\Plugins\Shared\Resource\ResourcePackage\updater\CResourceDownLoaderOnStart.cs:359-456</code>；<code>F:\system\Program\GameScripts\SystemScripts\Domestic\GameSystem\VersionUpdate\VersionUpdateAction\CVersionUpdateGetPreUpdateConfigAction.cs:27-150</code></td><td>更新服务下发目标版本、文件信息；使用缓存配置前验证 MD5</td><td>先验配置与目标版本，再计划下载；主链使用 IIPS/fileInfo、<code>phoneSpecList.tsv</code> 等，不是单一 <code>manifest.json</code></td></tr>
-      <tr><td><code>F:\system\Program\GameScripts\SystemScripts\Domestic\GameSystem\VersionUpdate\VersionUpdateAction\CVersionUpdateExportAction.cs:37-61</code>；<code>F:\system\Program\GameScripts\Plugins\Shared\Resource\QtsvfsResourceSystem\CQtsvfsPackageManager.cs:2949-2989</code></td><td>导出前检查包可用并要求挂载成功</td><td><b>下载完成不等于版本可用</b>；候选版本能装载才可宣布 Ready</td></tr>
-      <tr><td><code>F:\system\Program\GameScripts\Plugins\Shared\Resource\QtsvfsResourceSystem\CQtsvfsPackageManager.cs:554-606</code></td><td>恢复中断的 merge；坏包卸载，其余恢复错误上报</td><td>显式区分中断、坏包、未知错误；不是“任意旧版一键回滚”</td></tr>
-    </tbody></table></div>
-    <p><b>不迁移</b> IIPS/Apollo/QTS native、QTS 包格式、TSV 字段、包 ID、项目编译宏；继续复用 <code>RevABLoader</code> 与 <code>RevTask</code>。App 更新与资源更新分层；<code>F:\system\Program\GameScripts\BaseScripts\Shared\HotFix\CHotFixSystem.cs:46-105</code>、<code>F:\system\Program\GameScripts\SystemScripts\Domestic\GameSystem\PandoraSystem\PandoraSys_Puerts.cs:1992-2014</code> 属独立脚本/数据热修复链，不能据此宣称 C# 代码可热更。</p>
+    <h2><span class="num">19</span>资源更新实施边界</h2>
+    <div class="callout warn"><span class="t">2026-10-13 源码复核</span>本章保留实施前的风险快照，按启动门禁、候选验证、运行时激活和失败恢复复核代码。</div>
+    <h3>19.1 发布与恢复的关口</h3>
+    <ul><li>启动时确认目标变体、主包、映射与必需依赖。</li><li>下载由同一清单决定文件、大小与摘要。</li><li>通过完整性与可装载校验后提交候选版本。</li><li>恢复处理传输中断、文件损坏与策略激活失败。</li></ul>
 
     <h3>19.2 当前实现的边界（以下才是已实现）</h3>
     <div class="table-wrap"><table><thead><tr><th>环节</th><th>当前代码证据与现状</th><th>旧方案中尚未兑现的保证</th></tr></thead><tbody>
@@ -1757,7 +1749,7 @@ RevResBootstrap.Instance.Init();          // ② 重装策略 → 新文件生�
       <li><b>修正</b>前文的“任意旧版回滚”“坏包绝不加载”“跨启动续传”“WebGL 全走 CDN”“已有上传脚本/CI”“仅 2 钩子”：只有门禁实现且验收后方可宣称。ResMap 合并只能覆盖/新增，<b>无法删除旧键</b>；破坏性重构必须拒绝或另设计全量替换。</li>
       <li><b>不做</b>代码热更、热修复执行、二进制差量、QTS native 与灰度后台。未来有脚本热更需求需独立立项并设计签名、审计和平台合规；先保证资源更新失败时不发布不可用版本。</li>
     </ul>
-    <div class="callout good"><b>本篇结论：</b>先让“目标版本每个包从哪里来、是否真能加载、失败后如何回到已验证版本”成为可检查的事实，再谈分包和体验优化；王者的价值在更新门禁与恢复策略，不在照搬重型原生包系统。</div>
+    <div class="callout good"><b>本篇结论：</b>先让“目标版本每个包从哪里来、是否真能加载、失败后如何回到已验证版本”成为可检查的事实，再谈分包和体验优化，发布验收以实际激活和恢复结果为准。</div>
   </section>
 
   <!-- ==================== 附录 A：清单样例全文 ==================== -->

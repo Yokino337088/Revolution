@@ -3,15 +3,6 @@
 //
 // 位置：Assets\Revolution.Demo\RevActionSequence.Demo\
 //
-// 【王者原体系怎么做的】（A 项目源代码 \ SystemScripts \ DimensionObjectService.cs:585-666）
-//   服务器下发灵果 → AddServerObject 生成物件，挂三个参数：
-//     DimensionObjectTriggerParam("LingGuoGather", "", m_lingguoDistance, uid)   ← 采集事件 + 触发半径
-//     MoveParam（水平速度 + 重力）                                              ← 抛物线飞向玩家
-//     WwiseParam("Play_CiYuan_UI_LingGuo_Get",
-//                "Play_CiYuan_UI_LingGuo_Disappear",
-//                "Play_CiYuan_UI_LingGuo_Fall")                                 ← 三个音效
-//   采集距离从全局配置读（RES_GLOBAL_CONF_TYPE_LINGGUO_CLIENT_COLLECT_DISTANCE）。
-//
 // 【四条序列 + 各自的并发策略选择理由】
 //   ① 可采集提示（进入区域）：RejectPerSource —— 已在提示中就不要重复播
 //   ② 采集灵果：ReplacePerSource —— 玩家连点只留最新一次（音效/表现都是"最后一次算数"）

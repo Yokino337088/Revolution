@@ -3,14 +3,6 @@
 //
 // 位置：Assets\Revolution.Demo\RevActionSequence.Demo\
 //
-// 【王者原体系怎么做的】
-//   A 项目源代码 \ SystemScripts \ DimensionObjectService.cs:360-431
-//     礼盒 ServerObject 挂 TriggerParam("OnGiftBoxZoneEnter" ...)，
-//     TS 侧在该 trigger 回调里 GetGiftBoxData(uid) 打开礼盒数据；
-//   同一文件 1938-2011 行还有"运行时功能物件"的写法：
-//     直接 AddComponent&lt;SimpleTrigger&gt;() + 组装 SimpleActionSendEvent，
-//     注释写明"用 SimpleTrigger + DimensionTriggerService 替代 SphereCollider + Physics.OverlapCapsule"。
-//
 // 【这段演示的重点：双向 + 抖动保护】
 //   进入 → 打开礼盒面板；离开 → 关面板。
 //   但玩家在区域边缘来回走（擦边）会导致面板反复开关 —— 所以"离开"序列里加了一小段等待

@@ -3,13 +3,6 @@
 //
 // 位置：Assets\Revolution.Demo\RevActionSequence.Demo\
 //
-// 【王者原体系怎么配的】（《05_配置与使用指南》39~55 行）
-//   GameObject「宝箱触发器」：SimpleTrigger（球半径 2000mm，触发次数 1）
-//     enterActions = [ SimpleActionPlaySound(Play_Box_Appear) → SimpleActionWaitInput
-//                      → SimpleActionSendEvent("chest_opened") ]
-//   GameObject「门触发器」：SimpleTrigger（监听自定义事件 "chest_opened"）
-//     listenEventActions = [ SimpleTriggerActionSlidingDoorOpen ]
-//
 // 【改成代码驱动之后，一一对应关系】
 //   球半径 2000mm + 触发次数 1   → RevDemoZoneTriggerSource(半径 2f) + RejectPerSource（同源拒绝）
 //   PlaySound(Play_Box_Appear)   → .Do(音效服务.PostEvent)

@@ -3,13 +3,6 @@
 //
 // 位置：Assets\Revolution.Demo\RevActionSequence.Demo\
 //
-// 【王者原体系怎么做的】
-//   Scene\DimensionNpcCamera.cs:44-143（InteractionObjectCamera 同理 49-123）
-//     StartCloseup(world, onUpdate, onComplete)：用 LeanTween 推近 FOV + 位移，
-//     同时隐藏 Player / Doll / HUDUI；StopCloseup 恢复。
-//   原体系这套"推近 → 等演出 → 恢复"是靠外部回调 onUpdate/onComplete 串起来的，
-//   一旦中途切场景/掉线，恢复逻辑就得靠调用方记得调 StopCloseup。
-//
 // 【本框架怎么表达同一件事，以及关键差别】
 //   ① "等演出播完"用 WaitUntil + **超时保护** —— 原体系 MoveActorTo 的 MoveCompleted
 //      永不置真导致序列永久卡死（05 文档 113 行记录过这类事故），这里有兜底；

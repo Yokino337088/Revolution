@@ -11,7 +11,9 @@
 
 🎮 **[RevGame（围棋大作战）](https://github.com/Yokino337088/RevGame) 是公开的实践工程，不是一张商业案例海报。** 六章远征、棋盘、Boss、无尽和剧情都有对应源码；怎么接框架、怎么测、哪里失败、怎样回到框架修复，都有入口可追。你既可以[先玩游戏](https://yokino337088.github.io/RevGame/)，也可以沿[新手代码导读][rg-code-guide]学习。 [RevGame 项目与作者说明][rg-project]
 
-[![框架面向 Unity 2022.3](https://img.shields.io/badge/Unity-2022.3-blue?logo=unity&logoColor=white)](RevolutionFrameWork_Unity/Assets/Revolution/package.json)
+[![框架面向 Unity 2021.3 及以上](https://img.shields.io/badge/Unity-2021.3%2B-blue?logo=unity&logoColor=white)](RevolutionFrameWork_Unity/Assets/Revolution/package.json)
+
+框架发行包的目标下限是 **Unity 2021.3 LTS，使用 .NET Standard 2.1**。国际版、支持同组 API 的国内编辑器和 Unity 6 可以沿用各自项目的 Editor 版本。仓库自带验收工程仍固定它的开发版本。新工程可直接通过 UPM 安装，或把框架放在 `Assets` 中。跨版本以干净工程导入检查为证，原生构建模块与平台 AB 继续按目标 Editor 和平台的要求准备。 [安装与版本覆盖](RevolutionFrameWork_Unity/Assets/Revolution/README.md#安装与版本覆盖)
 [![自动化工具需要 Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](Revolution.RevCLI/README.md)
 [![MIT 许可](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 

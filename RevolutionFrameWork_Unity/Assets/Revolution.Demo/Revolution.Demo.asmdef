@@ -2,7 +2,8 @@
     "name": "Revolution.Demo",
     "rootNamespace": "Revolution.Demo",
     "references": [
-        "Revolution.Runtime"
+        "Revolution.Runtime",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
