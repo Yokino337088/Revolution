@@ -4,7 +4,7 @@ RevAsset 是 Revolution 的可选资源后端。它用 Unity 原生 AssetBundle 
 
 ## 安装和首次出包
 
-需要 Unity 2022.3 LTS 与含 RevAsset 后端装配 API 的 Revolution 框架。放入 `Assets/Revolution.RevAsset`，或在 Package Manager 添加 Git URL `https://github.com/Yokino337088/Revolution.git?path=/RevolutionFrameWork_Unity/Assets/Revolution.RevAsset#main`。框架可以从本仓库的原生 package 导出安装。
+需要 Unity 2021.3 LTS 或更高版本，以及含 RevAsset 后端装配 API 的 Revolution 本体。先导入同一发行记录里的 `Revolution.unitypackage`，再从 [Releases](https://github.com/Yokino337088/Revolution/releases) 导入 `Revolution.RevAsset.unitypackage`。使用 UPM 时，可在 Package Manager 添加 `https://github.com/Yokino337088/Revolution.git#revasset`。 [RevAsset 独立分支](https://github.com/Yokino337088/Revolution/tree/revasset)
 
 1. 打开 `Revolution.Tools → 资源 → RevAsset`，在「项目设置」选择 RevAsset。第一次可开启「编辑器模拟」。
 2. 在「分包规则」设置资源目录并点「预览分包」。用「原生包」和「逻辑地址」分别核对包的归属及业务使用的地址。
