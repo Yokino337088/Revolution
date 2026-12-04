@@ -41,6 +41,7 @@ class Product:
 PRODUCTS = {
     "core": Product("Revolution.unitypackage", unity="Revolution"),
     "gal": Product("Revolution.Gal.unitypackage", unity="Revolution.Gal"),
+    "showtime": Product("Revolution.ShowTime.unitypackage", unity="Revolution.ShowTime"),
     "hotupdate": Product("Revolution.HotUpdate.unitypackage", unity="Revolution.HotUpdate"),
     "revasset": Product("Revolution.RevAsset.unitypackage", unity="Revolution.RevAsset"),
     "revcli": Product("Revolution.RevCLI.zip", ("Revolution.RevCLI",)),

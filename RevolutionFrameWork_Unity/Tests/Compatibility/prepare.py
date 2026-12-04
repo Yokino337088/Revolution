@@ -6,12 +6,13 @@ from pathlib import Path
 import shutil
 
 
-# 四个发行包各有正式包名，在 UPM 验收中按嵌入包安装。
+# 每个发行包各有正式包名，在 UPM 验收中按嵌入包安装。
 PACKAGES = {
     "Revolution": "com.yokino.revolution",
     "Revolution.Gal": "com.revolution.gal",
     "Revolution.HotUpdate": "com.revolution.hotupdate",
     "Revolution.RevAsset": "com.revolution.revasset",
+    "Revolution.ShowTime": "com.revolution.showtime",
 }
 # 这些 Unity 内置模块用于编译框架能力；宿主无需复制原来示例工程的第三方包。
 MODULES = ("animation", "assetbundle", "audio", "director", "imageconversion", "imgui", "jsonserialize",

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>演出系统 · Revolution</title>
+<style>
+:root{color-scheme:light;--paper:#f5f3e9;--ink:#182b28;--deep:#17463c;--line:#c6d3c6;--gold:#a57437}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 "Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:980px;margin:0 auto;padding:48px 26px 72px}
+h1{color:var(--deep);font-size:clamp(2.4rem,5vw,3.3rem);line-height:1.2;margin:0 0 22px}
+h2{color:var(--deep);border-top:1px solid var(--line);padding-top:1.4rem;margin-top:2.4rem}
+a{color:#07594e;text-underline-offset:.2em}
+img{display:block;width:auto;max-width:100%;height:auto;border-radius:8px}
+pre{background:#142e29;color:#f2f6ef;border-radius:8px;padding:16px;overflow:auto;font:14px/1.65 Consolas,monospace}
+code{font-family:Consolas,monospace}
+table{width:100%;border-collapse:collapse;background:#fbfaf2}
+th,td{padding:10px 12px;border:1px solid var(--line);text-align:left;vertical-align:top}
+th{border-top:3px solid var(--gold)}
+em{color:#36534c}
+</style>
+</head>
+<body><main>
+<h1 id="section">演出系统</h1>
+<p>🎬 <strong>从一个物体出发，用几行 C# 写入场、待机和退场。</strong> 同一份 ShowTime 蓝图可换演员、相机和特效，两维和三维项目沿用一套播放器。本文从第一次看到物体移动开始，再接换装、声音、退出和自动验收。</p>
+<p><img src="media/showtime-2d.jpg" alt="2D 样板实际入场画面" /></p>
+<p><em>Unity 2022.3.15f1c1 的实际 Game View。0.50 秒时，精灵从左侧向中心移动，正交镜头的半高从 6 缩到 5.75。</em></p>
+<h2 id="section-1">安装并让第一个物体移动</h2>
+<p>🧰 <strong>先装 Revolution 核心，再装 ShowTime。</strong> 在 Package Manager 的 Git URL 输入下列地址。使用发行版时依次导入 <code>Revolution.unitypackage</code> 和 <code>Revolution.ShowTime.unitypackage</code>。仓库源码工程已包含两者。</p>
+<pre><code class="language-text">https://github.com/Yokino337088/Revolution.git#package
+https://github.com/Yokino337088/Revolution.git#showtime
+</code></pre>
+<p>🟢 在有相机的场景放一个立方体或精灵，把下面脚本挂到它身上。<strong>按 Play，物体会从本地 X=-2 移到 0。</strong> 停用脚本或离开场景会归还播放前的本地位置。</p>
+<pre><code class="language-csharp">using Revolution.ShowTime;
+using UnityEngine;
+
+public sealed class FirstShow : MonoBehaviour
+{
+    // 一份蓝图存入静态字段，反复播放时直接复用。
+    private static readonly RevShowTimeProgram Opening = RevShowTime.Create(&quot;第一次入场&quot;)
+        .Entrance(1, lane =&gt; lane.Move(&quot;actor&quot;, 0, 1, Vector3.left * 2, Vector3.zero))
+        .Build();
+
+    // 这个组件负责持有和释放播放器。
+    private RevShowTimePlayer player;
+
+    private void OnEnable()
+    {
+        player = RevShowTime.Open(gameObject);
+        player.Play(Opening, new RevShowTimeBindings().Set(&quot;actor&quot;, transform));
+    }
+
+    private void OnDisable() =&gt; player?.Dispose();
+}
+</code></pre>
+<ul>
+<li>🧩 <code>Entrance(1, ...)</code> 给入场一秒。轨道参数中的 <code>0, 1</code> 是段内起点和持续时间。时间统一用秒，<code>Vector3</code> 使用物体父节点的本地坐标。</li>
+<li>🔌 <code>&quot;actor&quot;</code> 是插槽名，相当于给蓝图留一个插孔。用 <code>Set</code> 告诉播放器本轮插的是真正哪个 Transform。</li>
+<li>🧹 第一段跑完会停在末帧。退出时 <code>Dispose</code> 解开本次写入并归还原值。用过 <code>Stop</code> 的播放器可以重新接单。</li>
+</ul>
+<h2 id="section-2">加入相机、待机和退场</h2>
+<p>🎥 <strong>在同一阶段声明的轨道共享同一个时钟。</strong> 让相机推进与演员移动从第 0 秒同时开始。2D 正交相机把 <code>FieldOfView</code> 换成 <code>OrthographicSize(&quot;camera&quot;, 0, 2, 6, 4)</code>。正交尺寸指画面一半的世界高度，透视 FOV 指垂直视野角。</p>
+<pre><code class="language-csharp">var take = RevShowTime.Create(&quot;入场和离台&quot;)
+    .Entrance(2, shot =&gt; shot
+        .Move(&quot;actor&quot;, 0, 2, Vector3.left * 2, Vector3.zero)
+        .FieldOfView(&quot;camera&quot;, 0, 2, 50, 38))
+    .Idle(1.4, shot =&gt; shot
+        .Move(&quot;actor&quot;, 0, 0.7, Vector3.zero, Vector3.up * 0.2f)
+        .Move(&quot;actor&quot;, 0.7, 0.7, Vector3.up * 0.2f, Vector3.zero))
+    .Exit(0.6, shot =&gt; shot.Scale(&quot;actor&quot;, 0, 0.6, Vector3.one, Vector3.zero))
+    .Build();
+
+player.Play(take, new RevShowTimeBindings().Set(&quot;actor&quot;, actor).Set(&quot;camera&quot;, camera));
+</code></pre>
+<p><img src="media/showtime-3d.jpg" alt="3D 样板实际入场画面" /></p>
+<p><em>3D 实际 Game View。入场 0.50 秒，演员本地 X=-1.125，透视 FOV 为 48.5°。</em></p>
+<p>🧭 入场完成会自动进待机。待机默认循环，想让它自然停住就写 <code>loop: false</code>。<strong>离开展台要先决定是否播放退场。</strong> <code>Exit()</code> 播完会清理，<code>Stop()</code> 立即还原。调用 <code>Pause()</code> 和 <code>Resume()</code> 可冻结及恢复舞台。等玩家确认、切场或提交玩法结果的顺序由宿主掌握，可以用 RevSequence 编排几份 ShowTime 演出。</p>
+<h2 id="section-3">换演员、换整段或定点预览</h2>
+<p>🔄 <strong>蓝图可以复用，目标和运行状态属于每次播放。</strong> 新演员加载完成后创建新绑定，在主线程调用 <code>Play</code>。两路展示并行时分别创建播放器，并给它们不同的可写目标。</p>
+<pre><code class="language-csharp">var next = new RevShowTimeBindings().Set(&quot;actor&quot;, newActor).Set(&quot;camera&quot;, camera);
+player.Play(take, next, keepPosition: true); // 用新演员重建当前阶段的同一秒。
+player.Seek(RevShowTimePhase.Idle, 0.25);      // 定到待机 0.25 秒，用于构图检查。
+</code></pre>
+<p><img src="media/showtime-swap.gif" alt="实际 Game View 连帧合成的热换动画" /></p>
+<p><em>同一场 Play 以 0.18 秒逐步推进，录制 14 帧。第 6 帧调用实际换演员命令，颜色变化后仍继续开场。</em></p>
+<p>🧩 <strong>缺槽位、对象类型错误和相机投影不符在接管之前被拦截，旧演员照常播放。</strong> 合法的换绑先归还旧会话，再读取新目标的基线。新配置的自定义采样函数抛错时，会话进入 Faulted，并尽力释放已经接管的资源。新蓝图缺少原阶段时，从入场零秒开始。</p>
+<p>🕰️ <code>Seek</code> 用已声明的阶段和该段范围内的秒数，可跳过旧声音和回调后重建画面。自动时钟支持游戏时间、独立时间和 DSP 时间。编辑器或自动化按固定步长重放时，打开播放器传入 <code>RevShowTimeClock.Manual</code>，再调用 <code>Advance(秒数)</code>。</p>
+<h2 id="section-4">把声音、动画和材质接上</h2>
+<table>
+<thead>
+<tr>
+<th>需要控制的对象</th>
+<th>轨道与绑定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>演员、道具与挂点</td>
+<td><code>Move</code>、<code>Scale</code>、<code>Rotate</code> 绑定 Transform。想让镜头和背景固定就分别绑定各自根节点</td>
+</tr>
+<tr>
+<td>2D 精灵和界面</td>
+<td><code>Tint</code> 绑定 SpriteRenderer，<code>Fade</code> 绑定 CanvasGroup</td>
+</tr>
+<tr>
+<td>已制作的动作</td>
+<td><code>Animation</code> 绑定独占 Animator，接收非 Legacy AnimationClip。图停止后归还记录过的本地骨骼变换与事件开关</td>
+</tr>
+<tr>
+<td>品牌色、溶解与发光</td>
+<td><code>ShaderFloat</code> 绑定 Renderer 的实际槽，通过 RevShader 暂存覆盖，停止时还原原属性块</td>
+</tr>
+<tr>
+<td>烟花与粒子</td>
+<td><code>Particles</code> 绑定专属 ParticleSystem，给一个确定种子。回退再采样同一秒可核对真实粒子数量</td>
+</tr>
+<tr>
+<td>已登记的音效</td>
+<td><code>Sound</code> 调用 RevSound，暂停、定位、退场及停止均可归还演出持有的句柄</td>
+</tr>
+<tr>
+<td>自定义效果或声音</td>
+<td><code>Value</code> 提供属性读取、写入和插值；<code>ScopedCue</code> 的回调返回清理函数</td>
+</tr>
+</tbody>
+</table>
+<p>🎧 <strong>声效与画面可以从同一演出时钟触发。</strong> 普通 <code>Sound</code> 按播放帧执行。需要两路音源做到样本级同步时，先取同一 DSP 起点并由音频宿主安排预排程。暂停或换绑会停止本会话里仍持有的事件音轨。定位时建立动画和参数，过去的通知不会再响一遍。</p>
+<p>🧹 <strong>谁打开，就由谁关。</strong> 界面关闭调用 <code>Dispose</code>；游戏域可用 <code>scope.Own(RevShowTime.Open(owner))</code> 统一归还。多个并行演出各持自己的对象。自定义通知不在同一回调栈里切换播放器，先让回调结束。已有 Legacy 动作可以由项目的视觉适配器采样并按自身生命周期归还。</p>
+<h2 id="section-5">从真实入口验收</h2>
+<p>🔎 <strong>“没有调查，没有发言权”</strong>。截图可以证实当时画了什么，状态回执再证实播到哪一步、音源是否在播、退场有没有把东西留下。本轮在 Unity 2022.3.15f1c1 的 Built-in、D3D11 环境跑了 2D 和 3D 样板。</p>
+<p><img src="media/showtime-idle-3d.jpg" alt="3D 样板实际待机画面" /></p>
+<p><em>同一 3D 舞台在待机 0.25 秒的 Game View。镜头已完成开场轨，演员进入待机。</em></p>
+<ol>
+<li><p>🧪 在框架工程进入 <code>Assets/Scenes/SampleScene.unity</code> 的 Play。若用终端，设 <code>$rev</code> 为实际 <code>Revolution.RevCLI/rev.py</code> 路径，<code>$project</code> 为目标 Unity 工程绝对路径，然后执行：</p>
+<pre><code class="language-powershell">python $rev --project $project --mode live editor play --scene Assets/Scenes/SampleScene.unity
+python $rev --project $project --mode live runtime start
+python $rev --project $project game gm &quot;演出/演示&quot; 3d
+python $rev --project $project showtime advance 0.5
+python $rev --project $project showtime state
+python $rev --project $project showtime seek Idle 0.25
+</code></pre>
+</li>
+<li><p>📋 <code>showtime state</code> 在第一次推进后应返回 <code>Entrance</code>、<code>seconds=0.5</code>、<code>cues=1</code>。再用 <code>演出/无效绑定</code> 验证旧会话保持，用 <code>演出/换演员</code> 看原演员被归还。自然待机后改变 FOV，记得分别核对镜头声明和实际出图相机。</p>
+</li>
+<li><p>🤖 Agent 用 RevMCP <code>rev_discover</code> 发现 <code>game / showtime.state</code> 与 <code>game / showtime.control</code>。例如 <code>{&quot;operation&quot;:&quot;seek&quot;,&quot;phase&quot;:&quot;Idle&quot;,&quot;seconds&quot;:0.25}</code>。样板启动后可运行 <code>Skills/revolution-showtime/scripts/showtime_plan.py 3d</code>，将输出交给 <code>rev_mcp.py run -</code>。</p>
+</li>
+<li><p>🧹 最后执行 <code>演出/清理演示</code>，关闭本次启动的 runtime 和 Play。项目自己的测试入口通过 <code>RevShowTimeAutomation.Attach(player)</code> 注册，离开时 Dispose 该对象和播放器。 <a href="../../Skills/revolution-showtime/references/automation.md">自动化接口与完整 GM 命令</a></p>
+</li>
+</ol>
+<h2 id="section-6">第一次卡住时怎么查</h2>
+<p>🔍 <strong>“着重调查研究，从实际出发”</strong>。先读快照里的 <code>status</code>、<code>phase</code> 和 <code>seconds</code>，再去改轨道。只看画面猜是谁推进时间，很容易把镜头调一圈又调回原处。</p>
+<table>
+<thead>
+<tr>
+<th>现场</th>
+<th>先查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开 Play 后物体不动</td>
+<td>组件是否启用，<code>Play</code> 是否报槽位缺失，时钟是否是需要显式 Advance 的 Manual</td>
+</tr>
+<tr>
+<td>画面跑了，视角没变</td>
+<td>镜头轨道绑定的是不是出图相机，正交和透视是否用对</td>
+</tr>
+<tr>
+<td>拖到以前的秒数没重复播声音</td>
+<td>定位按设计不重触发通知。重播入场或用手动推进越过对应标记</td>
+</tr>
+<tr>
+<td>退出还有光效或音轨</td>
+<td>查看是否有别的组件仍在自驱动同一对象，检查自定义通知是否返回了清理函数</td>
+</tr>
+<tr>
+<td>GM 或 MCP 查不到 ShowTime</td>
+<td>先进入允许测试的 Play，装配并 Attach 真实播放器，再重新发现</td>
+</tr>
+<tr>
+<td>组件写了颜色却没有变化</td>
+<td>查看实际 Renderer 槽位、Shader 参数和渲染 Pass，使用当前项目的画面验证入口</td>
+</tr>
+</tbody>
+</table>
+<p>📎 <a href="https://github.com/Yokino337088/Revolution/tree/main/RevolutionFrameWork_Unity/Assets/Revolution.ShowTime">查看实现与可执行样板</a> · <a href="https://github.com/Yokino337088/Revolution/blob/main/RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevShowTime.Demo/ShowTimeDemo.cs">查看 2D／3D 样板源码</a></p>
+</main></body></html>

@@ -25,6 +25,7 @@
 | 运行数据的快照、通知、版本、寿命与保存 | `RevModel`、`RevModelView<T>` | 数据结构、写入许可、原有存档格式和默认值。 [RevModel 使用说明](../数据模型/RevModel使用说明.md) |
 | UI / 资源 / 对象池 / 配置 | `RevUI`、`RevResManager`、`RevPool`、`RevDataTableManager` | 面板及数据、资源路径、业务配置 |
 | 通知 / 时间 / 每帧 / 异步 / 动作 | `RevEvent`、`RevTimer`、`RevMono`、`RevTask`、`RevSequence` | 事件语义、任务取消、演出规则 |
+| 入场、待机与退场的视觉播放 | 可选扩展 `RevShowTime` | 用 C# 声明轨道，绑定角色、镜头或 UI，由宿主或域接管回收。 [演出系统](../演出系统/演出系统使用说明.md) |
 | 输入 / 音频 / 观察 | `RevInput`、`RevSound`、`RevLog` | 绑定与交互、日志标签、失败处理 |
 | 可观测业务测试入口 | `RevGM.Register`、`RevGM.Execute`、`RevGMResult` | 有权限边界的业务测试命令与断言 |
 

@@ -27,6 +27,11 @@ public static class RevCompatibilityProbe
         RequireType("Revolution.Gal.RevGal, Revolution.Gal");
         RequireType("Revolution.HotUpdate.RevHotUpdate, Revolution.HotUpdate");
         RequireType("Revolution.RevAsset.RevAsset, Revolution.RevAsset");
+        Type showtime = RequireType("Revolution.ShowTime.RevShowTime, Revolution.ShowTime");
+        if ((mode == "upm") != (PackageInfo.FindForAssembly(showtime.Assembly) != null))
+        {
+            throw new InvalidOperationException("ShowTime 未从本轮指定的安装位置编译。");
+        }
         RequireType("Revolution.Editor.ABBuildSetting, Revolution.Editor");
         if (Resources.Load<GameObject>("RevUIPrefab/RevUICanvas") == null)
         {

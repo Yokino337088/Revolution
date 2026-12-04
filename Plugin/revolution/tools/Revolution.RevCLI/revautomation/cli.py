@@ -159,6 +159,15 @@ def _build_parser():
             command.add_argument("name", help="游戏能力 id，例如 ui.click")
             command.add_argument("--json", type=Path, help="参数 JSON 文件")
             command.add_argument("--set", action="append", default=[], metavar="KEY=JSON")
+    showtime = sub.add_parser("showtime", help="控制已登记的 ShowTime 演出并读取状态")
+    showtime_ops = showtime.add_subparsers(dest="operation", required=True)
+    for operation in ("state", "pause", "resume", "seek", "advance", "exit", "stop"):
+        command = showtime_ops.add_parser(operation)
+        command.add_argument("--session", help="独立 Player 的会话目录")
+        if operation == "seek":
+            command.add_argument("phase", choices=("Entrance", "Idle", "Exit"))
+        if operation in ("seek", "advance"):
+            command.add_argument("seconds", type=float, help="阶段或推进的秒数")
     families = {}
     for spec in read_json(ROOT / "commands.json")["actions"]:
         family, operation = spec["id"].split(".", 1)
@@ -807,6 +816,19 @@ def main(argv=None):
                         payload[key] = value
             result = game.run(args.operation, args.project, args.session, args.timeout, args.confirm,
                               getattr(args, "name", None), getattr(args, "values", ()), payload, getattr(args, "query", None))
+        elif args.family == "showtime":
+            from . import game
+            # 使用同一运行时会话和 Schema，不在命令行维护第二份演出状态。
+            payload = {}
+            name = "showtime.state"
+            if args.operation != "state":
+                name = "showtime.control"
+                payload["operation"] = args.operation
+                if args.operation in ("seek", "advance"):
+                    payload["seconds"] = args.seconds
+                if args.operation == "seek":
+                    payload["phase"] = args.phase
+            result = game.run("call", args.project, args.session, args.timeout, args.confirm, name, (), payload)
         elif args.family == "player":
             from . import player
             payload = dict(directory=args.directory)

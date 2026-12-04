@@ -1,0 +1,6 @@
+{
+  "name": "Revolution.ShowTime",
+  "rootNamespace": "Revolution.ShowTime",
+  "references": ["Revolution.Runtime"],
+  "autoReferenced": true
+}

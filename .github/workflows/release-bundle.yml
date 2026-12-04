@@ -27,6 +27,10 @@ jobs:
     needs: source
     uses: ./.github/workflows/release-gal.yml
 
+  showtime:
+    needs: source
+    uses: ./.github/workflows/release-showtime.yml
+
   hotupdate:
     needs: source
     uses: ./.github/workflows/release-hotupdate.yml
@@ -73,7 +77,7 @@ jobs:
 
   publish:
     name: 核对并公开本轮全部成品
-    needs: [core, gal, hotupdate, revasset, revcli, revmcp, skills, plugins, android-tools, android-desktop, excel, cloud, android-apk]
+    needs: [core, gal, showtime, hotupdate, revasset, revcli, revmcp, skills, plugins, android-tools, android-desktop, excel, cloud, android-apk]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

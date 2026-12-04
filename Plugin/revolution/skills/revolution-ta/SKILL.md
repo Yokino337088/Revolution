@@ -17,6 +17,7 @@ description: 在 Unity 与 Revolution 项目中从零设计和制作角色展示
 | 当前工作 | 读取入口 |
 |---|---|
 | 设计或复刻角色展示、分镜、过场、灯光、声音与待机 | [角色展示的设计与移植](references/showcase-production.md) |
+| 用纯 C# 在 2D／3D 播演出、重绑角色、固定秒数取样 | [ShowTime](../revolution-showtime/SKILL.md) |
 | 安装模板、自动生成场景、GM 取样与同机位对拍 | [展示工具的生成与验收](references/showcase-automation.md) |
 | C# 按状态改变 Shader 参数、共享材质隔离、对象回池 | [RevShader 参数绑定](../revolution-framework/references/revshader.md) |
 | 新增 Shader、调整材质或复用一个视觉效果 | [Shader 与材质制作](references/shader-and-material.md) |

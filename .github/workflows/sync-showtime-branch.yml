@@ -1,0 +1,40 @@
+name: 发布 Revolution.ShowTime 扩展包
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'RevolutionFrameWork_Unity/Assets/Revolution.ShowTime/**'
+      - '.github/workflows/sync-showtime-branch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-revolution-showtime
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: 构建并核验本轮发布的扩展安装包
+        run: python -B Tools/Release/release.py pack showtime dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: revolution-release-showtime
+          path: dist/Revolution.ShowTime.unitypackage
+          if-no-files-found: error
+      - name: 导出并发布 showtime 分支
+        run: |
+          package=$(git subtree split --prefix=RevolutionFrameWork_Unity/Assets/Revolution.ShowTime HEAD)
+          git cat-file -e "$package:package.json"
+          git push origin "$package:refs/heads/showtime"
