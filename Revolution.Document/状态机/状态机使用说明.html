@@ -225,6 +225,8 @@ PaintSpriteFrame(attackStart &gt;= 0 ? action : 0, age, frameFraction, jumpSprit
 
 <section id="stability-fix-20261016"><h2>运行稳定性修复 · 2026-10-16</h2><p>轻量和重量状态机的 StateChanged 按订阅者隔离并记录异常，后续监听者继续执行，已完成的状态切换不回滚。重量状态机日志 Sink 异常也被隔离。通知快照会产生委托数组分配。</p><p>详见<a href="../问题审查/Revolution框架问题修复记录_2026-10-16.html">问题修复记录</a>（包含编译结果与未运行验证范围）。</p></section>
 
+<p>重量状态机直接调用状态的 <code>OnUpdate</code>、<code>OnFixedUpdate</code>、<code>OnLateUpdate</code>、<code>OnEnter</code> 和 <code>OnExit</code>，只有回调抛异常时才组装错误上下文。Unity Editor 中，普通切换日志按 <code>RevLogLevel.Debug</code> 和 <code>StateMachine</code> 标签输出。设置了 <code>RevHeavyFSMLog.Sink</code> 的项目仍可接收诊断，状态历史可通过 <code>GetHistory()</code> 查询。</p>
+
 
   <nav class="toc">
     <ol>
