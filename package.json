@@ -1,0 +1,16 @@
+{
+  "name": "com.revolution.showtime",
+  "displayName": "Revolution.ShowTime",
+  "version": "0.1.0",
+  "unity": "2021.3",
+  "description": "Revolution 的纯代码 2D / 3D 演出扩展。提供可重绑的阶段时间轴、镜头、动画、音效和开发态自动化。",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/Yokino337088/Revolution/wiki/演出系统",
+  "dependencies": {
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.director": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0",
+    "com.unity.modules.ui": "1.0.0"
+  }
+}
