@@ -22,6 +22,9 @@ ROUTES = (
     ("revolution-ta", "角色展示、演出、画面和 Shader",
      r"shader|hlsl|渲染|特效|材质|纹理|贴图|图集\s*uv|粉屏|透明排序|画面穿帮|"
      r"角色展示|皮肤展示|入场演出|待机镜头|展示复刻|\bvfx\b|\bmaterial\b|\btexture\b|sprite\s*atlas"),
+    ("revolution-showtime", "纯代码演出、换绑、时钟与播放自动化",
+     r"(?<![a-z0-9_-])(?:revolution\.showtime|revshowtime|showtime)(?![a-z0-9_-])|"
+     r"演出系统|纯代码.{0,10}演出|演出.{0,10}(热插拔|时间轴)"),
     ("revolution-gal", "Gal 节点、剧情会话与宿主",
      r"(?<![a-z0-9_-])(?:revolution\.gal|revgal|gal)(?![a-z0-9_-])|视觉小说"),
     ("fantasy-net", "Fantasy 协议、Scene、Session 和 FTask",
@@ -68,6 +71,7 @@ NEGATIVE = (
 ALIASES = {
     "revolution-revasset": ("revasset", "revolution.revasset"),
     "revolution-gal": ("gal", "revgal", "revolution.gal"),
+    "revolution-showtime": ("showtime", "revshowtime", "revolution.showtime"),
     "revolution-automation-tester": ("scenario", "revcli scenario"),
 }
 FENCED_CODE = re.compile(r"(?ms)^[ \t]*(?:\x60{3,}|~{3,})[^\n]*\n.*?(?:^[ \t]*(?:\x60{3,}|~{3,})[ \t]*$|\Z)")

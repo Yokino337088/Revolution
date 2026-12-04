@@ -1,0 +1,19 @@
+---
+name: revolution-showtime
+description: 在 Revolution 中编写、接入、热换和实测 ShowTime 的纯代码 2D／3D 演出。适用于角色、道具、镜头、待机、退场、动画、材质、粒子及用 RevCLI 或 MCP 做可复现的分镜验收。
+---
+
+# Revolution.ShowTime 纯代码演出
+
+只控制演出拥有的场景对象和声音。业务流程用既有 FSM、RevScene、RevScope；视觉播放由 ShowTime 接管一份可归还的会话。已有导演系统也可以继续使用项目自己的正式运行路径。
+
+1. 读目标 AGENTS.md，确定平台、玩家入口、最终构图、阶段与退出政策。若从既有展示移植，先看 [技术美术分镜和验证](../revolution-ta/references/showcase-production.md)。
+2. 在加载期用 `RevShowTime.Create(...).Entrance(...).Idle(...).Exit(...).Build()` 缓存蓝图。段内秒数从零算，声明可并行。2D 选择 Sprite、正交尺寸或 CanvasGroup 参数；3D 选择本地变换、透视 FOV、实际动画和灯材质写入。避免同一 Animator 在同一时刻被另一个驱动器接管。
+3. 用 `RevShowTime.Open(宿主)`、`RevShowTimeBindings.Set(槽名, 实物)` 和 `player.Play` 装配。多个实例共用蓝图，各持有自己的目标。换演员先验槽位再调用 `Play(新蓝图或原蓝图, 新绑定, keepPosition: true)`。宿主关闭时 `Dispose`，或把播放器交给 `RevScopeHandle.Own`。
+4. 把 `Pause`、`Resume`、`Seek`、`Exit` 与 `Stop` 接给玩家实际入口。通知与声效用 `Cue`、`ScopedCue`、`Sound`，定位只重建该时刻的画面。回调需要自动清理时显式归还句柄。音频需要样本级精度时核对 DSP 排程，而非按动画帧号推算。
+5. 开发态绑定 `RevShowTimeAutomation.Attach(player)` 并归还该注册对象。从在线目标发现 `showtime.state`、`showtime.control` 和 `演出/` GM。使用 [计划工具](scripts/showtime_plan.py) 生成样板验收序列，实际断言阶段、镜头、声源、换绑和退出。自定义工程沿玩家的正式入口准备播放器，并替换演示步骤。
+6. 编译和真实 Play 走 [编辑器入口](../revolution-unity-editor/SKILL.md) 与 [验收流程](../revolution-ai-automation/SKILL.md)。记录目标工程、当前版本、样本和清理。确认正常与坏绑定都能回到预期状态，禁止用脚本写预期结果来造通过。
+
+- [从零接入与常见故障](references/quickstart.md)
+- [命令、阶段和测试边界](references/automation.md)
+- [完整使用说明](https://github.com/Yokino337088/Revolution/blob/main/Revolution.Document/演出系统/演出系统使用说明.md)
