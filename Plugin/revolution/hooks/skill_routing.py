@@ -15,8 +15,9 @@ FEATURE_TEST_GUIDANCE = (
 
 # 按职责排列。术语命中只是候选，主技能和实际执行顺序仍由本轮任务决定。
 ROUTES = (
-    ("revolution-framework", "业务门面、状态所有者和生命周期",
+    ("revolution-framework", "业务门面、状态所有者、离线回归与 CI 交付",
      r"rev(?:ui|scope|model|task|services|event|scene|pool|resmanager|initialize)\b|"
+     r"\bgithub\s+actions\b|\.github[/\\]+workflows\b|流水线|离线(?:规则|回归)|发布门禁|"
      r"\bfsm\b|业务门面|游戏玩法|新增玩法|战斗逻辑|boss.{0,8}(?:阶段|行为|规则)|"
      r"流程切换|切场(?:景)?|存档|storybook|胜利剧情|普通过场|弹窗|面板|手牌|棋子|连点|原生\s*ab\b"),
     ("revolution-ta", "角色展示、演出、画面和 Shader",

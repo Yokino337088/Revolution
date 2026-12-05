@@ -4,7 +4,7 @@ Unity 路径相对 Assets。只选择当前任务需要的现有证明。正式�
 
 ## 本轮先定位的入口
 
-- 仓库 `.github/workflows/revgame-policy.yml` 和 `tools/RevPolicy/check.py` 是规范检查。修改代码或资产先查工作区，准备提交用 `--staged` 核对应索引。框架包、已有项目生成路径、资源 `.meta` 与业务源文件分别维护其来源。
+- 仓库规范检查和离线回归以 [RevGame 工作流索引](https://github.com/Yokino337088/RevGame/blob/main/.codex/skills/revgame-development/references/github-actions.md) 为准。迁移到其它工程时沿用 [CI 和回归方法](github-actions-and-regression.md)，按目标工程的规则、SDK 与发布入口适配。
 - 仓库 `tools/sync-framework.ps1`、项目的 `Assets/Revolution/PACKAGE_VERSION.txt` 及 `.agents/plugins/marketplace.json` 各自记录框架快照与插件来源。框架从自己的源码发布，RevGame 对照准确发布 SHA 读取正式包，保留项目生成的 ResMap、资源路径和声音路径。业务改动及试测留在实际项目。工具、Skill 和运行库根据真实安装版本共同核查。
 - 先发现公开能力及真实环境。编辑态完整刷新、请求重编、等待并核对本次编译 requestId 和 Error；每次域重载后重新发现。无需启 Play 的资产、映射、Prefab 接线做只读验证。当前应用用户有未保存资产或 Play 时先保全状态。
 
