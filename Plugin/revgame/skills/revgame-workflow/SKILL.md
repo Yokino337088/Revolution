@@ -1,11 +1,11 @@
 ---
 name: revgame-workflow
-description: 在 RevGame 围棋大作战仓库按用户意图选用项目与框架技能，覆盖玩法、UI、资源、Boss 特效、真机性能、缺陷回归和 Wiki。保留 RevGame 的工具通道与项目规范。
+description: 在 RevGame 围棋大作战仓库按用户意图选用项目与框架技能，覆盖玩法、UI、资源、Boss 特效、真机性能、缺陷回归、离线规则回归、GitHub Actions 和 Wiki。
 ---
 
 # RevGame 项目入口
 
-**验收通过后按授权直接推送，游戏出包由用户在 GitHub Actions 手动启动。** 本轮目标平台的新版 AB、资源映射和构建清单随对应源码、资产一起推送。GameCI 从所选提交读取对应平台 AB。本地生成游戏包或代为触发游戏出包流水线，须用户本轮明确委托。详见项目根 `AGENTS.md` 的最高交付规范。
+**验收通过后按授权直接推送，游戏出包由用户在 GitHub Actions 手动启动。** 资源源码和 `.meta` 推送后，由 RevGame 的三端 AB 工作流校验、构建和回写。GameCI 从所选提交读取对应平台 AB。本地生成游戏包或代为触发游戏出包流水线须用户本轮明确委托。详见项目根 `AGENTS.md` 的最高交付规范。
 
 用户直接说玩法现象、画面目标或验收任务时，先确认本轮目标，从项目的 `.codex/skills/revgame-development/SKILL.md` 及 `.codex/skills/revolution-workflow/SKILL.md` 选择主技能和后续阶段。例如“低端安卓测六章的 P95 并写 Wiki”要接真机、跑业务断言、采性能并写 Wiki。只做原生 AB 时查项目分包与 RevCLI。明确点名、排除和授权按本轮要求，局内玩法用已装的功能。
 
@@ -27,12 +27,12 @@ Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑
 
 功能完整性、缺陷定位和修复回归沿 `revgame-development` 的验收入口加载 `revolution-ai-automation`。覆盖本次需求对应的玩家路径、失败与重入，保留首轮实测、`code_refs`、修改建议、原断言复测和相关回归。原始证据按项目约定放 `.codex/work/`。
 
+改远征规则、排查 CI 红灯或查 GitHub Actions 的入口，使用 [插件内的 CI 与回归指引](references/github-actions.md)。完整目录与命令以项目 `.codex/skills/revgame-development/references/github-actions.md` 为准。
+
 功能需要进游戏自动化验收时，等关键结果稳定后抓真实截图。交付回复直接展示图片，并写清改动和图中能看到的验收结果。
 
 写代码或移动资产后，从 RevGame 根运行 `python tools/RevPolicy/check.py`。准备提交时用 `--staged` 检查索引。资源改动经过 Unity 的 `GameResourceUsage.Validate` 和本轮约定的资源验收。用现有 AB 验收时，确认包中包含本次改动。
 
 导入前查 RevGame 中现有资源、逻辑路径、图集和 AB。大厅、战斗与 Gal 共用的资源沿用现有资产，只补真正缺少的项。对同一目标平台，同一资源只保留一份生产资产和一个实体 AB。其他包或模块通过依赖复用。图集和分包变更按项目资源专题核对重复导入、隐式重复依赖与实际包体积。
 
-本轮交付的平台需要刷新 AB 时，加载 RevGame 项目的 Unity 与资源专题。先验证项目分包与图集，再通过 Revolution 的 `ab.build-incremental` → `ab.check-map` → `ab.publish-incremental` 串行执行，三步使用相同的显式 BuildTarget。读取回执确认实际替换数，核对清单与 SHA-256 后与对应改动一并推送。Windows Editor 冷启动验证用 StandaloneWindows64。
-
-构建成功且 `data.rebuildReason` 非空时，本次已经强制全量。记录原因，继续同平台映射检查和发布。遇到构建未完成、平台不符或校验不一致导致发布被拒时，按项目的增量 AB 配方检查工单并重建。发布回执用于确认实际替换数量。
+RevGame 的资源交付先在原工程验收源资源与分包，跟踪 `revgame-asset-bundles.yml` 的 Windows、Android、WebGL 构建与回写。需要真 AB 验收时，用回写的同版资源回原工程复测。其他本地或专项构建按项目规则与本轮明确授权执行。

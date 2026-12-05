@@ -89,6 +89,8 @@ class SkillRoutingTests(unittest.TestCase):
              ("fantasy-net", "revolution-ai-automation")),
             ("维护既有的 GM scenario 循环采样",
              ("revolution-automation-tester",)),
+            ("检查 GitHub Actions 的离线规则回归和发布门禁",
+             ("revolution-framework", "revolution-ai-automation")),
             ("Review a Shader on an Android real device, record frame time and run a smoke test",
              ("revolution-ta", "revolution-android-testing", "revolution-performance", "revolution-ai-automation")),
             ("确认 Revolution.RevAsset 的签名热更新与缓存回退",
@@ -120,6 +122,16 @@ class SkillRoutingTests(unittest.TestCase):
                 self.assertIn("用 RevGM.Register 注册 GM 指令", context)
                 self.assertIn("指令调用测试接口，供 AI 和用户使用", context)
                 self.assertIn("交付回复中直接展示验收截图", context)
+
+    def test_revgame_ci_prompt_resolves_project_skill(self):
+        """离线回归在 RevGame 工程中优先读工程技能，两个发行包都可装载 CI 参考。"""
+        framework_skill = self.revgame / ".codex/skills/revolution-framework/SKILL.md"
+        self.write(framework_skill, "框架 CI 与项目工作流")
+        names, context = self.prompt(REVGAME, self.game_project, r"修 .github\workflows 的远征全量回归")
+        self.assertIn("revolution-framework", names)
+        self.assertIn(framework_skill.as_posix(), context)
+        self.assertTrue((REVGAME / "skills/revgame-workflow/references/github-actions.md").is_file())
+        self.assertTrue((FRAMEWORK / "skills/revolution-framework/references/github-actions-and-regression.md").is_file())
 
     def test_explicit_names_come_first_and_respect_exclusions(self):
         """显式选择排首位。只用、排除或多次提及同一个技能都有确定结果。"""
