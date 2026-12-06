@@ -6,6 +6,7 @@
 // ============================================================
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -301,8 +302,11 @@ namespace Revolution.Editor
         {
             bool byName = !string.IsNullOrWhiteSpace(name);
             bool byTag = !string.IsNullOrWhiteSpace(tag);
+            // Unity 向帧调试器报告的占位名不是 ShaderLab 的 Name。只在编号吻合且源码确实未命名时采信它。
+            bool unnamed = index >= 0 && name == "<Unnamed Pass " + index.ToString(CultureInfo.InvariantCulture) + ">";
             var compatible = spans.Where(item => (subShader < 0 || item.SubShader == subShader)
                 && (!byName || string.Equals(name, item.Name, StringComparison.OrdinalIgnoreCase)
+                    || unnamed && item.Index == index && item.Kind == "Pass" && string.IsNullOrEmpty(item.Name)
                     || item.Kind == "UsePass" && (item.Name ?? "").EndsWith("/" + name, StringComparison.OrdinalIgnoreCase))
                 && (!byTag || string.Equals(tag, item.Tag, StringComparison.OrdinalIgnoreCase)));
             PassSpan[] exact = compatible.Where(item => item.Index == index).Take(2).ToArray();
