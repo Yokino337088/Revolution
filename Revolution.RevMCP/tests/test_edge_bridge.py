@@ -10,8 +10,11 @@ import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from revmcp.edge_bridge import Bridge, EXTENSION_ORIGIN, Handler
+sys.path[:0] = [str(ROOT), str(ROOT.parent / "Revolution.RevCLI")]
+from revmcp.backends import Hub
+from revmcp.edge_bridge import Bridge, EXTENSION_ORIGIN, Handler, TAB_ACTIONS
+from revmcp.schema import object_schema
+from revmcp.workflow import run
 
 
 class EdgeBridgeTests(unittest.TestCase):
@@ -43,7 +46,7 @@ class EdgeBridgeTests(unittest.TestCase):
             return json.load(response)
 
     def attach(self):
-        """模拟经面板确认后建立一份文档租约。"""
+        """模拟经面板确认后建立 Edge 浏览器连接。"""
         self.request("POST", "/edge/target", {"key": self.key})
 
     def submit(self, action, payload=None):
@@ -76,6 +79,7 @@ class EdgeBridgeTests(unittest.TestCase):
         self.assertEqual(result["sessionId"], self.bridge.session_id)
         self.assertIn("web.input", {entry["id"] for entry in result["data"]["actions"]})
         self.assertNotIn("runtime.screenshot", {entry["id"] for entry in result["data"]["actions"]})
+        self.assertNotIn("web.tab.open", {entry["id"] for entry in result["data"]["actions"]})
         self.assertEqual(result["data"]["commands"][0]["name"], "RevGame/流程状态")
         self.request("POST", f"/jobs/{ident}/ack", {})
         with self.assertRaises(urllib.error.HTTPError) as failure:
@@ -94,3 +98,100 @@ class EdgeBridgeTests(unittest.TestCase):
             self.request("POST", "/edge/result", {"key": self.key, "id": ident, "response": {"success": True}})
         self.assertEqual(failure.exception.code, 409)
         self.assertEqual(self.request("GET", "/jobs/" + ident)["error"], "EdgeTargetChanged")
+
+    def test_paired_browser_discovers_tab_actions_without_a_document(self):
+        """即使页面还没绑定，也可用现有 RevMCP 协议发现和调用浏览器动作。"""
+        self.attach()
+        ident = self.submit("runtime.capabilities")
+        self.assertEqual(self.request("POST", "/edge/poll", {"key": self.key})["action"], "runtime.capabilities")
+        self.request("POST", "/edge/result", {"key": self.key, "id": ident, "response": {"success": True, "data":
+                     {"actions": [], "commands": [], "gmEnabled": False, "edgeTabs": True}}})
+        receipt = self.request("GET", "/jobs/" + ident)["data"]
+        tools = {item["id"]: item for item in receipt["actions"]}
+        self.assertTrue(tools["web.tab.open"]["edgeBrowserControl"])
+        self.assertTrue(tools["web.tab.state"]["readOnly"])
+        self.assertFalse(receipt["gmEnabled"])
+        opened = self.submit("web.tab.open", {"url": "https://example.test/game", "active": False})
+        order = self.request("POST", "/edge/poll", {"key": self.key})
+        self.assertEqual(order["id"], opened)
+        self.assertEqual(order["payload"]["url"], "https://example.test/game")
+        self.request("POST", "/edge/result", {"key": self.key, "id": opened, "response":
+                     {"success": True, "data": {"tabId": 412, "status": "loading"}}})
+        self.assertEqual(self.request("GET", "/jobs/" + opened)["data"]["tabId"], 412)
+
+
+class EdgePlanTests(unittest.TestCase):
+    """走实际 RevMCP 计划调度器，汇合换页前的浏览器目录与绑定后的 GM 目录。"""
+
+    def fixture(self, *, binding=True, registered=True, read_only=True):
+        """浏览器声明在会话内始终可用，模拟游戏只在绑定成功后公开实际注册表。"""
+        hub = Hub(cli_root=ROOT.parent / "Revolution.RevCLI")
+        calls = []
+        ready = False
+
+        def call(action, arguments, *_args, **_kwargs):
+            """提供框架协议回执，记录任何实际到达运行时的业务步骤。"""
+            nonlocal ready
+            calls.append(action)
+            if action == "runtime.capabilities":
+                command = {"name": "测试/页面状态", "readOnly": read_only, "inputSchema": object_schema()}
+                return {"success": True, "data": {"actions": list(TAB_ACTIONS),
+                        "commands": [command] if ready and registered else [], "gmEnabled": ready}}
+            if action == "web.tab.bind":
+                ready = binding
+                return {"success": binding, "data": {"tabId": arguments["tabId"]}}
+            if action == "gm.exec":
+                self.assertEqual(arguments["command"], "测试/页面状态")
+                return {"success": True, "data": {"state": "ready"}}
+            return {"success": True, "data": {"tabId": 18, "closed": action == "web.tab.close"}}
+
+        hub.game_call = call
+        return hub, calls
+
+    def plan(self, **options):
+        """让 finally 先检查当前游戏，再关闭自己打开的标签并核对关闭回执。"""
+        tab = {"tabId": {"$ref": "page#/data/tabId"}}
+        return {"steps": [
+            {"id": "page", "target": "game", "action": "web.tab.open", "arguments": {"url": "https://example.test/game"}},
+            {"target": "game", "action": "web.tab.bind", "arguments": tab},
+            {"target": "gm", "action": "测试/页面状态", **options},
+        ], "finally": [
+            {"target": "gm", "action": "测试/页面状态"},
+            {"target": "game", "action": "web.tab.close", "arguments": tab,
+             "expect": [{"path": "/data/closed", "equals": True}]},
+        ]}
+
+    def test_plan_can_open_bind_and_call_new_gm_before_closing(self):
+        """最初没有游戏能力时也可开页，按新文档的目录验证后续 GM。"""
+        hub, calls = self.fixture()
+        report = run(hub, self.plan(expect=[{"path": "/data/state", "equals": "ready"}]))
+        self.assertTrue(report["success"], report)
+        self.assertEqual(calls, ["runtime.capabilities", "web.tab.open", "web.tab.bind",
+                                 "runtime.capabilities", "gm.exec", "gm.exec", "web.tab.close"])
+
+    def test_failed_binding_blocks_game_cleanup_but_closes_created_tab(self):
+        """换页失败时不能向之前的网页发 GM，创建成功的测试标签仍然回收。"""
+        hub, calls = self.fixture(binding=False)
+        report = run(hub, self.plan())
+        self.assertFalse(report["success"])
+        self.assertEqual(calls[-1], "web.tab.close")
+        self.assertNotIn("gm.exec", calls)
+        self.assertIn("没有成功", report["cleanup"][0]["error"])
+
+    def test_new_document_that_lacks_the_gm_is_rejected(self):
+        """旧计划不能凭历史命令名向新文档直接派发请求。"""
+        hub, calls = self.fixture(registered=False)
+        report = run(hub, self.plan())
+        self.assertFalse(report["success"])
+        self.assertNotIn("gm.exec", calls)
+        self.assertEqual(calls[-1], "web.tab.close")
+
+    def test_until_is_checked_against_new_game_schema(self):
+        """绑定后报告为变更动作时，拒绝按 until 循环调用。"""
+        hub, calls = self.fixture(read_only=False)
+        plan = self.plan(until={"path": "/data/state", "equals": "ready"})
+        plan["finally"].pop(0)
+        report = run(hub, plan)
+        self.assertFalse(report["success"])
+        self.assertNotIn("gm.exec", calls)
+        self.assertEqual(calls[-1], "web.tab.close")

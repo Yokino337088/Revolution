@@ -27,7 +27,7 @@ jobs:
       - run: python Revolution.RevCLI/rev.py --no-daemon --full contract
       - run: python -m unittest discover -s Plugin/tests
       - run: python -m unittest discover -s Revolution.RevMCP/tests
-      - run: node --test Plugin/tests/test_edge_input.mjs
+      - run: node --test Plugin/tests/test_edge_input.mjs Plugin/tests/test_edge_tabs.mjs Plugin/tests/test_edge_worker.mjs
       - run: python -m unittest discover -s Revolution.Android/tests
 
   android-desktop:
