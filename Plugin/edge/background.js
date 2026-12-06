@@ -63,11 +63,21 @@ async function cancelTarget(target, includeFrames) {
     }
 }
 
-/** 先清理页内等待和帧采样，再撤下代理侧的租约。 */
+/** 先清理页内请求和输入，再撤下 Edge 调试连接及代理租约。 */
 async function detach(current) {
     if (current.target) {
-        running.get(current.target.key)?.controller.abort();
+        const operation = running.get(current.target.key);
+        if (operation) {
+            operation.controller.abort();
+        }
         await cancelTarget(current.target, true);
+        if (current.target.allowInput) {
+            // 给正在被取消的输入机会先松开按键，再归还浏览器的调试连接。
+            if (operation) {
+                await Promise.race([operation.completion, new Promise(resolve => setTimeout(resolve, 1500))]);
+            }
+            await chrome.debugger.detach({ tabId: current.target.tabId }).catch(() => {});
+        }
         await exchange(current.pair, "target", { key: null }).catch(() => {});
     }
 }
@@ -131,9 +141,14 @@ async function poll() {
         try {
             command = await exchange(current.pair, "poll", { key });
         } catch {
-            // 闹钟会再试。断线时关闭原文档中本次等待或仍在运行的帧钩子。
-            running.get(key)?.controller.abort();
-            await cancelTarget(current.target, true);
+            // 转发已断开，旧租约不再可用。回收调试器、正在等待的动作及帧钩子。
+            await change(async () => {
+                const latest = await connection();
+                if (latest.target?.key === key) {
+                    await chrome.storage.session.set({ [stateKey]: { pair: latest.pair } });
+                    await detach(latest);
+                }
+            });
             return;
         }
         if ((await connection()).target?.key !== key) {
@@ -147,8 +162,9 @@ async function poll() {
                 await exchange(current.pair, "result", { key, id: command.id, response }).catch(() => {});
             } else {
                 const controller = new AbortController();
-                running.set(key, { id: command.id, controller });
-                void perform(current, command, controller.signal);
+                const operation = { id: command.id, controller, completion: null };
+                running.set(key, operation);
+                operation.completion = perform(current, command, controller.signal);
             }
         } else if (command.kind === "cancel" && active?.id === command.id) {
             active.controller.abort();
@@ -215,9 +231,24 @@ async function handle(message) {
             key: crypto.randomUUID(), tabId: message.tabId, documentId: doc.documentId, url: doc.result.url,
             allowInput: message.allowInput === true
         };
+        await chrome.storage.session.set({ [stateKey]: { pair: current.pair } });
         await detach(current);
-        await exchange(current.pair, "target", { key: target.key });
-        await chrome.storage.session.set({ [stateKey]: { pair: current.pair, target } });
+        let attached = false;
+        try {
+            if (target.allowInput) {
+                // 绑定时就打开调试提示。后续测坐标、输入和采样共享稳定的视口。
+                await chrome.debugger.attach({ tabId: target.tabId }, "1.3");
+                attached = true;
+                await inject(target, pageIdentity);
+            }
+            await exchange(current.pair, "target", { key: target.key });
+            await chrome.storage.session.set({ [stateKey]: { pair: current.pair, target } });
+        } catch (error) {
+            if (attached) {
+                await chrome.debugger.detach({ tabId: target.tabId }).catch(() => {});
+            }
+            throw error;
+        }
         await chrome.alarms.create(wakeAlarm, { periodInMinutes: 0.5 });
         wake();
         return { paired: true, target: target.url, input: target.allowInput };
@@ -232,6 +263,11 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
 });
 chrome.tabs.onRemoved.addListener(invalidate);
 chrome.tabs.onReplaced.addListener((_added, removed) => invalidate(removed));
+chrome.debugger.onDetach.addListener(({ tabId }, reason) => {
+    if (reason === "canceled_by_user" && Number.isInteger(tabId)) {
+        invalidate(tabId);
+    }
+});
 chrome.alarms.onAlarm.addListener(alarm => {
     if (alarm.name === wakeAlarm) {
         wake();

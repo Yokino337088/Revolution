@@ -12,7 +12,7 @@
    py -3 Revolution.RevMCP/rev_mcp.py --runtime-endpoint $endpoint edge-bridge
    ```
 
-3. 在已经打开的 Edge 转到被测标签。把终端给出的 `edge-pair.txt` 内容粘贴进扩展并点「配对」。需要模拟输入时勾选「允许向此标签页发送玩家输入」，点「绑定此标签页」。Edge 在发送输入时会显示调试提示。
+3. 在已经打开的 Edge 转到被测标签。把终端给出的 `edge-pair.txt` 内容粘贴进扩展并点「配对」。需要模拟输入时勾选「允许向此标签页发送玩家输入」，点「绑定此标签页」。Edge 会在绑定期间显示调试提示，测坐标和性能时使用此时的视口。
 4. 在 Codex 里用 Revolution 的 `rev_bind` 绑定项目，`runtimeEndpoint` 填上面的 `runtime.json` 绝对路径。先 `rev_discover` 发现实际能力，再使用 `rev_call` 或 `rev_run`。终端可通过 `rev_mcp.py --runtime-endpoint $endpoint --full call game web.target` 查询同一个端点。
 
 普通网页可以直接在面板选择「采集此页」。RevMCP 的 `web.capture` 读取已绑定页面。配对和输入限于当前 Edge 文档，面板关闭后仍可测试。刷新、跳转、关闭标签后需要重新绑定。结束时在扩展里解绑，并在本机转发终端按 Ctrl+C。
