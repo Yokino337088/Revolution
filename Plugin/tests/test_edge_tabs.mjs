@@ -67,7 +67,7 @@ function fixture() {
                     calls.push(["release", id]);
                 }
             },
-            bind: async (id, options) => {
+            bind: async ({ tabId: id, ...options }) => {
                 state.target = { tabId: id };
                 return { tabId: id, waitFor: options.waitFor };
             }

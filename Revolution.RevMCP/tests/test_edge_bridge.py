@@ -3,6 +3,7 @@ from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 import urllib.error
@@ -12,7 +13,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT.parent / "Revolution.RevCLI")]
 from revmcp.backends import Hub
-from revmcp.edge_bridge import Bridge, EXTENSION_ORIGIN, Handler, TAB_ACTIONS
+from revmcp.edge_bridge import Bridge, EXTENSION_ORIGIN, Handler, TAB_ACTIONS, _edge_profile, _private_write
 from revmcp.schema import object_schema
 from revmcp.workflow import run
 
@@ -65,6 +66,22 @@ class EdgeBridgeTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as failure:
             self.submit("runtime.capabilities")
         self.assertEqual(failure.exception.code, 409)
+
+    def test_device_profile_adopts_a_legacy_pair_and_retains_it(self):
+        """升级前的配对码继续使用同一端口，本机调用端每个进程仍用新密钥。"""
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            profile, pair = folder / "edge-device.json", folder / "edge-pair.txt"
+            secret = "b" * 48
+            pair.write_text(f"49551.{secret}\n", encoding="utf-8")
+            self.assertEqual(_edge_profile(profile, pair, 0), (49551, secret))
+            _private_write(profile, json.dumps({"port": 49551, "browserToken": secret}))
+            first, second = Bridge(secret), Bridge(_edge_profile(profile, pair, 0)[1])
+            self.assertEqual(first.browser_token, second.browser_token)
+            self.assertNotEqual(first.runtime_token, second.runtime_token)
+            self.assertNotEqual(first.session_id, second.session_id)
+            with self.assertRaises(ValueError):
+                _edge_profile(profile, pair, 49552)
 
     def test_discovery_and_input_use_standard_receipts(self):
         """原运行时 GM 保留，只有显式启用的浏览器能力加入目录。"""
@@ -140,6 +157,10 @@ class EdgePlanTests(unittest.TestCase):
             if action == "web.tab.bind":
                 ready = binding
                 return {"success": binding, "data": {"tabId": arguments["tabId"]}}
+            if (action == "web.tab.open" and arguments.get("bind") is True) or (
+                    action == "web.tab.navigate" and arguments.get("rebind") is True):
+                ready = binding
+                return {"success": binding, "data": {"tabId": 18, "bound": binding}}
             if action == "gm.exec":
                 self.assertEqual(arguments["command"], "测试/页面状态")
                 return {"success": True, "data": {"state": "ready"}}
@@ -167,6 +188,19 @@ class EdgePlanTests(unittest.TestCase):
         report = run(hub, self.plan(expect=[{"path": "/data/state", "equals": "ready"}]))
         self.assertTrue(report["success"], report)
         self.assertEqual(calls, ["runtime.capabilities", "web.tab.open", "web.tab.bind",
+                                 "runtime.capabilities", "gm.exec", "gm.exec", "web.tab.close"])
+
+    def test_plan_opens_and_reloads_a_hidden_document_without_manual_binding(self):
+        """开页、导航所交付的新文档分别发现能力，再安全调用 GM。"""
+        hub, calls = self.fixture()
+        plan = self.plan()
+        plan["steps"][0]["arguments"].update(bind=True, waitFor="revolution")
+        plan["steps"][1] = {"target": "game", "action": "web.tab.navigate",
+                            "arguments": {"tabId": {"$ref": "page#/data/tabId"}, "mode": "reload",
+                                          "rebind": True, "waitFor": "revolution"}}
+        report = run(hub, plan)
+        self.assertTrue(report["success"], report)
+        self.assertEqual(calls, ["runtime.capabilities", "web.tab.open", "web.tab.navigate",
                                  "runtime.capabilities", "gm.exec", "gm.exec", "web.tab.close"])
 
     def test_failed_binding_blocks_game_cleanup_but_closes_created_tab(self):

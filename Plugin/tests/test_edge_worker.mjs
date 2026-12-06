@@ -11,6 +11,7 @@ function fixture() {
     const waiting = new Map();
     const browserKeys = [];
     let stored = {};
+    let remembered = {};
     let browserKey;
     let resolvePoll;
     let counter = 2;
@@ -20,14 +21,19 @@ function fixture() {
     // onUpdated 同时服务常驻解绑和单次导航确认。
     const updates = new Set();
     /** 按普通 JSON HTTP 响应模拟同一端点，保护本轮工单身份。 */
-    const response = value => ({ ok: true, json: async () => value });
+    const response = (value, status = 200) => ({ ok: status === 200, status, json: async () => value });
 
     globalThis.chrome = {
         runtime: {
             onMessage: event("message"),
+            onStartup: event("startup"), onInstalled: event("installed"),
             getURL: name => "chrome-extension://fixture/" + name
         },
-        storage: { session: {
+        storage: { local: {
+            setAccessLevel: async ({ accessLevel }) => assert.equal(accessLevel, "TRUSTED_CONTEXTS"),
+            get: async name => ({ [name]: structuredClone(remembered[name]) }),
+            set: async value => { remembered = { ...remembered, ...structuredClone(value) }; }
+        }, session: {
             get: async name => ({ [name]: structuredClone(stored[name]) }),
             set: async value => { stored = structuredClone(value); }
         } },
@@ -62,9 +68,11 @@ function fixture() {
                 }
                 let result;
                 if (func.name === "pageIdentity") {
-                    result = { url: tab.url, title: "网页" };
+                    result = { url: tab.url, title: "网页", visibility: tab.active ? "visible" : "hidden" };
                 } else if (func.name === "hasRevolution") {
                     result = true;
+                } else if (func.name === "pageBackground") {
+                    result = { supported: true, active: !tab.active };
                 } else if (func.name === "callPage" && args[0] === "runtime.capabilities") {
                     result = { success: true, data: { actions: [], commands: [{ name: "测试/状态" }], gmEnabled: true } };
                 }
@@ -72,7 +80,7 @@ function fixture() {
             }
         },
         alarms: { onAlarm: event("alarm"), create: async () => {}, clear: async () => true },
-        debugger: { onDetach: event("detach"), attach: async () => {}, detach: async () => {} }
+        debugger: { onDetach: event("detach"), attach: async () => {}, detach: async () => {}, sendCommand: async () => ({}) }
     };
     globalThis.fetch = async (url, options) => {
         const body = JSON.parse(options.body);
@@ -86,7 +94,9 @@ function fixture() {
                 resolvePoll = null;
                 return response({});
             case "/edge/poll":
-                assert.equal(body.key, browserKey);
+                if (body.key !== browserKey) {
+                    return response({ message: "租约已过期" }, 409);
+                }
                 return queued.length ? response(queued.shift()) : new Promise(resolve => { resolvePoll = resolve; });
             case "/edge/result":
                 assert.equal(body.key, browserKey);
@@ -124,22 +134,34 @@ function fixture() {
             }
         });
     }
-    return { browserKeys, job, message, pages };
+    /** 模拟本机代理重启和 Edge 会话状态消失，长期设备认证和网站许可还在。 */
+    function restart() {
+        stored = {};
+        browserKey = null;
+        resolvePoll?.(response({ message: "租约已过期" }, 409));
+        resolvePoll = null;
+    }
+    return { browserKeys, job, message, pages, restart };
 }
 
-test("同一 Edge 配对贯穿开页、自动重绑、跨站拒绝及关闭清理", { timeout: 3000 }, async () => {
-    const { job, message, browserKeys, pages } = fixture();
+test("持久认证贯穿后台开页、自动重绑、转发重启和跨站拒绝", { timeout: 6000 }, async () => {
+    const { job, message, browserKeys, pages, restart } = fixture();
     await import("../edge/background.js");
     await message("pair", { code: "44321." + "a".repeat(48) });
     const capabilities = await job("runtime.capabilities");
     assert.equal(capabilities.data.edgeTabs, true);
     assert.equal(capabilities.data.gmEnabled, false);
     await message("bind", { siteOrigin: "https://game.test", allowInput: true });
-    const { data: { tabId } } = await job("web.tab.open", { url: "https://game.test/chapter", active: false });
-    const bound = await job("web.tab.bind", { tabId, waitFor: "revolution" });
+    const bound = await job("web.tab.open", { url: "https://game.test/chapter", active: false, bind: true, waitFor: "revolution" });
+    const { tabId } = bound.data;
     assert.equal(bound.data.tabId, tabId);
     assert.equal(bound.data.inputEnabled, true);
+    assert.equal(bound.data.visibility, "hidden");
+    assert.equal(bound.data.background.active, true);
     assert.equal((await job("runtime.capabilities")).data.commands[0].name, "测试/状态");
+    assert.equal((await job("web.tab.navigate", { tabId, mode: "url", url: "https://game.test/new-chapter" })).success, true);
+    assert.equal((await job("runtime.capabilities")).data.gmEnabled, true);
+    assert.equal((await job("web.target")).data.active, false);
     assert.equal((await job("web.tab.navigate", { tabId, mode: "url", url: "https://other.test/" })).success, true);
     assert.equal((await job("runtime.capabilities")).data.gmEnabled, false);
     const denied = await job("web.tab.bind", { tabId });
@@ -149,6 +171,10 @@ test("同一 Edge 配对贯穿开页、自动重绑、跨站拒绝及关闭清�
     assert.deepEqual([...pages.keys()], [2]);
     assert.equal((await job("web.tabs.list")).data.tabs[0].tabId, 2);
     assert.equal(browserKeys.length, 1);
+    restart();
+    const rebound = await job("web.tab.bind", { url: "https://game.test/entry", waitFor: "revolution" });
+    assert.equal(rebound.data.tabId, 2);
+    assert.equal(browserKeys.at(-1), browserKeys[0]);
     await message("disconnect");
     assert.equal(browserKeys.at(-1), null);
 });
