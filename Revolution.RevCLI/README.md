@@ -29,7 +29,7 @@ python Revolution.RevCLI/rev.py --project $project --mode live gameobject find -
 
 ## 技术美术
 
-`ta inspect/render/bake/profile/frame-events` 覆盖检查材质、离屏 PNG、静态或循环烘焙、GPU 计时和帧事件。先用 `commands --query ta.` 找当前工程能力。预览可用 `--save` 领取原图，导入和抓帧使用 `--confirm`。 [技术美术能力](https://github.com/Yokino337088/Revolution/wiki/技术美术能力)
+`ta inspect/render/bake/profile/frame-events/frame-analyze/shader-source` 覆盖素材检查、烘焙、GPU 计时和绘制事件分析。先用 `commands --live --query ta.` 查看当前工程能力。`ta frame-analyze` 读取实际 Pass、纹理、渲染状态和工程源码定位。可读颜色目标用 `--set preview=true --save <PNG>` 保存，抓帧需传 `--confirm`。 [帧调试说明](../Skills/revolution-ta/references/frame-analysis.md)
 
 ## Unity Console 与编译
 

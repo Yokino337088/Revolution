@@ -48,3 +48,26 @@ class TechnicalArtTransportTests(unittest.TestCase):
             self.assertFalse(result["success"])
             self.assertEqual(result["error"], "CaptureReadFailed")
             self.assertTrue(external.exists())
+
+    def test_frame_analysis_keeps_event_data_and_only_consumes_its_capture(self):
+        """帧事件预览使用独立文件名前缀，领取 PNG 后仍保留选中事件的证据。"""
+        png = encode_rgb_png(1, 1, [bytes(3)])
+        with tempfile.TemporaryDirectory() as root:
+            work = Path(root) / "job"
+            work.mkdir()
+            unrelated = work / ("ta-render-" + "a" * 32 + ".png")
+            unrelated.write_bytes(png)
+            rejected = consume_editor_result({"success": True, "data": {"path": str(unrelated)}}, work, "ta.frame-analyze")
+            self.assertEqual(rejected["error"], "CaptureReadFailed")
+            self.assertTrue(unrelated.is_file())
+
+            source = work / ("ta-frame-" + "b" * 32 + ".png")
+            source.write_bytes(png)
+            data = {"path": str(source), "selected": {"index": 7}, "shader": {"pass": "FORWARD"}}
+            result = consume_editor_result({"success": True, "data": data}, work, "ta.frame-analyze")
+            self.assertTrue(result["success"])
+            self.assertEqual(result["data"]["selected"], {"index": 7})
+            self.assertEqual(result["data"]["shader"]["pass"], "FORWARD")
+            self.assertEqual(base64.b64decode(result["data"]["base64"]), png)
+            self.assertFalse(source.exists())
+            self.assertTrue(unrelated.is_file())

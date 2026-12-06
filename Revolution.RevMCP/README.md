@@ -22,7 +22,7 @@ CLI 目录默认取同级 `Revolution.RevCLI`；若放在别处用 `--cli-root` 
 
 ## 技术美术
 
-在已绑定的 Unity 中发现 `target: editor`、`query: ta.`。用 `ta.render` 收原始画面，`ta.bake` 保存工程资产，`ta.profile` 计时，`ta.frame-events` 查实际绘制事件。 [技术美术能力](https://github.com/Yokino337088/Revolution/wiki/技术美术能力)
+在已绑定的 Unity 中发现 `target: editor`、`query: ta.`。用 `ta.render` 预览、`ta.bake` 保存、`ta.profile` 计时。`ta.frame-analyze` 在 Editor Play 中返回真实绘制绑定、源码位置，以及可读颜色目标的 MCP 图片。`ta.shader-source` 可直接读取工程 ShaderLab。抓帧时使用 `confirm: true`。 [帧调试说明](../Skills/revolution-ta/references/frame-analysis.md)
 
 ## 产物路径规则
 

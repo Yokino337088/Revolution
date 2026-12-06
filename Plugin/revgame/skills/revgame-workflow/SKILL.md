@@ -17,6 +17,8 @@ description: 在 RevGame 围棋大作战仓库按用户意图选用项目与框�
 
 制作或排查 Shader、材质、纹理和渲染特效时，读 RevGame 根目录下的 `.codex/skills/revolution-ta/SKILL.md`，也可用已安装的 Revolution 插件中的 `revolution-ta`。RevGame 自有 Shader 在 `Assets/GameShader/<模块>`，材质在 `Assets/GameRes/Material/<模块>`。按现行采样、分包和实际目标画面验证。
 
+检查真实一帧时，用 `ta.frame-events` 找 Game 视图的绘制，再以 `ta.frame-analyze` 查看实际 Pass、管线状态、资源绑定和 Shader 源码对应位置。用已绑定项目的在线动作确认入口。 [帧调试与 Shader 溯源](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-ta/references/frame-analysis.md)
+
 Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑器操作必须用相邻的 `Revolution.RevCLI/rev.py --mode live`，包括资源、Shader、场景、编译、构建和进出 Play。Play 里的业务测试必须由已绑定的官方 RevMCP 执行。禁止 AI 自写 Python 驱动、直连运行时或用 RevCLI 代跑游戏测试。项目自带的规范检查和资源工具沿用正式入口。使用 Revolution 插件内置 MCP 时，先用 `rev_bind` 绑定此工程的绝对路径，再 `rev_discover`。用 `rev_call` 检查单步业务，用 `rev_run` 执行内联计划和 finally。工具调用、业务断言和清理分别核对。
 
 日常 RevGame 开发使用 Revolution 工具链。编译时从同一在线工程执行 `editor wait`、`editor compilation` 和 `editor console --severity error`，按本次编译回执与源码行列修错并复测。场景、资源和构建走 RevCLI，游戏业务走 RevMCP。桌面控制仅用于用户另行明确要求的任务。实际编译和验收口径见项目的 `.codex/skills/revgame-development/references/project-acceptance.md`。
