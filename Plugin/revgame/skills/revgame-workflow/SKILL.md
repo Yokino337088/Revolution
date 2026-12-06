@@ -13,7 +13,7 @@ description: 在 RevGame 围棋大作战仓库按用户意图选用项目与框�
 
 从工作目录向上找到同时包含 `AGENTS.md` 与 `RevGame_Client/UnityProject/RevGame.Unity` 的仓库根。读取根 `AGENTS.md` 与 `.codex/skills/revgame-development/SKILL.md`，沿后者只加载当前任务需要的专题。它们随 RevGame 版本更新。开工查 references/code-knowledge.md 查询 C# 声明、真实目录、GM/action 地址和所有者。references/policy-knowledge.md 汇总代码、编辑器、数据、资源、性能和交付门禁。
 
-编写、修改或审查代码时，先读 RevGame 根目录下的 `.codex/skills/revgame-development/references/code-and-comments.md`。新增或修改的类型、接口、字段、属性、方法和回调逐项写面向新手的中文注释。简短逻辑一句话，关键实现解释原因、顺序、边界和清理。交付前按 diff 和新文件逐项核对，补齐遗漏或过期的注释。
+**注释随代码一起写、一起验收。** 先读 RevGame 根目录下的 `.codex/skills/revgame-development/references/code-and-comments.md`。新增或修改的类型、接口成员、字段、属性、方法、构造函数、重载和回调逐项写面向新手的中文说明，私有成员同样覆盖。用一句话写明简短逻辑的用途，复杂流程在关键实现处说明原因、顺序、边界和失败后的收尾。交付前检查实际 diff 和完整的新文件，只改方法体也检查声明。
 
 制作或排查 Shader、材质、纹理和渲染特效时，读 RevGame 根目录下的 `.codex/skills/revolution-ta/SKILL.md`，也可用已安装的 Revolution 插件中的 `revolution-ta`。RevGame 自有 Shader 在 `Assets/GameShader/<模块>`，材质在 `Assets/GameRes/Material/<模块>`。按现行采样、分包和实际目标画面验证。
 

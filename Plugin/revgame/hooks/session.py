@@ -142,7 +142,8 @@ def main():
                 f"{FEATURE_TEST_GUIDANCE}"
                 "按本轮请求用 revolution-workflow 联动相关专题。Unity 编辑、资源、编译和构建用项目 RevCLI live。"
                 "Play 业务验收用 RevMCP 先发现能力，按真实入口、精确断言和 finally 清理。"
-                "禁止自写 Python 驱动 Play 测试。按新手注释守则覆盖声明和关键实现，交付前核对 diff。"
+                "禁止自写 Python 驱动 Play 测试。类型、接口成员、字段、属性、方法和回调均按新手注释守则补中文说明。"
+                "关键实现写清原因、顺序、边界和收尾。交付前逐项核对 diff 和完整的新文件，只改方法体也检查声明。"
                 "真实 AB、编译回执与 RevPolicy 门禁按项目规则核对。"
             )
         }}))
