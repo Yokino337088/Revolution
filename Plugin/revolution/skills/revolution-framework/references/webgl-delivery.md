@@ -32,6 +32,8 @@ const receipt = await canvas.revAutomation.request("runtime.capabilities");
 
 调用形式为 `await canvas.revAutomation.request(action, args, confirm)`。一次处理一个请求，参数契约、GM 完整名和确认均沿用 `RevRuntimeAutomation`。先查 `receipt.success`，再使用 `receipt.data`、实际业务状态和清理回执判定通过。跨帧操作可用 `canvas.revAutomation.cancel()` 取消当前等待。网页关闭时归还运行时操作与采样钩子。浏览器自动化通过本页上下文调用，桌面独立包继续用它自己的运行时凭据。
 
+Edge 中的真实业务验证使用 [Revolution Edge](https://github.com/Yokino337088/Revolution/tree/main/Plugin/edge)。在当前浏览器确认绑定，使用转发器生成的 `runtime.json` 从 RevMCP 发现页内 GM 和业务能力。用 `web.viewport` 核对浏览器坐标，用 `web.input` 发送玩家输入，待游戏状态达到断言后再推进下一步。正式 WebGL 可编入页内桥，由项目单独的测试入口打开并隔离存档。
+
 归因用 `canvas.revAutomation.frames.start(capacity, countTextures)`，稳定窗口结束后用 `frames.stop()`，中止走 `frames.cancel()`。当前采样依赖普通浏览器中实际使用浏览器动画帧的 Unity 主循环与目标画布的 WebGL 上下文。页面被隐藏、画布尺寸变化、上下文丢失或容量溢出时保留诊断字段，`valid` 为假。 [WebGL 帧时测量](../../revolution-performance/references/webgl-performance.md#计算帧间隔与回调耗时)
 
 ## 浏览器 AB 的冷开与依赖调度

@@ -20,9 +20,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: python Plugin/package_plugins.py --check
       - run: python Revolution.RevCLI/rev.py --no-daemon --full contract
       - run: python -m unittest discover -s Plugin/tests
+      - run: python -m unittest discover -s Revolution.RevMCP/tests
+      - run: node --test Plugin/tests/test_edge_input.mjs
       - run: python -m unittest discover -s Revolution.Android/tests
 
   android-desktop:
