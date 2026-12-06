@@ -7,9 +7,6 @@ import { runInput } from "../edge/input.js";
 function browserFixture() {
     const actions = [];
     globalThis.chrome = { debugger: {
-        // 记录扩展拥有的 attach/detach，确保输入结束后连接已释放。
-        attach: async target => actions.push(["attach", target]),
-        detach: async target => actions.push(["detach", target]),
         sendCommand: async (target, method, data) => {
             assert.equal(target.tabId, 73);
             if (method === "Page.getFrameTree") {
@@ -33,10 +30,10 @@ test("中途松手、按键、滚轮和触点使用浏览器原生输入", async
         { type: "text", text: "围棋" }, { type: "touchStart", points: [{ x: 8, y: 8, id: 0 }] }
     ], viewport, new AbortController().signal);
     assert.equal(result.dispatched, 7);
-    assert.equal(actions[2][1].buttons, 1);
+    assert.equal(actions[1][1].buttons, 1);
     assert.equal(actions.find(([, data]) => data.key === "a")[1].modifiers, 2);
-    assert.deepEqual(actions.slice(-4).map(([method]) => method),
-        ["Input.dispatchTouchEvent", "Input.dispatchMouseEvent", "Input.dispatchKeyEvent", "detach"]);
+    assert.deepEqual(actions.slice(-3).map(([method]) => method),
+        ["Input.dispatchTouchEvent", "Input.dispatchMouseEvent", "Input.dispatchKeyEvent"]);
 });
 
 test("非法后续坐标在首个事件前就停止", async () => {

@@ -103,7 +103,7 @@ function idle(ms, signal) {
     });
 }
 
-/** 在原文档依次发送可信浏览器输入；结束、取消或失去租约都释放调试器。 */
+/** 使用绑定时已经打开的调试连接发送浏览器输入。每段结束归还按键，整个绑定结束才释放连接。 */
 export async function runInput(target, steps, inspect, signal) {
     const viewport = await inspect();
     verify(steps, viewport);
@@ -119,8 +119,9 @@ export async function runInput(target, steps, inspect, signal) {
     const send = (method, args = {}) => chrome.debugger.sendCommand(debuggee, method, args);
     /** 根文档每次跨页都有新的 loaderId，输入不得跟随标签页导航。 */
     const currentLoader = async () => (await send("Page.getFrameTree")).frameTree.frame.loaderId;
-    /** 读取仍按住的修饰键。重复的左、右修饰键共享 CDP 的同一位掩码。 */
-    const mask = () => [...held.values()].reduce((value, info) => value | (modifiers[info.key] ?? 0), 0);
+    /** 读取仍按住的修饰键。抬起事件排除正在释放的实体键，另一个同名修饰键仍有效。 */
+    const mask = released => [...held.values()].reduce((value, info) =>
+        value | (info.code === released ? 0 : modifiers[info.key] ?? 0), 0);
 
     /** 输入操作前检查取消和根文档身份。 */
     async function guard() {
@@ -138,11 +139,10 @@ export async function runInput(target, steps, inspect, signal) {
         const clickCount = step.clickCount ?? 1;
         if (type === "mousePressed") {
             pressed.set(button, clickCount);
-        } else if (type === "mouseReleased") {
-            pressed.delete(button);
         }
+        const heldButtons = [...pressed.keys()].reduce((value, key) => value | buttons[key], 0);
         const args = {
-            ...position, type, button, buttons: [...pressed.keys()].reduce((value, key) => value | buttons[key], 0),
+            ...position, type, button, buttons: type === "mouseReleased" ? heldButtons & ~bit : heldButtons,
             modifiers: mask(), pointerType: step.pointerType ?? "mouse"
         };
         if (bit) {
@@ -153,6 +153,9 @@ export async function runInput(target, steps, inspect, signal) {
             args.deltaY = step.deltaY ?? 0;
         }
         await send("Input.dispatchMouseEvent", args);
+        if (type === "mouseReleased") {
+            pressed.delete(button);
+        }
     }
 
     /** 发送实体键与文本。组合键屏蔽直接插字，浏览器仍运行正常的键盘处理。 */
@@ -161,14 +164,15 @@ export async function runInput(target, steps, inspect, signal) {
         const repeat = down && held.has(info.code);
         if (down) {
             held.set(info.code, info);
-        } else {
-            held.delete(info.code);
         }
-        const mods = mask();
-        const text = down && !(mods & 7) ? step.text ?? (info.key.length === 1 ? info.key : "") : "";
+        const mods = mask(down ? undefined : info.code);
+        const text = down && !(mods & 7) ? step.text ?? (info.key === "Enter" ? "\r" : info.key.length === 1 ? info.key : "") : "";
         await send("Input.dispatchKeyEvent", {
             ...info, type: down ? text ? "keyDown" : "rawKeyDown" : "keyUp", modifiers: mods, text, autoRepeat: repeat
         });
+        if (!down) {
+            held.delete(info.code);
+        }
     }
 
     /** 将已预检的步骤交给浏览器原生输入通道。双击用两次正常的按下和抬起。 */
@@ -207,11 +211,10 @@ export async function runInput(target, steps, inspect, signal) {
     }
 
     signal.throwIfAborted();
-    await chrome.debugger.attach(debuggee, "1.3");
     let cleanup = true;
     try {
         loaderId = await currentLoader();
-        // attach 期间也可能导航。再从绑定的 documentId 验一次后才发第一笔输入。
+        // 读取调试目标期间也可能导航。再由绑定的 documentId 核对主文档。
         await inspect();
         for (const step of steps) {
             await guard();
@@ -233,8 +236,6 @@ export async function runInput(target, steps, inspect, signal) {
             }
         } catch {
             cleanup = false;
-        } finally {
-            await chrome.debugger.detach(debuggee).catch(() => {});
         }
     }
     if (!cleanup) {
