@@ -4,5 +4,13 @@
 
 - **改远征与 Boss 规则。** 用 .NET 10 执行 `dotnet run --project RevGame_Client/Tests/CombatAttackRegression/CombatAttackRegression.csproj -c Release`。默认入口用正式导表和生产代码。可调值从配置推导，出招顺序、命中、提交、冷却起算点和清理仍按契约检查。诊断用单项复现，交付跑默认全量。改框架门面时同时查测试链接和 `OfflineHost.cs` 的签名。 [远征测试入口](https://github.com/Yokino337088/RevGame/tree/main/RevGame_Client/Tests/CombatAttackRegression)
 - **跟常规检查。** 在 `revgame-policy.yml` 查规范、远征及围棋离线、Windows 决斗和服务规则。Unity 编译、框架兼容矩阵另有对应工作流。不要用某个绿的 job 推断同次未运行的测试。
-- **跟资源回写。** 原工程验收源资源与 `.meta` 后，跟 `revgame-asset-bundles.yml` 的三端同来源构建、合验及机器人回写。原生 DLL 跟 `revgame-native-windows.yml`。检查实际回写提交和对应后续 CI，通过后才采用该版 AB 或原生库。
+- **跟资源与原生库。** 资源改动按下文的本机首推和云端补包流程执行。原生 DLL 跟 `revgame-native-windows.yml`，核对实际回写提交和对应检查。
 - **跟游戏包及服务端产物。** 项目的手动 GameCI 入口区分平台、测试包与正式包。预检核对同 SHA 的检查，验包后核对 Build ID、资源摘要和实际下载项。WebGL 另有浏览器首屏，服务端另有双平台构建和标签发布。游戏出包按本轮明确授权执行。 [实际工作流](https://github.com/Yokino337088/RevGame/tree/main/.github/workflows)
+
+## 资源改动与同版 AB
+
+先从 RevGame 仓库读取 `.codex/skills/revgame-development/references/gameci-build-delivery.md`。命令在原工程执行。Windows 的 Unity 目标为 `StandaloneWindows64`，发布目录为 `PC`。Android 与 WebGL 的目标和目录同名。 [项目构建与验包命令](https://github.com/Yokino337088/RevGame/blob/main/.codex/skills/revgame-development/references/gameci-build-delivery.md#gameres-%E6%8E%A8%E9%80%81%E5%90%8E%E8%87%AA%E5%8A%A8%E8%A1%A5%E9%BD%90%E4%B8%89%E7%AB%AF-ab)
+
+1. 暂存本轮用到的资源和导入标记，跑项目资源预检及 `tools/font-subset.py --check-resources`。用 `tools/UnityCI/release_asset_bundles.py local-input` 保存构建前的资源指纹。指纹覆盖 `GameRes`、`GameShader` 和两者的目录 `.meta`。
+2. 用项目 RevCLI `--mode live` 依次执行 `ab build-incremental`、`ab check-map`、`ab publish-incremental`，三步都明确指定同一 Unity 目标。用 `stamp-local <平台目录> <构建前指纹>` 校验发布产物及资源版本。将该目标的 `Assets/StreamingAssets/<平台目录>`、构建清单、配套 `.meta` 和本次生成的公共映射与同版源码一起提交。推送前运行 RevPolicy `--staged`。
+3. 跟踪 `revgame-asset-bundles.yml` 的实测结果。已有同版 AB 的平台直接复用，其他平台缺失、损坏或落后时才构建。三端合验后核对回写提交的 `RevGame-AB-Source`、清单和本机包摘要。 [自动补包工作流](https://github.com/Yokino337088/RevGame/blob/main/.github/workflows/revgame-asset-bundles.yml)
