@@ -277,7 +277,8 @@ class PluginTests(unittest.TestCase):
                         self.assertEqual(invoke(framework_hook, cwd, source), "")
                         context = json.loads(invoke(project_hook, cwd, source))["hookSpecificOutput"]["additionalContext"]
                         for expected in ("AGENTS.md", "revgame-development", "RevGame 工程实践索引", "业务自动交付契约",
-                                         "新手注释守则", "关键实现", "核对 diff", "先列验收用例", "注册 GM 指令"):
+                                         "新手注释守则", "关键实现", "核对 diff", "先列验收用例", "注册 GM 指令",
+                                         "本机目标平台的 AB", "与同版源码一起推送", "云端只补缺版平台"):
                             self.assertIn(expected, context)
 
     def test_revolution_session_finds_nested_project(self):
