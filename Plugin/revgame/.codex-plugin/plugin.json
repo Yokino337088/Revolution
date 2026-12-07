@@ -1,6 +1,6 @@
 {
   "name": "revgame",
-  "version": "0.1.32",
+  "version": "0.1.33",
   "description": "识别 RevGame 玩法、UI、资源、真机和攻坚需求，选用对应项目技能并落实 RevCLI 与 RevMCP 验收规则。",
   "author": { "name": "Revolution" },
   "license": "MIT",

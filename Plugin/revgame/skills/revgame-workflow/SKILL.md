@@ -7,7 +7,7 @@ description: 在 RevGame 围棋大作战仓库按需选用玩法、UI、技术�
 
 **验收通过后按授权直接推送。** 游戏出包由用户在 GitHub Actions 手动启动，GameCI 从所选提交读取目标平台的同版 AB。本地生成游戏包或代为触发游戏出包流水线须用户本轮明确委托。以项目根 `AGENTS.md` 的最高交付规范为准。
 
-**资源改动先在原 Unity 工程打本机目标 AB，验收后与同版源码一起推送。** 按本轮验收平台构建，未指定时沿用当前 Unity 构建目标。Windows Editor 验收真实资源包时使用 PC 包。推送时包含该平台发布产物、清单、资源映射和配套 `.meta`。GitHub Actions 复用同版已验包，只补缺失、损坏或落后的平台，三端合验后回写。 [本机 AB 与云端补包](references/github-actions.md#资源改动与同版-ab)
+**资源改动先在原 Unity 工程构建 AB，默认只验本机目标平台。** 按本轮验收平台构建，未指定时沿用当前 Unity 构建目标。目标为 PC 时可用 Windows Editor 验收真包。本机验收通过即可将目标平台产物、清单、映射和配套 `.meta` 随同版源码推送。GitHub Actions 接续补建、合验与回写其他缺版平台。 [本机 AB 与云端补包](references/github-actions.md#资源改动与同版-ab)
 
 用户直接说玩法现象、画面目标或验收任务时，先确认本轮目标，从项目的 `.codex/skills/revgame-development/SKILL.md` 及 `.codex/skills/revolution-workflow/SKILL.md` 选择主技能和后续阶段。例如“低端安卓测六章的 P95 并写 Wiki”要接真机、跑业务断言、采性能并写 Wiki。只做原生 AB 时查项目分包与 RevCLI。明确点名、排除和授权按本轮要求，局内玩法用已装的功能。
 
@@ -39,4 +39,4 @@ Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑
 
 导入前查 RevGame 中现有资源、逻辑路径、图集和 AB。大厅、战斗与 Gal 共用的资源沿用现有资产，只补真正缺少的项。对同一目标平台，同一资源只保留一份生产资产和一个实体 AB。其他包或模块通过依赖复用。图集和分包变更按项目资源专题核对重复导入、隐式重复依赖与实际包体积。
 
-构建本机目标 AB 时，先用 `local-input` 记录暂存资源指纹，经 RevCLI `--mode live` 在同一目标构建、检查映射并发布，再用 `stamp-local` 验包。推送后核对实际补建平台、回写提交和本机包摘要。需要真 AB 冷启动时，在原工程用对应平台的同版产物复验。 [构建和验包入口](references/github-actions.md#资源改动与同版-ab)
+构建本机目标 AB 时，先用 `local-input` 记录暂存资源指纹，经 RevCLI `--mode live` 在同一目标构建、检查映射并发布，再用 `stamp-local` 验包。需要真包冷启动时，在本机目标平台使用同版产物。本机验收通过和推送成功即完成默认交付，额外平台的人工验收按本轮明确委托执行。 [构建和验包入口](references/github-actions.md#资源改动与同版-ab)

@@ -13,4 +13,4 @@
 
 1. 暂存本轮用到的资源和导入标记，跑项目资源预检及 `tools/font-subset.py --check-resources`。用 `tools/UnityCI/release_asset_bundles.py local-input` 保存构建前的资源指纹。指纹覆盖 `GameRes`、`GameShader` 和两者的目录 `.meta`。
 2. 用项目 RevCLI `--mode live` 依次执行 `ab build-incremental`、`ab check-map`、`ab publish-incremental`，三步都明确指定同一 Unity 目标。用 `stamp-local <平台目录> <构建前指纹>` 校验发布产物及资源版本。将该目标的 `Assets/StreamingAssets/<平台目录>`、构建清单、配套 `.meta` 和本次生成的公共映射与同版源码一起提交。推送前运行 RevPolicy `--staged`。
-3. 跟踪 `revgame-asset-bundles.yml` 的实测结果。已有同版 AB 的平台直接复用，其他平台缺失、损坏或落后时才构建。三端合验后核对回写提交的 `RevGame-AB-Source`、清单和本机包摘要。 [自动补包工作流](https://github.com/Yokino337088/RevGame/blob/main/.github/workflows/revgame-asset-bundles.yml)
+3. 本机目标验收通过并推送成功，即完成默认交付。`revgame-asset-bundles.yml` 复用同版 AB，补齐其余缺版目标并自动合验回写。用户明确委托核对云端或实测其他平台时，再用回写提交的 `RevGame-AB-Source` 和目标清单确认版本。 [自动补包工作流](https://github.com/Yokino337088/RevGame/blob/main/.github/workflows/revgame-asset-bundles.yml)
