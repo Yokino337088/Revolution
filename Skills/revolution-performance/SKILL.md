@@ -21,6 +21,8 @@ description: 为游戏定位卡顿、反馈延迟、加载或内存问题，设�
 
 只比较一个材质 Pass 时，可在 Windows DX11 走 `ta.profile` 的 GPU 时间戳。保持尺寸、素材属性、时间和绘制次数一致，检查 `available`、有效样本数和 P50/P95。场内整帧仍按目标平台采样，Unity 帧事件用于定位绘制顺序与批次。 [技术美术 GPU 测量](../revolution-ta/references/editor-tools.md)
 
+定位同一帧内的逻辑、渲染准备和等待，先用 [轻量帧归因](references/frame-budget.md)。它用短窗同步区段计时，不启动 Unity Profiler，适用于 Editor Play 和开发 Player。先看覆盖率，再看热点。GPU 和渲染线程只读取目标平台可用的独立原生帧时间。
+
 ## 写性能敏感代码时
 
 先按真实调用入口估算工作量，明确每呈现帧、每逻辑步、每次变更或加载时分别做什么，最多处理多少实体、顶点、UI 项或资源。按下面四项检查本次路径，计量与改动直接相关的成本。
