@@ -78,13 +78,56 @@ test("WebGL 隔离会话仅在真实隐藏状态下租用慢速定时，归还�
     context.RevWebAutomation = library.$RevWebAutomation;
     context.RevWebFrameCapture = library.$RevWebFrameCapture;
     assert.equal(context.RevWebAutomation.attach("Revolution.WebAutomation"), 1);
+    assert.equal(library.RevWebAutomation_SampleRevision(), 1);
     assert.equal(canvas.revAutomation.background(30).active, false);
     doc.visibilityState = "hidden";
     listeners.get("visibilitychange")();
+    assert.equal(library.RevWebAutomation_SampleRevision(), 0);
     assert.equal(canvas.revAutomation.background(30).active, true);
     assert.deepEqual(operations, ["pause", [0, 100], "resume"]);
     assert.equal(canvas.revAutomation.background(0).active, false);
     assert.deepEqual(operations.slice(-3), ["pause", [1, 1], "resume"]);
+    doc.visibilityState = "visible";
+    listeners.get("visibilitychange")();
+    assert.equal(library.RevWebAutomation_SampleRevision(), 3);
     context.RevWebAutomation.detach();
     assert.equal(listeners.size, 0);
+});
+
+test("WebGL GPU 采样仅领取完成的查询，取消和 disjoint 都归还查询", () => {
+    const source = fs.readFileSync(new URL("../../RevolutionFrameWork_Unity/Assets/Revolution/Plugins/WebGL/RevWebAutomation.jslib", import.meta.url), "utf8");
+    const library = {};
+    const runtime = { LibraryManager: { library }, mergeInto: Object.assign };
+    vm.runInNewContext(source, runtime);
+    const capture = runtime.RevWebFrameCapture = library.$RevWebFrameCapture;
+    const deleted = [];
+    let active = null, disjoint = false;
+    const ctx = {
+        CURRENT_QUERY: 1, QUERY_RESULT_AVAILABLE: 2, QUERY_RESULT: 3,
+        getExtension: () => ({ TIME_ELAPSED_EXT: 4, GPU_DISJOINT_EXT: 5 }),
+        isContextLost: () => false,
+        createQuery: () => ({ ready: false }),
+        getParameter: () => disjoint,
+        getQuery: () => active,
+        beginQuery: (_, query) => { active = query; },
+        endQuery: () => { active = null; },
+        getQueryParameter: (query, key) => key === 2 ? query.ready : 2250000,
+        deleteQuery: query => deleted.push(query)
+    };
+    const gpu = capture.openGpu(ctx, 32);
+    const first = capture.beginGpu(gpu);
+    capture.endGpu(gpu, first);
+    capture.collectGpu(gpu);
+    assert.equal(gpu.samples, 0);
+    first.ready = true;
+    capture.collectGpu(gpu);
+    assert.equal(gpu.values[0], 2.25);
+    const second = capture.beginGpu(gpu);
+    capture.endGpu(gpu, second);
+    disjoint = true;
+    capture.collectGpu(gpu);
+    assert.deepEqual(deleted, [first, second]);
+    assert.equal(gpu.invalid, 1);
+    assert.equal(gpu.count, 0);
+    assert.equal(capture.openGpu({ ...ctx, getExtension: () => null }, 32).extension, null);
 });
