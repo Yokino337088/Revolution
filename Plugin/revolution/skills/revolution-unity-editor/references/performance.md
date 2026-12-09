@@ -6,6 +6,8 @@
 
 更新 Unity 桥后 `editor wait` 等编译完成、重新查契约。运行时 GM 用 `game` 命令直连；用 MCP 时，更新 Python 服务后重启该 MCP 会话。安装路径和解释器由用户/项目配置决定，不改其他工具的登录凭据。
 
+Editor 的本机 HTTP 客户端在同一进程内复用请求处理器，避免为健康检查、提交、轮询和确认反复初始化。每次请求仍核对会话并携带当前凭据，断线后只用原 ID 查询结果。HTTP 动作需要临时文件时使用系统临时目录，普通状态调用和域重载恢复不创建项目工单文件。
+
 服务支持 `--compact-tools` 时可只暴露 `rev_discover`、`rev_call`、`rev_run` 三个稳定工具。此模式仅缩小 tools/list，不删除真实能力；先按关键词发现，拿返回的 ID、keys/inputSchema，再用 rev_call。旧版本不支持时省略该选项。
 
 ```text
