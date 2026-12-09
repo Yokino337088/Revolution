@@ -102,7 +102,10 @@ class ProjectServer(Server):
             declared = audit(read_json(cli / "commands.json"))
             if not installed["success"] or installed["contractVersion"] != declared["contractVersion"]:
                 raise ValueError("插件工具与项目命令契约不兼容，请核对安装版本。")
-            self.hub = Hub(project=project, runtime_endpoint=endpoint, cli_root=cli, external_manifest=external_manifest)
+            hub = Hub(project=project, runtime_endpoint=endpoint, cli_root=cli, external_manifest=external_manifest)
+            if self.hub is not None:
+                self.hub.activity.close(timeout=0)
+            self.hub = hub
             self.binding = binding
         report = audit(self.hub.manifest)
         return {"success": True, "project": str(project), "commandCatalog": str(cli / "commands.json"),
