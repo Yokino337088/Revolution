@@ -1,6 +1,6 @@
 {
   "name": "revolution",
-  "version": "0.9.61",
+  "version": "0.9.62",
   "description": "联动 Revolution 业务、Unity 编辑、ShowTime 演出、技术美术、Gal、真机性能和 Wiki，包含 RevCLI 与 RevMCP。",
   "author": { "name": "Revolution" },
   "license": "MIT",
