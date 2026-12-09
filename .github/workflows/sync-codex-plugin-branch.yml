@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'Skills/**'
       - 'Plugin/**'
       - '.agents/plugins/marketplace.json'
       - '.github/workflows/sync-codex-plugin-branch.yml'
@@ -35,7 +36,21 @@ jobs:
           parents=()
           if [ -n "$previous" ]; then
             git fetch --depth=1 origin "$branch"
-            parents=(-p "$(git rev-parse FETCH_HEAD)")
+            previous="$(git rev-parse FETCH_HEAD)"
+            parents=(-p "$previous")
+            # 插件安装缓存按版本取文件。插件目录有改动时，发布必须使用新版本号。
+            for plugin in revolution revgame; do
+              if git diff --quiet "$previous" "$source_sha" -- "Plugin/$plugin"; then
+                continue
+              fi
+              manifest="Plugin/$plugin/.codex-plugin/plugin.json"
+              old_version="$(git show "$previous:$manifest" | python -c 'import json, sys; print(json.load(sys.stdin)["version"])')"
+              new_version="$(git show "$source_sha:$manifest" | python -c 'import json, sys; print(json.load(sys.stdin)["version"])')"
+              if [ "$old_version" = "$new_version" ]; then
+                echo "::error file=$manifest::$plugin 内容已变更，请先更新版本号（当前 $new_version）。"
+                exit 1
+              fi
+            done
           fi
           index_dir="$(mktemp -d)"
           export GIT_INDEX_FILE="$index_dir/index"

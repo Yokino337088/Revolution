@@ -37,6 +37,7 @@ description: 在 Unity 与 Revolution 项目中从零设计和制作角色展示
 | 距离场图标、缩小后镂空消失、压缩后遮罩串色 | [距离场与纹理处理](references/distance-fields-and-texture-processing.md) |
 | 植被风动、远景网格 LOD 或多视角替身 | [植被与远景 LOD](references/vegetation-and-impostors.md) |
 | 实例提交瓶颈、BRG、间接绘制、Hi-Z 遮挡或可见列表 | [实例提交与 GPU 遮挡裁剪](references/gpu-driven-rendering.md) |
+| 密集透明对象改网格提交、跨平台保持动画和原画，或图集换页后背景异常 | [增量渲染与同画质对照](../revolution-performance/references/incremental-rendering.md)。以实际图集页、UV、混合顺序和稳定画面区域验收 |
 | 贴图通道打包、材质面板、预览与批量导入 | [材质与贴图制作工具](references/material-authoring-tools.md) |
 | RevGame 开发，查资产目录、真实消费者、图集与 AB 归属 | [RevGame 接入与交付](references/revgame-integration.md) |
 | 找 RevGame 现有 Shader、关键参数和制作位置 | [RevGame Shader 全量索引](references/revgame-catalog.md) |

@@ -78,6 +78,8 @@ class SkillRoutingTests(unittest.TestCase):
             ("修 Boss 技能 Shader 穿帮，Unity 编辑器里编译，进 Play 跑技能，然后看掉帧",
              ("revolution-ta", "revolution-unity-editor", "revolution-performance", "revolution-ai-automation")),
             ("从零设计角色展示与入场演出，安排两个待机镜头", ("revolution-ta",)),
+            ("全平台做渲染优化，保持原有动效和画质，减少重复顶点上传",
+             ("revolution-ta", "revolution-performance")),
             ("用 Revolution.ShowTime 做纯代码演出", ("revolution-showtime",)),
             ("低端安卓手机用测试包跑六章，测平均帧率、Ｐ９５，最后写进 Wiki",
              ("revolution-android-testing", "revolution-performance", "revolution-ai-automation", "revolution-wiki")),

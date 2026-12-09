@@ -41,7 +41,7 @@ ROUTES = (
      r"\b(?:assetbundle|asset bundle|gameci|streamingassets)\b|(?<![a-z0-9_-])ab(?![a-z0-9_-])"),
     ("revolution-android-testing", "手机实包、ADB 与真机连接", None),
     ("revolution-performance", "慢帧、CPU/GPU、内存与同负载采样",
-     r"性能|掉帧|慢帧|帧率|卡顿|内存涨|压测|逐帧|热路径|"
+     r"性能|掉帧|慢帧|帧率|卡顿|内存涨|压测|逐帧|热路径|渲染优化|动态网格|顶点(?:上传|提交)|"
      r"\b(?:fps|p95|p99|gc|profiler|overdraw|frame[ -]?time|benchmark)\b|"
      r"(?:cpu|gpu)(?:\s*(?:time|cost|budget|负载|耗时|压力|开销))"),
     ("revolution-ai-automation", "真实复现、RevMCP 业务断言及清理",
