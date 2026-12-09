@@ -70,4 +70,4 @@ python Plugin/package_plugins.py --check
 python -m unittest discover -s Plugin/tests
 ```
 
-工作区已安装旧版本时，刷新该来源并重新安装新版，打开新会话核对工具。Repo marketplace 可按 Git 提交固定版本。
+推送前递增本次内容有变动的插件版本。发布任务先校验 `Skills/` 与导出副本，再检查有变动的插件是否用了新版本号，随后更新 `codex-plugin`。跟踪最新发布的 Git 子目录条目可用 `"ref": "codex-plugin"`，需要固定环境时可用 `sha`。已安装的用户通过插件更新或 `codex plugin add <插件>@<市场>` 刷新缓存，打开新会话核对版本和技能。 [Codex 插件分发](https://developers.openai.com/plugins/build/plugins)
