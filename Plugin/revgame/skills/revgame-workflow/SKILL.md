@@ -5,6 +5,10 @@ description: 在 RevGame 围棋大作战仓库按需选用玩法、UI、技术�
 
 # RevGame 项目入口
 
+## 最高交付规范
+
+**自动化断言和回归默认由 GitHub Actions 执行。** 只有用户本轮明确要求时，才在本地执行所委托的测试，次数未指定时跑一轮。继续维护测试接口、GM 和用例，推荐将可重复执行的测试接入项目流水线。编译、静态检查和 AB 校验按项目规范执行。 [RevGame 项目规范](https://github.com/Yokino337088/RevGame/blob/main/AGENTS.md#最高交付规范)
+
 **验收通过后按授权直接推送。** 游戏出包由用户在 GitHub Actions 手动启动，GameCI 从所选提交读取目标平台的同版 AB。本地生成游戏包或代为触发游戏出包流水线须用户本轮明确委托。以项目根 `AGENTS.md` 的最高交付规范为准。
 
 **资源改动先在原 Unity 工程构建 AB，默认只验本机目标平台。** 按本轮验收平台构建，未指定时沿用当前 Unity 构建目标。目标为 PC 时可用 Windows Editor 验收真包。本机验收通过即可将目标平台产物、清单、映射和配套 `.meta` 随同版源码推送。GitHub Actions 接续补建、合验与回写其他缺版平台。 [本机 AB 与云端补包](references/github-actions.md#资源改动与同版-ab)
@@ -31,11 +35,11 @@ Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑
 
 每个需求开工前按项目的 `revolution-framework` 最高开发规范列验收用例。实现时交付测试接口，并注册调用这些接口的 GM 指令。用户用 GM 面板，AI 用 RevMCP 调用同名命令。写清完整命令名、参数、前置和使用示例。
 
-功能完整性、缺陷定位和修复回归沿 `revgame-development` 的验收入口加载 `revolution-ai-automation`。覆盖本次需求对应的玩家路径、失败与重入，保留首轮实测、`code_refs`、修改建议、原断言复测和相关回归。原始证据按项目约定放 `.codex/work/`。
+用户明确委托本地功能测试或修复回归时，沿 `revgame-development` 的验收入口加载 `revolution-ai-automation`。覆盖本次需求对应的玩家路径、失败与重入，保留首轮实测、`code_refs`、修改建议、原断言复测和相关回归。原始证据按项目约定放 `.codex/work/`。
 
 改远征规则、排查 CI 红灯或查 GitHub Actions 的入口，使用 [插件内的 CI 与回归指引](references/github-actions.md)。完整目录与命令以项目 `.codex/skills/revgame-development/references/github-actions.md` 为准。
 
-功能需要进游戏自动化验收时，等关键结果稳定后抓真实截图。交付回复直接展示图片，并写清改动和图中能看到的验收结果。
+用户委托进游戏自动化验收时，等关键结果稳定后抓真实截图。交付回复直接展示图片，并写清改动和图中能看到的验收结果。
 
 写代码或移动资产后，从 RevGame 根运行 `python tools/RevPolicy/check.py`。准备提交时用 `--staged` 检查索引。资源改动经过 Unity 的 `GameResourceUsage.Validate` 和本轮约定的资源验收。用现有 AB 验收时，确认包中包含本次改动。
 
