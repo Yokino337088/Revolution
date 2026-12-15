@@ -26,7 +26,7 @@ ROUTES = (
      r"角色展示|皮肤展示|入场演出|待机镜头|展示复刻|\bvfx\b|\bmaterial\b|\btexture\b|sprite\s*atlas"),
     ("revolution-showtime", "纯代码演出、换绑、时钟与播放自动化",
      r"(?<![a-z0-9_-])(?:revolution\.showtime|revshowtime|showtime)(?![a-z0-9_-])|"
-     r"演出系统|纯代码.{0,10}演出|演出.{0,10}(热插拔|时间轴)"),
+     r"演出系统|纯代码.{0,10}演出|演出.{0,10}(热插拔|时间轴|前向轨)|角色预览卡|演出展台|展台布光"),
     ("revolution-gal", "Gal 节点、剧情会话与宿主",
      r"(?<![a-z0-9_-])(?:revolution\.gal|revgal|gal)(?![a-z0-9_-])|视觉小说"),
     ("fantasy-net", "Fantasy 协议、Scene、Session 和 FTask",

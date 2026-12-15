@@ -24,6 +24,20 @@ namespace Revolution.Demo.ShowTime
         private RevShowTimePlayer _player;
         /// <summary>用途结束时先注销工具，再释放播放器。</summary>
         private RevShowTimeAutomation _automation;
+        /// <summary>只在 studio 样板借用镜头，普通演示不开额外纹理。</summary>
+        private RevShowTimePortrait _portrait;
+        /// <summary>卡片像素比例发生改变时同步到画布布局。</summary>
+        private UnityEngine.UI.AspectRatioFitter _fit;
+        /// <summary>角色动作之外的交互旋转轴，换演员后继续使用。</summary>
+        private Transform _pivot;
+        /// <summary>由工作室样板负责释放的三点布光。</summary>
+        private RevShowTimeLighting _lighting;
+        /// <summary>在专用相机完成绘制后保存结果的历史会话。</summary>
+        private RevShowTimeHistory _history;
+        /// <summary>每次换演员更新编号，避免同款外观重新进场时误读上次历史。</summary>
+        private string _source = "actor-0";
+        /// <summary>本次舞台换装的次数，只在换装成功时增长。</summary>
+        private int _swaps;
         /// <summary>实际出图镜头，演出修改的是它的投影。</summary>
         private Camera _view;
         /// <summary>切换演示后归还场景原相机的开启状态。</summary>
@@ -50,8 +64,8 @@ namespace Revolution.Demo.ShowTime
             }
 
             SceneManager.sceneUnloaded += OnSampleUnloaded;
-            RevGM.Register("演出/演示", "打开纯代码 2D 或 3D 舞台，使用手动秒数",
-                args => StartDemo(args.Str(0)), RevGMArg.Enum("维度", "2d", "3d"));
+            RevGM.Register("演出/演示", "打开 2d、3d 或带卡片和布光的 studio 手动舞台",
+                args => StartDemo(args.Str(0)), RevGMArg.Enum("维度", "2d", "3d", "studio"));
             RevGM.Register("演出/换演员", "保持当前阶段和时间，换成另一个独立对象",
                 _ => GetDemo().ReplaceActor());
             RevGM.Register("演出/无效绑定", "故意漏相机，确认当前演出能继续",
@@ -63,6 +77,7 @@ namespace Revolution.Demo.ShowTime
             });
             RevGM.Register("演出/自检", "用同一蓝图验证双实例、边界事件及退出还原", _ => CheckIsolation());
             RevGM.Register("演出/轨道自检", "核对淡入、材质、粒子、动画及域关闭后的实际恢复", _ => ShowTimeTrackChecks.Run());
+            RevGM.Register("演出/展台自检", "核对前向轨、表情、布光、卡片与历史归还", _ => ShowTimeStageChecks.Run());
         }
 
         /// <summary>只在示例场景被卸载时解除该场景登记的 GM。</summary>
@@ -80,6 +95,7 @@ namespace Revolution.Demo.ShowTime
             RevGM.Unregister("演出/清理演示");
             RevGM.Unregister("演出/自检");
             RevGM.Unregister("演出/轨道自检");
+            RevGM.Unregister("演出/展台自检");
         }
 
         /// <summary>关闭旧舞台后调用正常的装配路径，初次失败也尽力恢复相机。</summary>
@@ -148,14 +164,18 @@ namespace Revolution.Demo.ShowTime
             }
             _originalListeners = original.ToArray();
 
+            _player = RevShowTime.Open(gameObject, RevShowTimeClock.Manual);
             BuildStage(is2D);
+            if (_mode == "studio")
+            {
+                OpenStudio();
+            }
             _actor = MakeActor(is2D, false);
             _voice = gameObject.AddComponent<AudioSource>();
             _voice.playOnAwake = false;
             _voice.spatialBlend = 0f;
             _voice.clip = MakeTone();
 
-            _player = RevShowTime.Open(gameObject, RevShowTimeClock.Manual);
             _program = RevShowTime.Create(_mode == "2d" ? "Signal bloom" : "Orbit chamber")
                 .Entrance(2, lane =>
                 {
@@ -181,7 +201,7 @@ namespace Revolution.Demo.ShowTime
                 .Exit(0.75, lane => lane.Scale("actor", 0, 0.75, Vector3.one, Vector3.one * 0.05f))
                 .Build();
             _player.Play(_program, Bind(_actor));
-            _automation = RevShowTimeAutomation.Attach(_player);
+            _automation = RevShowTimeAutomation.AttachStage(_player, _portrait, _lighting, _history);
             RevRuntimeAutomation.Register<RevShowTimeAutomation.Query, DemoState>("showtime.demo.state", "核对实际舞台、演员、镜头与音源",
                 _ => Observe(), readOnly: true, owner: this);
         }
@@ -223,6 +243,7 @@ namespace Revolution.Demo.ShowTime
             _previousActor = _actor;
             _previousActor.gameObject.SetActive(false);
             _actor = next;
+            _source = "actor-" + (++_swaps);
             return "swapped";
         }
 
@@ -278,6 +299,11 @@ namespace Revolution.Demo.ShowTime
                 rim.range = 14f;
                 rim.intensity = 1.7f;
                 rim.transform.localPosition = new Vector3(3f, 2f, 2f);
+                if (_mode == "studio")
+                {
+                    key.enabled = false;
+                    rim.enabled = false;
+                }
                 var pedestal = Shape(PrimitiveType.Cylinder, "Plinth", transform, new Color(.13f, .25f, .32f));
                 pedestal.localPosition = Vector3.down * 1.38f;
                 pedestal.localScale = new Vector3(3.7f, .22f, 3.7f);
@@ -293,6 +319,82 @@ namespace Revolution.Demo.ShowTime
             DrawRing(rings, is2D ? 2.2f : 2.1f, new Color(.24f, .89f, .87f), .018f);
             DrawRing(rings, is2D ? 2.7f : 2.45f, new Color(.20f, .48f, .65f), .01f);
             DrawRing(rings, is2D ? 3.2f : 2.85f, new Color(.16f, .31f, .49f), .012f);
+        }
+
+        /// <summary>额外展示如何在同一份播放器上按需装配三个可独立释放的功能。</summary>
+        private void OpenStudio()
+        {
+            // 空白样板场景没有输入系统时只补本舞台的一份。正式页面由项目的 RevUI 管理。
+            if (!FindObjectOfType<UnityEngine.EventSystems.EventSystem>(true))
+            {
+                var events = Node("Preview Input");
+                events.AddComponent<UnityEngine.EventSystems.EventSystem>();
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+                var module = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
+                if (module == null)
+                {
+                    throw new InvalidOperationException("当前工程需要启用 Input System 的 UI 输入模块。");
+                }
+                events.AddComponent(module);
+#else
+                events.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+#endif
+            }
+            _pivot = Node("Turntable").transform;
+            var canvas = Node("Preview UI").AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            var card = new GameObject("Preview Card", typeof(RectTransform), typeof(UnityEngine.UI.RawImage)).GetComponent<UnityEngine.UI.RawImage>();
+            card.transform.SetParent(canvas.transform, false);
+            card.rectTransform.anchorMin = Vector2.zero;
+            card.rectTransform.anchorMax = Vector2.one;
+            card.rectTransform.sizeDelta = Vector2.zero;
+            // 让方形卡在不同画幅下居中，不拉宽真实角色。
+            _fit = card.gameObject.AddComponent<UnityEngine.UI.AspectRatioFitter>();
+            _fit.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.FitInParent;
+            _fit.aspectRatio = 1f;
+            _portrait = RevShowTime.Portrait(_view, _pivot, card, 768, 768);
+            _portrait.EnableDrag();
+            _lighting = RevShowTime.Lighting(Lamp("Studio Key"), Lamp("Studio Fill"), Lamp("Studio Rim"));
+            _lighting.Blend(0);
+            _history = RevShowTime.History(RenderTextureFormat.ARGB32, _player);
+            // 内置管线与 SRP 各使用自己的绘制完成入口。两者都只记录专用相机。
+            Camera.onPostRender += AfterCamera;
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering += AfterPipeline;
+        }
+
+        /// <summary>这些灯随示例场景销毁，冷暖比例沿用扩展的默认配方。</summary>
+        private Light Lamp(string label)
+        {
+            var lamp = Node(label).AddComponent<Light>();
+            lamp.type = LightType.Directional;
+            return lamp;
+        }
+
+        /// <summary>内置管线在相机完成后复制最终颜色，不主动触发第二次渲染。</summary>
+        private void AfterCamera(Camera camera)
+        {
+            if (!UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline)
+            {
+                RecordCamera(camera);
+            }
+        }
+
+        /// <summary>由支持相机结束回调的 SRP 转发同一条路径。</summary>
+        private void AfterPipeline(UnityEngine.Rendering.ScriptableRenderContext context, Camera camera) => RecordCamera(camera);
+
+        /// <summary>示例只存颜色，不做时域抗锯齿。手动演出暂停时画面仍可随输入旋转。</summary>
+        private void RecordCamera(Camera camera)
+        {
+            if (camera == _view && _portrait != null && camera.targetTexture == _portrait.Texture)
+            {
+                float aspect = (float)_portrait.Texture.width / _portrait.Texture.height;
+                if (!Mathf.Approximately(_fit.aspectRatio, aspect))
+                {
+                    _fit.aspectRatio = aspect;
+                }
+                _history.Record(camera, _portrait.Texture, _source, "studio", Time.unscaledTimeAsDouble);
+            }
         }
 
         /// <summary>绘制固定点数的线环，使用当前工程可用的非照明着色器。</summary>
@@ -318,6 +420,10 @@ namespace Revolution.Demo.ShowTime
         private Transform MakeActor(bool is2D, bool replacement)
         {
             Transform root = Node(replacement ? "Amber actor" : "Cyan actor").transform;
+            if (_pivot)
+            {
+                root.SetParent(_pivot, false);
+            }
             root.localPosition = new Vector3(replacement ? 2f : -2f, 0f, 0f);
             Color tint = replacement ? new Color(1f, .61f, .29f) : new Color(.20f, .83f, .81f);
             if (is2D)
@@ -445,6 +551,14 @@ namespace Revolution.Demo.ShowTime
             _automation = null;
             _player?.Dispose();
             _player = null;
+            Camera.onPostRender -= AfterCamera;
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= AfterPipeline;
+            _history?.Dispose();
+            _history = null;
+            _lighting?.Dispose();
+            _lighting = null;
+            _portrait?.Dispose();
+            _portrait = null;
             foreach (var asset in _media)
             {
                 Destroy(asset);

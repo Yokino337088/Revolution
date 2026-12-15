@@ -1,6 +1,6 @@
 {
   "name": "Revolution.ShowTime",
   "rootNamespace": "Revolution.ShowTime",
-  "references": ["Revolution.Runtime"],
+  "references": ["Revolution.Runtime", "UnityEngine.UI"],
   "autoReferenced": true
 }

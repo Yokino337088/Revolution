@@ -15,7 +15,7 @@
 
 框架发行包的目标下限是 **Unity 2021.3 LTS，使用 .NET Standard 2.1**。国际版、支持同组 API 的国内编辑器和 Unity 6 可以沿用各自项目的 Editor 版本。仓库自带验收工程仍固定它的开发版本。新工程可直接通过 UPM 安装，或把框架放在 `Assets` 中。跨版本以干净工程导入检查为证，原生构建模块与平台 AB 继续按目标 Editor 和平台的要求准备。 [安装与版本覆盖](RevolutionFrameWork_Unity/Assets/Revolution/README.md#安装与版本覆盖)
 
-**发行下载**从 [GitHub Releases](https://github.com/Yokino337088/Revolution/releases) 获取。本体、Gal、HotUpdate 和 RevAsset 各有独立 `.unitypackage`；工具同步提供可移植压缩包、Windows 自包含程序和 Android 测试台 APK。维护者在 [Revolution 全部产物构建并发布到 Releases](https://github.com/Yokino337088/Revolution/actions/workflows/release-bundle.yml) 选择 `main` 启动。全部成品来自同一提交并经过摘要回读后才公开。[发行指南](Tools/Release/README.md)
+**发行下载**从 [GitHub Releases](https://github.com/Yokino337088/Revolution/releases) 获取。本体、Gal、ShowTime、HotUpdate 和 RevAsset 各有独立 `.unitypackage`；工具同步提供可移植压缩包、Windows 自包含程序和 Android 测试台 APK。维护者在 [Revolution 全部产物构建并发布到 Releases](https://github.com/Yokino337088/Revolution/actions/workflows/release-bundle.yml) 选择 `main` 启动。全部成品来自同一提交并经过摘要回读后才公开。[发行指南](Tools/Release/README.md)
 [![自动化工具需要 Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](Revolution.RevCLI/README.md)
 [![MIT 许可](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -820,6 +820,7 @@ git clone https://github.com/Yokino337088/RevGame.git RevGame
 | 仅 RevCLI | [automation](https://github.com/Yokino337088/Revolution/tree/automation) | 只走 CLI 时可选，独立包根是 `rev.py`，不是再套一层 `Revolution.RevCLI`。 |
 | Skill / Codex 插件 | [skill](https://github.com/Yokino337088/Revolution/tree/skill) · [codex-plugin](https://github.com/Yokino337088/Revolution/tree/codex-plugin) | 规则与工具安装，不替代核心。 |
 | 安卓测试台、电脑服务、完整教程与 Demo | [main](https://github.com/Yokino337088/Revolution/tree/main) · [测试台安装](Revolution.Android/Android_APP/README.md) | 第 5 步；手机 APK 也可从对应 Actions 制品取得。 |
+| 可选演出与技术美术 | [showtime](https://github.com/Yokino337088/Revolution/tree/showtime) · [接入教程](Revolution.Document/演出系统/演出系统使用说明.md) | 在核心之上只装这一个扩展。纯代码轨道、可拖动卡片、三点布光、时域历史都从 `RevShowTime` 开启，自动化使用 `rev.py showtime`。 |
 | 可选 Gal / 资源热更 | [gal](https://github.com/Yokino337088/Revolution/tree/gal) · [hotupdate](https://github.com/Yokino337088/Revolution/tree/hotupdate) | 游戏确实需要再装到 `Assets/Revolution.Gal`、`Assets/Revolution.HotUpdate`；与核心版本配对。 |
 
 扩展的首次安装命令同样在自己的 Unity 工程根执行，按需选，不是每个项目都要两条全跑：

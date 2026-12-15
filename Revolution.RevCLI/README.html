@@ -183,7 +183,98 @@ python -m unittest discover -s Revolution.RevCLI/tests -v
 <p>在线 Editor 用 <code>call &lt;动作&gt; --detach</code> 返回工单，随后用 <code>job &lt;ID&gt;</code> 查询，<code>--wait</code> 等待结果，<code>--cancel</code> 请求取消。等待期限和任务期限独立。</p>
 <p><code>ui raycast --screen-x 780 --screen-y 480</code> 在 Play 中读取实际射线命中顺序与点击接收者。<code>gameobject find</code> 支持按组件、Tag 和 Layer 组合筛选。</p>
 <p>内嵌批处理时，步骤 <code>payload</code> 的引用由 Unity 在本批次内解析。<a href="README.md">详细说明与示例</a></p>
-</section></main>
+</section>
+<section class="card">
+<h2>🎬 ShowTime 0.2.0 单包展台</h2>
+<p>框架仓库在 SampleScene 进入 Play 后开启 <code>runtime start</code>，再执行 <code>python rev.py --project &lt;工程&gt; game gm "演出/演示" studio</code>。自有项目在开发态使用 <code>RevShowTimeAutomation.AttachStage(player, portrait, lighting, history)</code> 登记实际持有的对象。只需预览时可单独传 <code>portrait: preview</code>。一次只开放一套工具，切换前释放旧登记。每条命令均可在最后追加 <code>--session &lt;目录&gt;</code> 指向开发版 Player。</p>
+<pre><code class="language-powershell">python rev.py --project $project showtime advance 2.25
+python rev.py --project $project showtime portrait yaw 30
+python rev.py --project $project showtime light blend 0.5
+python rev.py --project $project showtime history state
+python rev.py --project $project game gm &quot;演出/清理演示&quot;
+</code></pre>
+<h3>🕹️ 单一 ShowTime 命令入口</h3>
+<table>
+<thead>
+<tr>
+<th>RevCLI 在 <code>showtime</code> 后的参数</th>
+<th>运行时动作</th>
+<th>GM 完整命令</th>
+<th>观察结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>state</code></td>
+<td><code>showtime.state</code></td>
+<td><code>演出/查询</code></td>
+<td>查看阶段、秒数、<code>forwardOnly</code>、<code>frames</code> 与 <code>cues</code></td>
+</tr>
+<tr>
+<td><code>refresh</code></td>
+<td><code>showtime.control</code>，操作 <code>refresh</code></td>
+<td><code>演出/重采</code></td>
+<td>重采当前阶段前向轨，秒数和通知数保持</td>
+</tr>
+<tr>
+<td><code>portrait state</code></td>
+<td><code>showtime.portrait.state</code></td>
+<td><code>演出/卡片查询</code></td>
+<td>输出尺寸、角度、连接和拖动状态</td>
+</tr>
+<tr>
+<td><code>portrait yaw -30</code></td>
+<td><code>showtime.portrait.yaw</code>，<code>degrees</code></td>
+<td><code>演出/卡片转向 -30</code></td>
+<td>相对原始姿势的角度，传零回正</td>
+</tr>
+<tr>
+<td><code>portrait resize 512 512</code></td>
+<td><code>showtime.portrait.resize</code>，<code>width</code>、<code>height</code></td>
+<td><code>演出/卡片尺寸 512 512</code></td>
+<td>各边 1 至 4096 像素，受设备上限约束</td>
+</tr>
+<tr>
+<td><code>light state</code></td>
+<td><code>showtime.light.state</code></td>
+<td><code>演出/布光查询</code></td>
+<td>三盏灯的实际强度与开关状态</td>
+</tr>
+<tr>
+<td><code>light blend 0.5</code></td>
+<td><code>showtime.light.blend</code>，<code>mix</code></td>
+<td><code>演出/布光混合 0.5</code></td>
+<td>在两端配方间混合，比例 0 至 1</td>
+</tr>
+<tr>
+<td><code>light restore</code></td>
+<td><code>showtime.light.restore</code></td>
+<td><code>演出/布光还原</code></td>
+<td>回到借用前的灯位，比例为 -1</td>
+</tr>
+<tr>
+<td><code>history state</code></td>
+<td><code>showtime.history.state</code></td>
+<td><code>演出/历史查询</code></td>
+<td>提交次数、读写状态与最近拒读原因</td>
+</tr>
+<tr>
+<td><code>history reset</code></td>
+<td><code>showtime.history.reset</code></td>
+<td><code>演出/历史重置</code></td>
+<td>在两帧之间清空读取资格，未归还时拒绝</td>
+</tr>
+<tr>
+<td><code>game gm "演出/展台自检"</code>（直接接在全局参数后）</td>
+<td>样板场景 GM</td>
+<td><code>演出/展台自检</code></td>
+<td>开发态使用隔离对象，成功返回 <code>stage restored</code></td>
+</tr>
+</tbody>
+</table>
+<p>样板可使用 <code>python Skills/revolution-showtime/scripts/showtime_plan.py studio</code> 生成 RevMCP 计划，按授权选择是否执行。<code>--capture</code> 在工作室模式使用游戏截图。业务项目替换示例 GM。清理后只关闭本次开启的运行服务和 Play。前向轨拒绝跳秒和继承已有进度，重拍从起点使用相同时钟推进。完整接线见<a href="https://github.com/Yokino337088/Revolution/wiki/演出系统">演出系统</a>。</p>
+</section>
+</main>
 <footer>Revolution · 2026-10-22<br><a href="../Revolution.Document/index.html">文档总入口</a> · <a href="README.md">Markdown 源文档</a></footer>
 <section class="card"><h2>技术美术</h2><p>用 ta 动作检查素材、离屏预览、烘焙 PNG、测 GPU 和读取帧事件。<a href="https://github.com/Yokino337088/Revolution/wiki/技术美术能力">技术美术能力</a></p></section>
 </body></html>

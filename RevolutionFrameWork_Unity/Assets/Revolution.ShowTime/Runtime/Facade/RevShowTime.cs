@@ -10,6 +10,17 @@ namespace Revolution.ShowTime
     /// <summary>从纯代码声明演出，并为一个场景对象打开独立的播放器。</summary>
     public static class RevShowTime
     {
+        /// <summary>将独立相机接入预览卡。可省略 UI，直接从 Texture 取图。关页时 Dispose。</summary>
+        public static RevShowTimePortrait Portrait(Camera camera, Transform pivot, UnityEngine.UI.RawImage card = null, int width = 512, int height = 512) =>
+            new RevShowTimePortrait(camera, pivot, card, width, height);
+
+        /// <summary>借用三盏独立方向灯，按暖阳到月夜的比例布光。Dispose 时还原原有设置。</summary>
+        public static RevShowTimeLighting Lighting(Light key, Light fill, Light rim) => new RevShowTimeLighting(key, fill, rim);
+
+        /// <summary>为一条相机输出开一份时域历史。可选跟随播放器的重播、定位及重绑。首次绘制才分配两张纹理。</summary>
+        public static RevShowTimeHistory History(RenderTextureFormat format = RenderTextureFormat.ARGBHalf, RevShowTimePlayer player = null) =>
+            new RevShowTimeHistory(format, player);
+
         /// <summary>从名称开始声明演出。蓝图建好后可以缓存，并由多个播放器复用。</summary>
         public static RevShowTimeBuilder Create(string name) => new RevShowTimeBuilder(name);
 
@@ -47,6 +58,25 @@ namespace Revolution.ShowTime
         Idle,
         /// <summary>主动退场时播放，结束即归还场景。</summary>
         Exit
+    }
+
+    /// <summary>本次推进最终到达的阶段位置。跨段与回绕也只提交一次。</summary>
+    public readonly struct RevShowTimeFrame
+    {
+        /// <summary>当前生效的阶段。</summary>
+        public RevShowTimePhase Phase { get; }
+        /// <summary>阶段内的精确秒数。</summary>
+        public double Seconds { get; }
+        /// <summary>本次会话已走完的待机窗口数。</summary>
+        public int Cycles { get; }
+
+        /// <summary>仅由播放器在普通轨与通知处理完毕后创建。重采时允许复用相同时间。</summary>
+        internal RevShowTimeFrame(RevShowTimePhase phase, double seconds, int cycles)
+        {
+            Phase = phase;
+            Seconds = seconds;
+            Cycles = cycles;
+        }
     }
 
     /// <summary>播放器对外可检查的会话状态。</summary>
@@ -114,12 +144,25 @@ namespace Revolution.ShowTime
 
         /// <summary>入场、待机、退场按 RevShowTimePhase 编号索引，缺席阶段为空。</summary>
         internal readonly RevShowTimeSegment[] Segments;
+        /// <summary>含前向帧轨时，必须从起点重新播放来重建状态。</summary>
+        public bool HasFrameTracks { get; }
 
         /// <summary>从已校验的构建器收下蓝图。数组内容与下一轮构建隔离。</summary>
         internal RevShowTimeProgram(string name, RevShowTimeSegment[] segments)
         {
             Name = name;
             Segments = (RevShowTimeSegment[])segments.Clone();
+            foreach (var segment in Segments)
+            {
+                if (segment == null)
+                {
+                    continue;
+                }
+                foreach (var track in segment.Tracks)
+                {
+                    HasFrameTracks |= track.IsFrame;
+                }
+            }
         }
 
         /// <summary>按枚举读取阶段，非法编号与未声明阶段都返回空。</summary>

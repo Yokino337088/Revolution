@@ -25,6 +25,10 @@ namespace Revolution.ShowTime
         public int cues;
         /// <summary>最近一次采样或清理的失败原因，正常时为空。</summary>
         public string error;
+        /// <summary>当前会话含依赖前一帧的回调时为真。此时不能跳秒，也不能从旧会话继承位置。</summary>
+        public bool forwardOnly;
+        /// <summary>当前会话成功提交前向帧的次数，包括开场零秒和显式重采，停播归零。</summary>
+        public int frames;
     }
 
     /// <summary>由宿主持有的纯 C# 播放器。开场、待机和退场共用同一时间轴，停止后归还本会话接管的对象。</summary>
@@ -65,6 +69,9 @@ namespace Revolution.ShowTime
         /// <summary>当前真正持有一份演出，包括暂停和停在末帧的状态。</summary>
         public bool HasPresentation => _session != null;
 
+        /// <summary>播放、重绑、定位或归还时更新。时域会话据此拒绝时间相近但内容不连续的历史。</summary>
+        public int Revision { get; private set; }
+
         /// <summary>从共享蓝图和场景槽位创建或替换会话。缺绑定会在归还当前会话前被拒绝。</summary>
         public void Play(RevShowTimeProgram program, RevShowTimeBindings bindings, bool keepPosition = false)
         {
@@ -79,6 +86,10 @@ namespace Revolution.ShowTime
             RevShowTimeSession previous = _session;
             var previousStatus = _status;
             bool retain = keepPosition && previous != null && program.Find(previous.Phase) != null;
+            if (retain && program.HasFrameTracks)
+            {
+                throw new InvalidOperationException("含前向帧轨的演出需要从起点重建。");
+            }
             RevShowTimePhase phase = retain ? previous.Phase : RevShowTimePhase.Entrance;
             double position = retain ? Math.Min(previous.Seconds, program.Find(phase).Duration) : 0d;
 
@@ -98,6 +109,7 @@ namespace Revolution.ShowTime
                 {
                     _session.Enter(phase);
                 }
+                _session.SampleFrame();
 
                 if (!RevMono.AddLateUpdate(_tick, this))
                 {
@@ -147,6 +159,10 @@ namespace Revolution.ShowTime
         {
             EnsureCanChange();
             RequireSession();
+            if (_session.Program.HasFrameTracks)
+            {
+                throw new InvalidOperationException("含前向帧轨的演出需要从起点推进到指定时刻。");
+            }
             RevShowTimeSegment chosen = _session.Program.Find(phase);
             if (chosen == null || !RevShowTimeLane.Finite(seconds) || seconds < 0d || seconds > chosen.Duration)
             {
@@ -160,6 +176,7 @@ namespace Revolution.ShowTime
                     _status = RevShowTimeStatus.Paused;
                 }
                 _session.Position(phase, seconds);
+                Revision++;
                 _lastDsp = AudioSettings.dspTime;
             });
         }
@@ -173,7 +190,15 @@ namespace Revolution.ShowTime
                 throw new ArgumentException("Advance 需要手动时钟和有限的非负秒数。", nameof(seconds));
             }
 
-            Run(() => AdvanceCore(seconds));
+            Run(() => AdvanceFrame(seconds));
+        }
+
+        /// <summary>保持阶段位置重采前向帧轨。用于姿势或镜头输入改变后重新提交同一时刻。</summary>
+        public void RefreshFrame()
+        {
+            EnsureCanChange();
+            RequireSession();
+            Run(() => _session.SampleFrame());
         }
 
         /// <summary>从当前画面开始退场，退场结束归还演员、相机和音轨。省略退场时立即归还。</summary>
@@ -193,6 +218,7 @@ namespace Revolution.ShowTime
                 {
                     _session.StopCues();
                     _session.Enter(RevShowTimePhase.Exit);
+                    _session.SampleFrame();
                 }
                 _status = RevShowTimeStatus.Playing;
                 _lastDsp = AudioSettings.dspTime;
@@ -220,6 +246,8 @@ namespace Revolution.ShowTime
             duration = _session?.Segment.Duration ?? 0d,
             cycles = _session?.Cycles ?? 0,
             cues = _session?.Cues ?? 0,
+            forwardOnly = _session != null && _session.Program.HasFrameTracks,
+            frames = _session?.Frames ?? 0,
             error = _error
         };
 
@@ -255,7 +283,7 @@ namespace Revolution.ShowTime
                     _clock == RevShowTimeClock.Scaled ? Time.deltaTime : Time.unscaledDeltaTime;
                 _lastDsp = dsp;
                 _busy = true;
-                AdvanceCore(elapsed);
+                AdvanceFrame(elapsed);
             }
             catch (Exception failure)
             {
@@ -266,6 +294,17 @@ namespace Revolution.ShowTime
             {
                 _busy = false;
             }
+        }
+
+        /// <summary>先跨过实际边界，再将这一游戏帧交给当前阶段的前向轨。</summary>
+        private void AdvanceFrame(double seconds)
+        {
+            if (seconds <= 0d || _status != RevShowTimeStatus.Playing || _session == null)
+            {
+                return;
+            }
+            AdvanceCore(seconds);
+            _session?.SampleFrame();
         }
 
         /// <summary>按剩余时间一次跨过一个阶段，所有零秒事件只由入段处理。</summary>
@@ -292,6 +331,8 @@ namespace Revolution.ShowTime
 
                 if (_session.Phase == RevShowTimePhase.Exit)
                 {
+                    // 退场也要提交最后一帧，再按相反顺序归还轨道。
+                    _session.SampleFrame();
                     Drop();
                 }
                 else if (_session.Phase == RevShowTimePhase.Entrance && _session.Program.Find(RevShowTimePhase.Idle) != null)
@@ -309,9 +350,10 @@ namespace Revolution.ShowTime
             }
         }
 
-        /// <summary>从帧循环摘下播放器，再释放本会话。先摘表可避免清理回调看到已作废的句柄。</summary>
+        /// <summary>使历史失效，从帧循环摘下播放器，再释放本会话。先摘表可避免清理回调看到已作废的句柄。</summary>
         private void Drop()
         {
+            Revision++;
             RevMono.RemoveLateUpdate(_tick);
             RevShowTimeSession released = _session;
             _session = null;
@@ -400,6 +442,8 @@ namespace Revolution.ShowTime
         internal int Cycles { get; private set; }
         /// <summary>已经实际执行的通知数。</summary>
         internal int Cues { get; private set; }
+        /// <summary>每组前向轨全部成功后才计一次，跨通知的中间取样不计入。</summary>
+        internal int Frames { get; private set; }
         /// <summary>当前阶段的长度和循环配置。</summary>
         internal RevShowTimeSegment Segment => Program.Find(Phase);
 
@@ -499,10 +543,29 @@ namespace Revolution.ShowTime
             for (int i = 0; i < tracks.Length && definitions[i].At <= time; i++)
             {
                 RevShowTimeTrack track = definitions[i];
-                if (!track.IsCue)
+                if (!track.IsCue && !track.IsFrame)
                 {
                     tracks[i].Sample(Math.Min(time - track.At, track.Seconds));
                 }
+            }
+        }
+
+        /// <summary>采样阶段的前向帧轨，绑定时已固定声明顺序。</summary>
+        internal void SampleFrame()
+        {
+            if (!Program.HasFrameTracks)
+            {
+                return;
+            }
+            var frame = new RevShowTimeFrame(Phase, Seconds, Cycles);
+            bool submitted = false;
+            foreach (var track in _bound[(int)Phase])
+            {
+                submitted |= track.SampleFrame(frame);
+            }
+            if (submitted)
+            {
+                Frames++;
             }
         }
 
@@ -577,10 +640,11 @@ namespace Revolution.ShowTime
             }
         }
 
-        /// <summary>先停止通知，然后恢复视觉。析构出错也尝试完成后续清理。</summary>
+        /// <summary>先逆序撤销前向帧的接管，再停止通知并恢复视觉。析构出错也尝试完成后续清理。</summary>
         public void Dispose()
         {
             Exception first = null;
+            Visit(track => track.ReleaseFrame(), ref first);
             Visit(track => track.StopCue(), ref first);
             try
             {

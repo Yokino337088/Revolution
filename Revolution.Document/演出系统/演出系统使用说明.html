@@ -22,6 +22,7 @@ em{color:#36534c}
 </style>
 </head>
 <body><main>
+<a href="#stage">🎛️ 跳到 0.2.0 单包展台教程</a>
 <h1 id="section">演出系统</h1>
 <p>🎬 <strong>从一个物体出发，用几行 C# 写入场、待机和退场。</strong> 同一份 ShowTime 蓝图可换演员、相机和特效，两维和三维项目沿用一套播放器。本文从第一次看到物体移动开始，再接换装、声音、退出和自动验收。</p>
 <p><img src="media/showtime-2d.jpg" alt="2D 样板实际入场画面" /></p>
@@ -128,7 +129,7 @@ player.Seek(RevShowTimePhase.Idle, 0.25);      // 定到待机 0.25 秒，用于
 <p>🎧 <strong>声效与画面可以从同一演出时钟触发。</strong> 普通 <code>Sound</code> 按播放帧执行。需要两路音源做到样本级同步时，先取同一 DSP 起点并由音频宿主安排预排程。暂停或换绑会停止本会话里仍持有的事件音轨。定位时建立动画和参数，过去的通知不会再响一遍。</p>
 <p>🧹 <strong>谁打开，就由谁关。</strong> 界面关闭调用 <code>Dispose</code>；游戏域可用 <code>scope.Own(RevShowTime.Open(owner))</code> 统一归还。多个并行演出各持自己的对象。自定义通知不在同一回调栈里切换播放器，先让回调结束。已有 Legacy 动作可以由项目的视觉适配器采样并按自身生命周期归还。</p>
 <h2 id="section-5">从真实入口验收</h2>
-<p>🔎 <strong>“没有调查，没有发言权”</strong>。截图可以证实当时画了什么，状态回执再证实播到哪一步、音源是否在播、退场有没有把东西留下。本轮在 Unity 2022.3.15f1c1 的 Built-in、D3D11 环境跑了 2D 和 3D 样板。</p>
+<p>🔎 <strong>“没有调查，没有发言权”</strong>。截图可以证实当时画了什么，状态回执再证实播到哪一步、音源是否在播、退场有没有把东西留下。原样板在 Unity 2022.3.15f1c1 的 Built-in、D3D11 环境跑了 2D 和 3D 样板。</p>
 <p><img src="media/showtime-idle-3d.jpg" alt="3D 样板实际待机画面" /></p>
 <p><em>同一 3D 舞台在待机 0.25 秒的 Game View。镜头已完成开场轨，演员进入待机。</em></p>
 <ol>
@@ -185,4 +186,246 @@ python $rev --project $project showtime seek Idle 0.25
 </tbody>
 </table>
 <p>📎 <a href="https://github.com/Yokino337088/Revolution/tree/main/RevolutionFrameWork_Unity/Assets/Revolution.ShowTime">查看实现与可执行样板</a> · <a href="https://github.com/Yokino337088/Revolution/blob/main/RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevShowTime.Demo/ShowTimeDemo.cs">查看 2D／3D 样板源码</a></p>
+<section id="stage">
+<h2>🎛️ 总论｜把演出放进一张可以转动的卡片</h2>
+<p>🛍️ 想象一张商品卡。角色走到台前，玩家用手指把它转过三十度，换一套夜景布光，再点另一套外观。开发者最容易漏掉的是最后一个动作。关页之后，相机还在给一张没人看的图打工，下一次打开，衣服已经换了，上一位演员的脸却还在画面上留宿。<strong>把开页借了什么、谁能写、何时归还说清楚，展示就可以反复装拆</strong>。</p>
+<p>🧳 直接在原来的演出系统上升级。框架核心提供驱动、材质参数和工具注册，ShowTime 0.2.0 把播放、卡片、灯光和时域历史放在同一个程序集。只播一个精灵时，仍然用前文的 <code>Create</code> 和 <code>Open</code>。想让卡片可以拖动，再借预览相机。只有项目要读上一帧时才开历史。<strong>三个功能可以单独用，安装清单只增加 ShowTime 一个扩展</strong>。</p>
+<p><img alt="原有三维舞台与镜头" src="media/showtime-3d.jpg" /></p>
+<p><em>原三维样板的历史实拍，用于认出主角、背景和取景范围。下文的新展台沿用这套几何演员和镜头。</em></p>
+<h2>🧭 分论｜先做一件能看见的事</h2>
+<h3>🖼️ 1. 让相机把图送到正确的地方</h3>
+<p>📦 在项目中准备一台专用相机、一张 RawImage（能直接显示纹理的界面控件）和一个空父节点。把演员放在空节点下面，脚底对准旋转中心。相机留在外面。第一次做就把镜头也挂到转盘下面，拖半天人物依然正对你，背景倒是很努力。原因很简单，<strong>你把摄影师一起转过去了</strong>。</p>
+<p>🎥 让相机能看见演员所在的层，主相机排除这一层，预览相机也别拍到正在显示自己画面的界面。开启这台专用相机，先用纯色清屏，确认画面里的底色属于它。需要透明底时，再检查清屏透明度、材质混合和后处理有没有改掉透明通道。默认预览图包含颜色与深度，能正常遮挡。卡片的宽高比应跟输出图一致，正方形图硬拉成横幅会让演员平白长胖。</p>
+<p>🧰 下面的类可以放进同名脚本文件，项目已安装核心与 ShowTime，并已完成框架初始化。挂在页面根节点，把相机、转轴和卡片三项拖进字段。需要灯光时再填齐三盏。自定义程序集引用 <code>Revolution.Runtime</code>、<code>Revolution.ShowTime</code> 和 <code>UnityEngine.UI</code>。场景要有 EventSystem（事件分发器），画布要有 GraphicRaycaster（把按下位置送给控件的组件），卡片开启 Raycast Target。</p>
+<pre><code class="language-csharp">using Revolution.ShowTime; // 只需这一个演出扩展
+using UnityEngine;          // 相机、灯光和页面生命周期
+using UnityEngine.UI;       // 把纹理交给界面
+
+public sealed class ShopStage : MonoBehaviour
+{
+    [SerializeField] Camera view;      // 预览专用，不能放在 pivot 下面
+    [SerializeField] Transform pivot;  // 空父节点负责手势，子节点播放动画
+    [SerializeField] RawImage card;    // 专用卡片，允许接收拖动
+    [SerializeField] Light key;        // 主光
+    [SerializeField] Light fill;       // 补光
+    [SerializeField] Light rim;        // 轮廓光
+    RevShowTimePortrait preview;       // 记住本次借用，关页才能还
+    RevShowTimeLighting lights;        // 可以完全不借灯
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || REV_AUTOMATION
+    RevShowTimeAutomation tools;       // 只在允许调试时声明
+#endif
+
+    void OnEnable()
+    {
+        try
+        {
+            preview = RevShowTime.Portrait(view, pivot, card); // 默认 512 × 512
+            preview.EnableDrag();                             // 连接卡片输入
+            if (key || fill || rim)                           // 一盏都没填就跳过
+            {
+                lights = RevShowTime.Lighting(key, fill, rim); // 少灯会明确报错
+                lights.Blend(0.5f);                           // 取白天和夜晚的中点
+            }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || REV_AUTOMATION
+            tools = RevShowTimeAutomation.AttachStage(portrait: preview, lighting: lights);
+#endif
+        }
+        catch
+        {
+            Close(); // 后半截装配失败也要归还前面的相机
+            throw;   // 把真正原因交给调用者
+        }
+    }
+
+    void OnDisable() =&gt; Close(); // 页面隐藏也要撤销借用
+
+    void Close()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || REV_AUTOMATION
+        tools?.Dispose(); // 先断开外部输入
+        tools = null;
+#endif
+        lights?.Dispose();  // 恢复灯光
+        lights = null;
+        preview?.Dispose(); // 恢复相机、卡片和朝向，销毁自有纹理
+        preview = null;
+    }
+}
+</code></pre>
+<p>🖐️ 先从卡片正中央按下，往右挪四分之一张卡片。默认一整张宽度对应一百二十度，四分之一就是三十度。按下时保存起点，移动时只算当前位置减起点，拖得快慢不影响终点。<strong>第二根手指不能抢第一根的转盘</strong>。控制器不认识你的游戏手势优先级。放在滚动列表里时，最好把拖动区与滚动区分开，或者由项目判断横向与纵向手势后，再转发 <code>BeginDrag</code>、<code>Drag</code> 和 <code>EndDrag</code>。</p>
+<p>🧩 自绘界面可以省去卡片，读取 <code>preview.Texture</code> 并自己转发输入。坐标原点在卡片左下，右上是两个一。需要从屏幕换算时，有卡片的会话可以调用 <code>TryPoint</code>，覆盖画布用空事件相机，其他模式传按下事件所属的相机。调用 <code>Resize</code> 后要重新拿纹理引用，同尺寸且纹理有效会复用。<strong>连接成功只代表两端指向同一张图</strong>。看到纯底色先查视锥和层，看到旧画面先查相机是否在工作。</p>
+<h3>💡 2. 给脸、暗面和轮廓分配任务</h3>
+<p>🌗 三盏方向光分别放在独立节点上，放在同一个灯架下面，灯架朝向与相机一致。主光给鼻梁定方向，补光把暗面的衣领抬到能读清的程度，轮廓光从背后把肩膀从背景里分出来。把灯的影响层限制到展台，避免大厅也跟着变天。需要检查管线对附加灯的支持、接收光照的材质和本机质量档。对一张写死颜色的无光照精灵调三盏灯，只会练出一双非常熟练的手。</p>
+<p>🎨 <code>Blend(0)</code> 用默认暖色，<code>Blend(1)</code> 用偏冷的夜景，<code>Restore()</code> 回到刚打开页面之前的灯光。两端是固定配方，来回拖十次滑杆，同一个比例仍从同一对端点计算。想用自己的美术风格，下面这段放在借灯成功之后。每盏灯依次填写俯角、水平角、颜色和强度。角度相对灯架，强度沿用工程自己的光照单位。</p>
+<pre><code class="language-csharp">var sunset = new RevShowTimeLook(
+    new RevShowTimeLamp(25, -32, new Color(1f, .72f, .44f), 1.1f), // 暖主光
+    new RevShowTimeLamp(12,  45, new Color(.4f, .6f, 1f), .35f),  // 冷补光
+    new RevShowTimeLamp(18, 145, Color.white, 1.2f));              // 背后轮廓
+lights.SetLooks(sunset, RevShowTimeLook.Night, .25f);             // 从夕阳向夜晚走四分之一
+</code></pre>
+<p>🔦 <strong>同一时刻每个属性留一个写入者</strong>。比如先让布光确定三盏灯的基线，再用演出轨道给主光一次短促的提亮。演出结束先停止播放器，它会还原提亮前的数值。随后再释放布光，回到打开页面之前的值。顺序反了，旧轨道最后还会把刚交还的灯改一次。相机曝光、雾、全局环境光、阴影质量和管线自己的特效仍由项目控制。</p>
+<h3>🎭 3. 哪些能跳秒，哪些必须一步步走</h3>
+<p>👁️ 让演员眨眼，只需知道眼皮这个形状在当前时刻的权重。BlendShape（同一张网格上的一组顶点变形）常用零表示睁眼，一百表示闭眼。换一张脸，它的眨眼形状可能从第三个变成第十个。用名字绑定，框架装配时替你找这一张脸上的下标。下面假设导入的模型确实有 <code>Blink</code>，灯光和外套分别有自己的组件，材质公开了 <code>_EmissionColor</code> 并已启用对应效果。</p>
+<pre><code class="language-csharp">var take = RevShowTime.Create(&quot;第一次亮相&quot;)                  // 构建时没有写场景
+    .Entrance(1, lane =&gt; lane                               // 开场一秒
+        .BlendShape(&quot;face&quot;, .20, .08, &quot;Blink&quot;, 0, 100)     // 上眼皮合上
+        .BlendShape(&quot;face&quot;, .28, .12, &quot;Blink&quot;, 100, 0)     // 放慢一点睁开
+        .LightIntensity(&quot;key&quot;, 0, .5, .4f, 1.2f)           // 主光抬亮
+        .LightColor(&quot;key&quot;, 0, .5, Color.white, Color.cyan) // 同步变色
+        .ShaderColor(&quot;coat&quot;, 0, .5, &quot;_EmissionColor&quot;,
+            Color.black, Color.cyan * 2f))                  // 只改外套的参数块
+    .Idle(2, null).Build();                                 // 停在亮相后的姿势
+var links = new RevShowTimeBindings()
+    .Set(&quot;face&quot;, face)                                      // SkinnedMeshRenderer
+    .Set(&quot;key&quot;, lights.Key)                                 // Light
+    .Set(&quot;coat&quot;, coat);                                     // Renderer
+player.Play(take, links);                                   // player 是页面持有的播放器
+player.Seek(RevShowTimePhase.Entrance, .28);                // 直接检查闭眼瞬间
+</code></pre>
+<p>🧵 灯强、灯色、表情和材质颜色都可以按指定时刻重新求值。材质参数块相当于夹在单个渲染器上的改色便签，公共材质资产不会被染色。装配时能检查指定属性名是否存在，属性类型、发光关键字和绘制通道是否真的读取它还得看着色器。<strong>同一画面中角色眼睛闭上了，旁边演员也一起变色，先查你改的是谁的材质</strong>。</p>
+<p><img alt="同一份蓝图切换演员" src="media/showtime-swap.gif" /></p>
+<p><em>原样板的换绑实拍。看演员颜色变化和构图能否保持。以下的前向轨另有时间限制。</em></p>
+<p>⏩ 另一类内容需要知道上一帧，例如发梢的惯性、根据已经播过的音频更新口型、项目已有的逐帧骨骼解算。只报一个秒数，没人知道弹簧是从左甩过来，还是从右弹回去。给这类代码用 <code>Frame&lt;T&gt;</code>，每次推进先处理经过的通知，再把最终位置交给当前阶段的前向回调。即使中间跨过两个通知、一次切段，外部系统也只收到最终阶段的一次提交。<strong>不会自动帮物理模拟补齐中间步长</strong>。需要固定步长的解算器应自行分步。</p>
+<pre><code class="language-csharp">var stream = RevShowTime.Create(&quot;外部采样&quot;)
+    .Entrance(1, lane =&gt; lane.Frame&lt;Transform&gt;(&quot;dial&quot;,
+        (dial, frame) =&gt;                                      // 零秒和后续有效推进都会收到
+        {
+            float angle = (float)frame.Seconds * 90f;         // 这里用一个独立指针代替项目解算器
+            dial.localRotation = Quaternion.Euler(0, angle, 0);
+        },
+        dial =&gt; dial.localRotation = Quaternion.identity))    // 示例约定初始旋转为单位旋转
+    .Build();
+player.Play(stream, new RevShowTimeBindings().Set(&quot;dial&quot;, dialNode));
+player.RefreshFrame();                                        // 重交当前样本，秒数不变
+</code></pre>
+<p>🔁 这里的指针只是让你看清调用顺序，正式的简单旋转直接用 <code>Rotate</code> 更合适。前向回调重复收到同一个时刻时，要允许重采，别在里面无条件加速度、发奖励或播放声音。可清理的瞬时通知继续用 <code>ScopedCue</code>。每个真正执行过的前向轨在整份会话结束时逆序清理一次，待机回绕时继续持有。目标提前销毁时跳过依赖该目标的释放回调，因此独立音频句柄还应有自己的宿主。</p>
+<p>🧭 只要蓝图中有一条前向轨，<code>forwardOnly</code> 就会为真。此时随机定位和继承已有位置的重绑会被拒绝，原会话保留。重拍应重新播放，使用手动时钟按相同节奏推进。待机局部秒数每圈从零开始，累计时间可按入场长度加上完整圈数乘待机时长，再加本圈秒数计算。已暂停的播放器可以重采，重采次数体现在 <code>frames</code>，通知次数 <code>cues</code> 不应因此增加。</p>
+<h3>🧠 4. 允许读昨天的画面之前，先问今天还是不是同一场</h3>
+<p>🎞️ 时域历史指给下一帧留一份已经画好的结果。从舞台远景切到面部特写，同一个屏幕位置上一帧可能是衣领，这一帧却是眼睛。直接混色就像给人贴了一层半透明的旧衣服。每台独立输出相机保留一个会话，先让刚刚画好的结果能安全存下，再考虑要如何混合。</p>
+<pre><code class="language-csharp">// 页面打开时创建一次。传入播放器后，即使只小幅定位也会拒读上一版画面。
+var history = RevShowTime.History(RenderTextureFormat.ARGB32, player);
+// 每次绘制前提供真实内容编号、镜头编号、连续秒数和结果尺寸。
+var frame = history.Begin(view, actorId, shotId, elapsed, width, height);
+try
+{
+    if (frame.Previous == null)                              // 第一次、换装或切镜
+    {
+        Graphics.Blit(currentColor, frame.Write);            // 只把当前颜色存下来
+    }
+    else
+    {
+        resolve.SetTexture(&quot;_History&quot;, frame.Previous);      // 项目自己的融合材质
+        Graphics.Blit(currentColor, frame.Write, resolve);    // 写入另一张图
+    }
+    Graphics.Blit(frame.Write, destination);                  // 送到项目的实际输出
+}
+catch
+{
+    history.Cancel(frame);                                    // 半张图不能当历史
+    throw;
+}
+history.Commit(frame);                                        // 成功后交换读写方向
+</code></pre>
+<p>🧯 上面是渲染回调中的核心顺序，创建那行放在回调外。<code>currentColor</code> 是已经画好的颜色，<code>destination</code> 是另一张有效目标，<code>resolve</code> 必须由项目提供。按管线规定维护当前渲染目标和读写依赖。使用命令缓冲的项目要确保提交顺序，退出先摘除相机回调再 <code>Dispose</code>。如果只想留图，直接用 <code>history.Record(view, color, actorId, shotId, elapsed)</code> 完成一次复制。<strong>这一步没有抗锯齿效果</strong>。完整的时域抗锯齿还需要运动向量、重投影、遮挡判断与历史裁剪。</p>
+<p>📐 输出尺寸变化会更换一对纹理，实际输入尺寸变化也会拒读。两者不同时把内部渲染宽高传给 <code>inputWidth</code>、<code>inputHeight</code>。镜头编号改变、视口和裁剪面变化、时间后退、相邻画面相隔超过默认的零点一二秒都会让历史失效。默认还检查相机位移超过零点八个世界单位、旋转超过十二度、透视视野变化超过八度或正交半高变化超过两成。长焦、微缩场景或低帧率回放要结合项目调整位移与时间阈值，硬切仍要主动更换镜头编号。</p>
+<p>🧮 一张一千零二十四见方的四通道半精度颜色图，每个像素八字节，两张共十六兆二进制字节，尚未计入预览卡、深度和临时目标。调整尺寸时旧图会保留到新的一对创建成功，峰值还会升高。滚动列表里几十个头像一起开历史，显存账单会比角色先登场。只给正在交互的主卡开，缩略图优先使用已经生成的静帧。</p>
+<h3>🧪 5. 让命令行和玩家操作走同一条路</h3>
+<p>🧰 框架仓库的样板场景带有 <code>studio</code> 入口。先沿前文启动开发态运行服务。下列命令中 <code>$rev</code> 是命令行脚本，<code>$project</code> 是工程绝对路径。自己的工程需要在允许调试的编译条件下调用一次 <code>RevShowTimeAutomation.AttachStage(player, preview, lights, history)</code>。没有传入的模块不会登记命令。已经用过 <code>Attach(player)</code> 时，先释放旧注册再切到完整展台。</p>
+<pre><code class="language-powershell">python $rev --project $project game gm &quot;演出/演示&quot; studio
+try {
+    python $rev --project $project showtime advance 2.25
+    python $rev --project $project showtime portrait yaw 30
+    python $rev --project $project showtime portrait resize 512 512
+    python $rev --project $project showtime light blend 0.5
+    python $rev --project $project showtime history reset
+    python $rev --project $project showtime history state
+    python $rev --project $project showtime light restore
+} finally {
+    python $rev --project $project game gm &quot;演出/清理演示&quot;
+}
+</code></pre>
+<p>🔬 展台沿用两秒入场，推进到两秒二五应位于待机零点二五秒。先读卡片连接和实际角度，再读主光、补光和轮廓光三个数。重置命令的即时回执应拒读，原因是 <code>manual</code>。稍后再读时相机可能已经提交了几帧新画面，旧原因自然会消失。<strong>不要拿几帧之后的快照要求它永远停在重置那一拍</strong>。样板的相机结束回调只保存颜色，检查的是资源交接与方向。</p>
+<p>🛠️ 排查工具时还有一个坑。无界面编译的旧入口刚收到请求就结束进程，留下的诊断还停在编译中。现在批处理保留进程直到同一会话、同一请求收到完成事件，重载后只恢复等待。维护时对照 <code>editor recompile</code> 返回的编号与 <code>editor compilation</code> 里的请求编号，核对编译已结束、没有失败和错误。在线编辑器仍要先等 <code>editor wait</code>。编译证据覆盖脚本和程序集，画面验收另用开发态舞台。</p>
+<h2>✅ 总结｜能拆下来，才值得装上去</h2>
+<p>🧹 关页时先停外部输入与渲染回调，注销工具，再停止播放器，最后释放历史、布光与卡片。播放器停止只归还自己接管的轨道，独立借来的灯架和卡片可以留给下一场，也可以随页面一起关闭。换装时先检查新绑定是否齐全，前向演出从起点重建，普通轨按需要保留进度。最有用的验收动作是连续开两次、换一次、关一次，再用原来的相机和演员打开另一页。第二页的朝向、目标图、灯色和输入都能正常工作，说明第一场演出真正结束了。</p>
+<h3>🕹️ 单一 ShowTime 命令入口</h3>
+<table>
+<thead>
+<tr>
+<th>RevCLI 在 <code>showtime</code> 后的参数</th>
+<th>运行时动作</th>
+<th>GM 完整命令</th>
+<th>观察结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>state</code></td>
+<td><code>showtime.state</code></td>
+<td><code>演出/查询</code></td>
+<td>查看阶段、秒数、<code>forwardOnly</code>、<code>frames</code> 与 <code>cues</code></td>
+</tr>
+<tr>
+<td><code>refresh</code></td>
+<td><code>showtime.control</code>，操作 <code>refresh</code></td>
+<td><code>演出/重采</code></td>
+<td>重采当前阶段前向轨，秒数和通知数保持</td>
+</tr>
+<tr>
+<td><code>portrait state</code></td>
+<td><code>showtime.portrait.state</code></td>
+<td><code>演出/卡片查询</code></td>
+<td>输出尺寸、角度、连接和拖动状态</td>
+</tr>
+<tr>
+<td><code>portrait yaw -30</code></td>
+<td><code>showtime.portrait.yaw</code>，<code>degrees</code></td>
+<td><code>演出/卡片转向 -30</code></td>
+<td>相对原始姿势的角度，传零回正</td>
+</tr>
+<tr>
+<td><code>portrait resize 512 512</code></td>
+<td><code>showtime.portrait.resize</code>，<code>width</code>、<code>height</code></td>
+<td><code>演出/卡片尺寸 512 512</code></td>
+<td>各边 1 至 4096 像素，受设备上限约束</td>
+</tr>
+<tr>
+<td><code>light state</code></td>
+<td><code>showtime.light.state</code></td>
+<td><code>演出/布光查询</code></td>
+<td>三盏灯的实际强度与开关状态</td>
+</tr>
+<tr>
+<td><code>light blend 0.5</code></td>
+<td><code>showtime.light.blend</code>，<code>mix</code></td>
+<td><code>演出/布光混合 0.5</code></td>
+<td>在两端配方间混合，比例 0 至 1</td>
+</tr>
+<tr>
+<td><code>light restore</code></td>
+<td><code>showtime.light.restore</code></td>
+<td><code>演出/布光还原</code></td>
+<td>回到借用前的灯位，比例为 -1</td>
+</tr>
+<tr>
+<td><code>history state</code></td>
+<td><code>showtime.history.state</code></td>
+<td><code>演出/历史查询</code></td>
+<td>提交次数、读写状态与最近拒读原因</td>
+</tr>
+<tr>
+<td><code>history reset</code></td>
+<td><code>showtime.history.reset</code></td>
+<td><code>演出/历史重置</code></td>
+<td>在两帧之间清空读取资格，未归还时拒绝</td>
+</tr>
+<tr>
+<td><code>game gm "演出/展台自检"</code>（直接接在全局参数后）</td>
+<td>样板场景 GM</td>
+<td><code>演出/展台自检</code></td>
+<td>开发态使用隔离对象，成功返回 <code>stage restored</code></td>
+</tr>
+</tbody>
+</table>
+</section>
 </main></body></html>

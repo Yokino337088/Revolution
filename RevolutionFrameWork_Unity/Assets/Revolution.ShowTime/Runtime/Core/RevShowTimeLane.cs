@@ -18,6 +18,38 @@ namespace Revolution.ShowTime
         /// <summary>由阶段构建器创建，配置回调结束后复制轨道。</summary>
         internal RevShowTimeLane(double duration) => this._duration = duration;
 
+        /// <summary>按声明顺序提交前向帧。适用于依赖上一帧状态的作者取样与音轨。</summary>
+        public RevShowTimeLane Frame<TTarget>(string slot, Action<TTarget, RevShowTimeFrame> sample,
+            Action<TTarget> release = null) where TTarget : Object
+        {
+            if (string.IsNullOrWhiteSpace(slot))
+            {
+                throw new ArgumentException("前向轨需要绑定槽。", nameof(slot));
+            }
+            if (sample == null)
+            {
+                throw new ArgumentNullException(nameof(sample));
+            }
+            return Add(new RevShowTimeTrack(0d, _duration, false, bindings => bindings.Get<TTarget>(slot), context =>
+            {
+                var target = context.Bindings.Get<TTarget>(slot);
+                return new RevShowTimeBoundTrack(null, frame: frame =>
+                {
+                    if (!target)
+                    {
+                        throw new InvalidOperationException($"前向帧轨的目标「{slot}」已经销毁。");
+                    }
+                    sample(target, frame);
+                }, releaseFrame: release == null ? null : () =>
+                {
+                    if (target)
+                    {
+                        release(target);
+                    }
+                });
+            }, isFrame: true));
+        }
+
         /// <summary>按显式首尾值移动，坐标相对于绑定对象的父节点。</summary>
         public RevShowTimeLane Move(string slot, double at, double seconds, Vector3 from, Vector3 to, RevEase ease = RevEase.OutQuad) =>
             Value<Transform, Vector3>(slot, at, seconds, from, to, x => x.localPosition, (x, v) => x.localPosition = v,
@@ -106,6 +138,112 @@ namespace Revolution.ShowTime
                     return null;
                 });
             }));
+        }
+
+        /// <summary>给单个渲染器写颜色，支持大于一的发光值。共用已有的参数块，停止时归还。</summary>
+        public RevShowTimeLane ShaderColor(string slot, double at, double seconds, string property, Color from, Color to,
+            RevEase ease = RevEase.Linear, int materialIndex = -1)
+        {
+            CheckColor(from);
+            CheckColor(to);
+            int id = RevShader.Id(property);
+            return Add(new RevShowTimeTrack(at, seconds, false, bindings =>
+            {
+                var materials = bindings.Get<Renderer>(slot).sharedMaterials;
+                int first = Math.Max(0, materialIndex);
+                int end = materialIndex < 0 ? materials.Length : first + 1;
+                if (materialIndex < -1 || first >= materials.Length)
+                {
+                    throw new ArgumentException($"「{slot}」没有指定的材质槽。");
+                }
+                for (int i = first; i < end; i++)
+                {
+                    if (materials[i] && materials[i].HasProperty(id))
+                    {
+                        return;
+                    }
+                }
+                throw new ArgumentException($"「{slot}」找不到颜色属性 {property}。");
+            }, context =>
+            {
+                var renderer = context.Bindings.Get<Renderer>(slot);
+                return new RevShowTimeBoundTrack(t =>
+                {
+                    var target = context.Shader(renderer, materialIndex);
+                    target.Parameters.SetColor(id, Color.LerpUnclamped(from, to, Progress(t, seconds, ease)));
+                    target.Apply();
+                    return null;
+                });
+            }));
+        }
+
+        /// <summary>指定灯的强度，沿用宿主管线的单位。弹性曲线过冲时也不提交负数。</summary>
+        public RevShowTimeLane LightIntensity(string slot, double at, double seconds, float from, float to, RevEase ease = RevEase.Linear)
+        {
+            if (!Finite(from) || !Finite(to) || from < 0 || to < 0)
+            {
+                throw new ArgumentException("灯光强度需要有限的非负数。");
+            }
+            return Value<Light, float>(slot, at, seconds, from, to, x => x.intensity, (x, v) => x.intensity = v, Mathf.Lerp, ease);
+        }
+
+        /// <summary>按阶段时间过渡灯色。色温、阴影和遮罩仍由项目管理。</summary>
+        public RevShowTimeLane LightColor(string slot, double at, double seconds, Color from, Color to, RevEase ease = RevEase.Linear)
+        {
+            CheckColor(from);
+            CheckColor(to);
+            return Value<Light, Color>(slot, at, seconds, from, to, x => x.color, (x, v) => x.color = v, Color.Lerp, ease);
+        }
+
+        /// <summary>按形状名而非固定序号绑定口型或眨眼。采用模型原始权重单位，常见范围为 0 到 100。</summary>
+        public RevShowTimeLane BlendShape(string slot, double at, double seconds, string shape, float from, float to, RevEase ease = RevEase.Linear)
+        {
+            if (!Finite(from) || !Finite(to) || string.IsNullOrWhiteSpace(shape))
+            {
+                throw new ArgumentException("表情轨需要形状名和有限权重。");
+            }
+            return Add(new RevShowTimeTrack(at, seconds, false, bindings =>
+            {
+                var mesh = bindings.Get<SkinnedMeshRenderer>(slot).sharedMesh;
+                if (!mesh || mesh.GetBlendShapeIndex(shape) < 0)
+                {
+                    throw new ArgumentException($"「{slot}」没有表情 {shape}。");
+                }
+            }, context =>
+            {
+                var face = context.Bindings.Get<SkinnedMeshRenderer>(slot);
+                var mesh = face.sharedMesh;
+                int index = mesh.GetBlendShapeIndex(shape);
+                float original = face.GetBlendShapeWeight(index);
+                bool changed = false;
+                return new RevShowTimeBoundTrack(t =>
+                {
+                    if (!face || !mesh || face.sharedMesh != mesh)
+                    {
+                        throw new InvalidOperationException($"「{slot}」的网格已更换，请重新绑定。");
+                    }
+                    changed = true;
+                    face.SetBlendShapeWeight(index, Mathf.Lerp(from, to, Progress(t, seconds, ease)));
+                    return null;
+                }, () =>
+                {
+                    // 回池后若已经换了脸，旧下标不能再拿来操作新脸。
+                    if (changed && face && mesh && face.sharedMesh == mesh)
+                    {
+                        face.SetBlendShapeWeight(index, original);
+                    }
+                    changed = false;
+                });
+            }));
+        }
+
+        /// <summary>颜色可以超出普通显示范围，但不能含无穷或非数。</summary>
+        private static void CheckColor(Color value)
+        {
+            if (!Finite(value.r) || !Finite(value.g) || !Finite(value.b) || !Finite(value.a))
+            {
+                throw new ArgumentException("颜色各通道必须是有限数。");
+            }
         }
 
         /// <summary>以绝对局部秒数采样非 Legacy 动画。片段长度默认等于 AnimationClip.length。</summary>
@@ -298,6 +436,8 @@ namespace Revolution.ShowTime
         internal readonly double Seconds;
         /// <summary>是否仅在顺播跨过事件位置时执行。</summary>
         internal readonly bool IsCue;
+        /// <summary>只在最终帧提交，跳过段边界和通知对普通轨道的预采样。</summary>
+        internal readonly bool IsFrame;
         /// <summary>在换装前运行的只读绑定检查。</summary>
         internal readonly Action<RevShowTimeBindings> Validate;
         /// <summary>每次接单新建一份运行状态。</summary>
@@ -305,11 +445,12 @@ namespace Revolution.ShowTime
 
         /// <summary>让所有内置轨道以同一种插槽和时间契约执行。</summary>
         internal RevShowTimeTrack(double at, double seconds, bool isCue, Action<RevShowTimeBindings> validate,
-            Func<RevShowTimeTrackContext, RevShowTimeBoundTrack> bind)
+            Func<RevShowTimeTrackContext, RevShowTimeBoundTrack> bind, bool isFrame = false)
         {
             At = at;
             Seconds = seconds;
             IsCue = isCue;
+            IsFrame = isFrame;
             Validate = validate;
             Bind = bind;
         }
@@ -324,12 +465,44 @@ namespace Revolution.ShowTime
         private readonly Action _reset;
         /// <summary>一次通知最近安装的资源或句柄。</summary>
         private Action _release;
+        /// <summary>前向帧轨只消费最终提交的阶段位置。</summary>
+        private readonly Action<RevShowTimeFrame> _frame;
+        /// <summary>本会话首次进入帧轨后可登记一个收尾动作。</summary>
+        private readonly Action _releaseFrame;
+        /// <summary>帧轨是否已接管过外部状态。</summary>
+        private bool _frameSampled;
 
         /// <summary>把轨道读到的基线留在当前会话，不存入共享蓝图。</summary>
-        internal RevShowTimeBoundTrack(Func<double, Action> sample, Action reset = null)
+        internal RevShowTimeBoundTrack(Func<double, Action> sample, Action reset = null,
+            Action<RevShowTimeFrame> frame = null, Action releaseFrame = null)
         {
             this._sample = sample;
             this._reset = reset;
+            _frame = frame;
+            _releaseFrame = releaseFrame;
+        }
+
+        /// <summary>先登记写入权再运行帧轨，出错时也能进行清理。</summary>
+        internal bool SampleFrame(RevShowTimeFrame frame)
+        {
+            if (_frame == null)
+            {
+                return false;
+            }
+            _frameSampled = true;
+            _frame(frame);
+            return true;
+        }
+
+        /// <summary>仅归还实际运行过的帧轨。回绕时延续当前写入权。</summary>
+        internal void ReleaseFrame()
+        {
+            if (!_frameSampled)
+            {
+                return;
+            }
+            _frameSampled = false;
+            _releaseFrame?.Invoke();
         }
 
         /// <summary>写入一个画面样本。此路径不会调用通知。</summary>

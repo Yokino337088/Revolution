@@ -112,3 +112,33 @@ Unity 接线位于 Assets/Revolution/Editor/RevAutomation，运行时共用模�
 执行结果默认通过终端返回，`--full` 可展开完整 JSON。旧文件桥的临时工单在领取终态后立即永久删除。只有明确传 `scenario run <文件> --report-dir <项目文档目录>` 时才导出报告，导出完成后回收逐轮中间文件。超时后通过原 ID 和实际状态核对，工具不会自动重放变更。
 
 截至 2026-10-22：Python 19 项与 Unity EditMode 24 项通过；真实 MCP 到 Editor 的按钮、GM、断言、PNG、清理链路已运行。详见文档中的脱敏验证记录。
+
+## 🎬 ShowTime 0.2.0 单包展台
+
+框架仓库在 SampleScene 进入 Play 后开启 `runtime start`，再执行 `python rev.py --project <工程> game gm "演出/演示" studio`。自有项目在开发态使用 `RevShowTimeAutomation.AttachStage(player, portrait, lighting, history)` 登记实际持有的对象。只需预览时可单独传 `portrait: preview`。一次只开放一套工具，切换前释放旧登记。每条命令均可在最后追加 `--session <目录>` 指向开发版 Player。
+
+```powershell
+python rev.py --project $project showtime advance 2.25
+python rev.py --project $project showtime portrait yaw 30
+python rev.py --project $project showtime light blend 0.5
+python rev.py --project $project showtime history state
+python rev.py --project $project game gm "演出/清理演示"
+```
+
+### 🕹️ 单一 ShowTime 命令入口
+
+| RevCLI 在 `showtime` 后的参数 | 运行时动作 | GM 完整命令 | 观察结果 |
+| --- | --- | --- | --- |
+| `state` | `showtime.state` | `演出/查询` | 查看阶段、秒数、`forwardOnly`、`frames` 与 `cues` |
+| `refresh` | `showtime.control`，操作 `refresh` | `演出/重采` | 重采当前阶段前向轨，秒数和通知数保持 |
+| `portrait state` | `showtime.portrait.state` | `演出/卡片查询` | 输出尺寸、角度、连接和拖动状态 |
+| `portrait yaw -30` | `showtime.portrait.yaw`，`degrees` | `演出/卡片转向 -30` | 相对原始姿势的角度，传零回正 |
+| `portrait resize 512 512` | `showtime.portrait.resize`，`width`、`height` | `演出/卡片尺寸 512 512` | 各边 1 至 4096 像素，受设备上限约束 |
+| `light state` | `showtime.light.state` | `演出/布光查询` | 三盏灯的实际强度与开关状态 |
+| `light blend 0.5` | `showtime.light.blend`，`mix` | `演出/布光混合 0.5` | 在两端配方间混合，比例 0 至 1 |
+| `light restore` | `showtime.light.restore` | `演出/布光还原` | 回到借用前的灯位，比例为 -1 |
+| `history state` | `showtime.history.state` | `演出/历史查询` | 提交次数、读写状态与最近拒读原因 |
+| `history reset` | `showtime.history.reset` | `演出/历史重置` | 在两帧之间清空读取资格，未归还时拒绝 |
+| `game gm "演出/展台自检"`（直接接在全局参数后） | 样板场景 GM | `演出/展台自检` | 开发态使用隔离对象，成功返回 `stage restored` |
+
+样板可使用 `python Skills/revolution-showtime/scripts/showtime_plan.py studio` 生成 RevMCP 计划，按授权选择是否执行。`--capture` 在工作室模式使用游戏截图。业务项目替换示例 GM。清理后只关闭本次开启的运行服务和 Play。前向轨拒绝跳秒和继承已有进度，重拍从起点使用相同时钟推进。完整接线见[演出系统](https://github.com/Yokino337088/Revolution/wiki/演出系统)。

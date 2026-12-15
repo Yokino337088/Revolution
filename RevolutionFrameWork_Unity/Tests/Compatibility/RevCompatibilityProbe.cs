@@ -28,6 +28,14 @@ public static class RevCompatibilityProbe
         RequireType("Revolution.HotUpdate.RevHotUpdate, Revolution.HotUpdate");
         RequireType("Revolution.RevAsset.RevAsset, Revolution.RevAsset");
         Type showtime = RequireType("Revolution.ShowTime.RevShowTime, Revolution.ShowTime");
+        // 所有可选舞台能力必须来自同一份 ShowTime 安装。
+        foreach (string module in new[] { "RevShowTimePortrait", "RevShowTimeLighting", "RevShowTimeHistory", "RevShowTimeFrame" })
+        {
+            if (RequireType($"Revolution.ShowTime.{module}, Revolution.ShowTime").Assembly != showtime.Assembly)
+            {
+                throw new InvalidOperationException($"ShowTime 安装缺少 {module}。");
+            }
+        }
         if ((mode == "upm") != (PackageInfo.FindForAssembly(showtime.Assembly) != null))
         {
             throw new InvalidOperationException("ShowTime 未从本轮指定的安装位置编译。");

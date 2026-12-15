@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'RevolutionFrameWork_Unity/Assets/Revolution.ShowTime/**'
+      - 'RevolutionFrameWork_Unity/Tests/ShowTime.Offline/**'
+      - 'Revolution.RevCLI/tests/test_showtime.py'
+      - 'Skills/revolution-showtime/scripts/showtime_plan.py'
       - '.github/workflows/sync-showtime-branch.yml'
   workflow_dispatch:
 
@@ -26,6 +29,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: 校验实际时域判断、RevCLI 参数和技能计划
+        run: |
+          dotnet run --project RevolutionFrameWork_Unity/Tests/ShowTime.Offline -c Release
+          python -B -m unittest discover -s Revolution.RevCLI/tests -p test_showtime.py -v
       - name: 构建并核验本轮发布的扩展安装包
         run: python -B Tools/Release/release.py pack showtime dist
       - uses: actions/upload-artifact@v6
