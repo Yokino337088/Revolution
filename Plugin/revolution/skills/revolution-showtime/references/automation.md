@@ -1,6 +1,6 @@
 # ShowTime 的真实 Play 自动化
 
-首先启动目标项目自己的 Play 场景，发现注册状态。框架仓库的 `Assets/Scenes/SampleScene.unity` 带代码生成的演示。进入 Play 后先调用 `演出/演示 2d` 、`演出/演示 3d` 或 `演出/演示 studio`，这些命令会装配真正的播放器，然后才有 `showtime.*`。
+首先启动目标项目自己的 Play 场景，发现注册状态。框架仓库的 `Assets/Scenes/SampleScene.unity` 带代码生成的演示。进入 Play 后先调用 `演出/演示 2d`、`演出/演示 3d` 或 `演出/演示 studio`，这些命令会装配真正的播放器，然后才有 `showtime.*`。
 
 | 用户 GM 指令 | 入参 | 用于核对 |
 | --- | --- | --- |
@@ -50,4 +50,4 @@ python rev.py --project $project game gm "演出/清理演示"
 | `history reset` | `showtime.history.reset` | `演出/历史重置` | 在两帧之间清空读取资格，未归还时拒绝 |
 | `game gm "演出/展台自检"`（直接接在全局参数后） | 样板场景 GM | `演出/展台自检` | 开发态使用隔离对象，成功返回 `stage restored` |
 
-样板可使用 `python Skills/revolution-showtime/scripts/showtime_plan.py studio` 生成 RevMCP 计划，按授权选择是否执行。`--capture` 在工作室模式使用游戏截图。业务项目替换示例 GM。清理后只关闭本次开启的运行服务和 Play。前向轨拒绝跳秒和继承已有进度，重拍从起点使用相同时钟推进。完整接线见[演出系统](https://github.com/Yokino337088/Revolution/wiki/演出系统)。
+RevMCP 会在第一步之前预检整份计划。先运行同名样板并重新发现动作，确保工作室的卡片、灯光和历史已登记。样板可使用 `python Skills/revolution-showtime/scripts/showtime_plan.py studio` 生成 RevMCP 计划，按授权选择是否执行。`--capture` 在工作室模式使用游戏截图。业务项目替换示例 GM。清理后只关闭本次开启的运行服务和 Play。前向轨拒绝跳秒和继承已有进度，重拍从起点使用相同时钟推进。完整接线见[演出系统](https://github.com/Yokino337088/Revolution/wiki/演出系统)。

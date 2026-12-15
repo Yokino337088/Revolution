@@ -297,8 +297,9 @@ class AndroidTests(unittest.TestCase):
         begun, tracked, cleanup = "runtime.performance.begin", "runtime.performance.state", "runtime.performance.cancel"
         run_id = "e" * 32
         hub = Mock(activity=None, timeout=10)
-        hub.discover.return_value = {"commands": [], "actions": [
-            {"target":"game","id":action,"readOnly":action == tracked} for action in (begun, tracked, cleanup)
+        # 计划执行前只发现该计划的目标，使用工作流实际调用的接口，避免 Mock 自行生成空目录。
+        hub.discover_for_plan.return_value = {"commands": [], "actions": [
+            {"target": "game", "id": action, "readOnly": action == tracked} for action in (begun, tracked, cleanup)
         ]}
         evidence = {"runId":run_id,"finished":True,"success":True,"errors":0,"unfocusedFrames":0,
                     "fps":59.5,"p95Ms":18.0,"p99Ms":26.0,"androidBefore":{"pid":37},"androidAfter":{"pid":37}}
