@@ -29,6 +29,8 @@ def control(operation, *, phase=None, seconds=None, **expectations):
 
 def plan(mode, capture=False):
     """覆盖验收行为，不用等待墙钟控制动画段，最后归还测试舞台。"""
+    if mode == "studio":
+        return studio_plan(capture)
     common = [
         gm("演示", {"arg0": mode}, message="opened " + mode),
         gm("自检", message="isolated"),
@@ -66,10 +68,36 @@ def plan(mode, capture=False):
     return {"name": f"ShowTime {mode} 舞台入口与清理", "steps": common, "finally": [gm("清理演示", message="closed")]}
 
 
+def studio_plan(capture=False):
+    """从样板入口装配一套可拆卸的展台，读取真实接线并在任意失败后归还。"""
+    steps = [
+        gm("演示", {"arg0": "studio"}, message="opened studio"),
+        gm("展台自检", message="stage restored"),
+        step("game", "showtime.control", {"operation": "advance", "seconds": 2.25}, status="Playing", cues=1),
+        step("game", "showtime.state", phase="Idle", seconds=.25, forwardOnly=False),
+        step("game", "showtime.portrait.state", connected=True, width=768, height=768),
+        step("game", "showtime.portrait.resize", {"width": 512, "height": 512}, width=512, height=512, connected=True),
+        step("game", "showtime.portrait.yaw", {"degrees": 30}, yaw=30, dragging=False),
+        step("game", "showtime.light.blend", {"mix": .5}, active=True, mix=.5),
+        step("game", "showtime.history.reset", canRead=False, reset="manual"),
+        gm("换演员", message="swapped"),
+        step("game", "showtime.state", phase="Idle", seconds=.25, cues=0),
+        step("game", "showtime.portrait.state", connected=True, yaw=30),
+    ]
+    if capture:
+        steps.append({"id": "studio_frame", **step("game", "runtime.screenshot")})
+    steps += [
+        step("game", "showtime.light.restore", mix=-1),
+        step("game", "showtime.portrait.yaw", {"degrees": 0}, yaw=0),
+        control("stop", status="Stopped"),
+    ]
+    return {"name": "ShowTime 单包展台与归还", "steps": steps, "finally": [gm("清理演示", message="closed")]}
+
+
 def main():
     """输出 JSON 到标准输出，便于管道直连项目的 MCP。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("2d", "3d"))
+    parser.add_argument("mode", choices=("2d", "3d", "studio"))
     parser.add_argument("--capture", action="store_true")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
