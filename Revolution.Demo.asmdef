@@ -1,0 +1,17 @@
+{
+    "name": "Revolution.Demo",
+    "rootNamespace": "Revolution.Demo",
+    "references": [
+        "Revolution.Runtime",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
