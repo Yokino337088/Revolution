@@ -15,6 +15,8 @@ namespace Revolution.Editor
         private static AssetBundleRecompressOperation _job;
         /// <summary>本轮独立的临时 LZ4 文件，每个包验完即删。</summary>
         private static string _output;
+        /// <summary>第二次将 LZ4 解到无压缩文件，要求 Unity 真正读完整个缓存再次验证原始 CRC。</summary>
+        private static bool _checkingCache;
         /// <summary>已完成 Unity LZ4 转换及 CRC 复核的包数。</summary>
         private static int _checked;
         /// <summary>最近一次失败原因。未启动和未完成均不计作通过。</summary>
@@ -23,7 +25,7 @@ namespace Revolution.Editor
         /// <summary>预览地址固定在原工程 Library 中，不能让工单指定任意文件。</summary>
         private static string PreviewRoot => Path.GetFullPath("Library/RevOfflinePreview/Android");
 
-        /// <summary>在正式构建前，Unity 逐个读取原生 LZMA，核对源包内容 CRC。</summary>
+        /// <summary>比对 Unity 构建清单和发行记录。实际字节由下方带 CRC 的原生异步转码复核。</summary>
         public static List<RevOfflineBundles.Entry> Verify(string folder)
         {
             string json = File.ReadAllText(Path.Combine(folder, "BuildManifest.json"));
@@ -35,7 +37,7 @@ namespace Revolution.Editor
             return entries;
         }
 
-        /// <summary>以引擎解包结果为准，避免只用同一套封装代码自证。</summary>
+        /// <summary>从构建清单获取 CRC；只用于带 .manifest 的发行输入。</summary>
         private static void CheckCrc(string path, RevOfflineBundles.Entry entry)
         {
             if (!BuildPipeline.GetCRCForAssetBundle(path, out uint crc) || crc != entry.offlineCrc)
@@ -53,6 +55,7 @@ namespace Revolution.Editor
             {
                 _entries = null;
                 _checked = 0;
+                _checkingCache = false;
                 _error = "";
                 _entries = Verify(PreviewRoot);
                 _output = Path.Combine(PreviewRoot, "../" + Guid.NewGuid().ToString("N") + ".tmp");
@@ -89,8 +92,17 @@ namespace Revolution.Editor
                     {
                         throw new IOException(_entries[_checked].name + "：" + _job.humanReadableResult);
                     }
-                    CheckCrc(_output, _entries[_checked]);
+                    // GetCRCForAssetBundle 读取同名 .manifest，不能用它验没有旁车清单的缓存。
+                    if (!_checkingCache)
+                    {
+                        _checkingCache = true;
+                        _job = AssetBundle.RecompressAssetBundleAsync(_output, _output + ".raw",
+                            BuildCompression.UncompressedRuntime, (uint)_entries[_checked].offlineCrc);
+                        return;
+                    }
+                    File.Delete(_output + ".raw");
                     File.Delete(_output);
+                    _checkingCache = false;
                     _checked++;
                 }
                 if (_checked < _entries.Count)
@@ -107,6 +119,7 @@ namespace Revolution.Editor
             }
             _job = null;
             EditorApplication.update -= Advance;
+            File.Delete(_output + ".raw");
             File.Delete(_output);
         }
     }
