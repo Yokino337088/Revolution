@@ -105,6 +105,22 @@ class SkillRoutingTests(unittest.TestCase):
                 for name in expected:
                     self.assertIn((FRAMEWORK / "skills" / name / "SKILL.md").as_posix(), context)
 
+    def test_visual_settings_discovery(self):
+        """两个插件都能独立找到画面设置，区分一般材质需求并尊重本地入口和排除。"""
+        skill = "revolution-visual-settings"
+        for plugin, cwd in ((FRAMEWORK, self.framework), (REVGAME, self.game_project)):
+            for text in ("高清画面和低特效", "调低画质", "画面/设置预算 3 1 12", "RevVisualSettings", "关闭动态背景", "effect budget"):
+                names, context = self.prompt(plugin, cwd, text)
+                self.assertIn(skill, names)
+                self.assertIn((plugin / "skills" / skill / "SKILL.md").as_posix(), context)
+            for text in ("优化角色贴图", "修复技能特效穿帮", "不用 RevVisualSettings，只查帧率"):
+                self.assertNotIn(skill, self.prompt(plugin, cwd, text)[0])
+        local = self.revgame / ".codex/skills" / skill / "SKILL.md"
+        self.write(local, "画面设置")
+        names, context = self.prompt(REVGAME, self.game_project, "只用 $revgame:revolution-visual-settings 排查特效设置")
+        self.assertEqual(names, [skill])
+        self.assertIn(local.as_posix(), context)
+
     def test_offline_bundle_discovery(self):
         """离线压缩在双插件和项目副本中可找，普通包和显式排除沿用原入口。"""
         skill = "revolution-offline-bundle"

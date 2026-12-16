@@ -5,6 +5,8 @@ description: 在 RevGame 围棋大作战仓库按需选用玩法、UI、技术�
 
 # RevGame 项目入口
 
+设置界面画质、特效预算、设备保护和垂直同步先查 [画面与特效技能](../revolution-visual-settings/SKILL.md)，再按工程的显示服务和两个玩法核对实际额度。
+
 Android APK 瘦身、资源无损压缩、`offline_android` 和首启缓存先查 [离线首包技能](../revolution-offline-bundle/SKILL.md)，再读工程 `.codex/skills/revgame-development/references/offline-android.md` 及 [项目云端入口](references/github-actions.md#android-完整离线压缩)。
 
 ## 最高交付规范
