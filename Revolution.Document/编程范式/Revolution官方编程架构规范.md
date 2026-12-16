@@ -175,3 +175,5 @@ public static class GameFlowGmCommands
 4. **以同平台实际产物检查去重。** 构建前核对显式归属和隐式重复依赖，构建后查目标平台清单、包依赖、资源映射和包体字节数。发现本次改动引入重复时先修复再发布。PC、Android 等目标分别核对。
 
 [资源加载与 AB 技能](../../Skills/revolution-framework/references/resource-and-ab.md)
+
+**Android 全资源离线压缩。** 内置 RevAB 在目标平台原包验收后才制作独立交付副本。保留首屏依赖及原始资源质量，禁止把发行副本回写原包。先核对源文件摘要、还原内容与原生 CRC，再核对实际签名 APK 的文件及摘要。缓存由启动流程一次接管，不能覆盖现有自定义路径解析器。分别记录资源目录、签名包体积和设备缓存成本。 [离线首包技能](../../Skills/revolution-offline-bundle/SKILL.md)

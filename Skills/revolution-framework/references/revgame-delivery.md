@@ -2,6 +2,10 @@
 
 Unity 路径相对 Assets。只选择当前任务需要的现有证明。正式通道、输出、编译门禁和玩家进度隔离以目标的 AGENTS.md 为准。
 
+## Android 首包压缩
+
+`offline_android` 的交付证据包括同版原件、离线候选、最终签名 APK 和设备缓存。[框架技能](../../revolution-offline-bundle/SKILL.md) · [项目交付专题](https://github.com/Yokino337088/RevGame/blob/main/.codex/skills/revgame-development/references/offline-android.md)。开关默认关闭，勿用资源目录大小判定 APK 达标。
+
 ## 本轮先定位的入口
 
 - 仓库规范检查和离线回归以 [RevGame 工作流索引](https://github.com/Yokino337088/RevGame/blob/main/.codex/skills/revgame-development/references/github-actions.md) 为准。迁移到其它工程时沿用 [CI 和回归方法](github-actions-and-regression.md)，按目标工程的规则、SDK 与发布入口适配。

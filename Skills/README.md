@@ -37,6 +37,10 @@ C# 运行态控制 Shader 参数时，用 [RevShader 开发规范和模板](revo
 - 给出一致的**验证手段**：编译 → demo 场景（18 个）→ GM 面板 → 工程外纯 C# 断言 → 真机/破坏性测试；
 - 把**已修复缺陷的现行契约**写成速查（避免 AI 给"早已修好的 bug"写绕过代码），并覆盖**启动 / 切后台 / 代码裁剪 / 小游戏适配**这类真机才暴露的问题。
 
+## Android 首包和离线压缩
+
+[revolution-offline-bundle](revolution-offline-bundle/SKILL.md) 处理内置 RevAB 的 APK 瘦身、`offline_android`、UnityFS 还原校验与 `资源/离线首包状态`。例如“安装后不要下载资源，检查首包体积和 LZ4 缓存”。RevAsset 远端分包仍用独立入口。
+
 ## 覆盖范围
 
 | 主题 | 覆盖内容 |

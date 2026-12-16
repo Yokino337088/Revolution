@@ -105,6 +105,24 @@ class SkillRoutingTests(unittest.TestCase):
                 for name in expected:
                     self.assertIn((FRAMEWORK / "skills" / name / "SKILL.md").as_posix(), context)
 
+    def test_offline_bundle_discovery(self):
+        """离线压缩在双插件和项目副本中可找，普通包和显式排除沿用原入口。"""
+        skill = "revolution-offline-bundle"
+        for plugin, cwd in ((FRAMEWORK, self.framework), (REVGAME, self.game_project)):
+            for text in ("安卓首包体积控制在 80 MB", "核对 offline_android", "revab.offline-status",
+                         "检查资源/离线首包状态", "Verify LZMA to LZ4 cache", "APK size budget"):
+                names, context = self.prompt(plugin, cwd, text)
+                self.assertIn(skill, names)
+                self.assertIn((plugin / "skills" / skill / "SKILL.md").as_posix(), context)
+            for text in ("检查 RevAsset 首包标签", "修复普通 AB 映射", "不用离线压缩，按原流程出包"):
+                self.assertNotIn(skill, self.prompt(plugin, cwd, text)[0])
+        local = self.revgame / ".codex/skills" / skill / "SKILL.md"
+        self.write(local, "离线资源交付")
+        names, context = self.prompt(REVGAME, self.game_project, "只用 $revgame:revolution-offline-bundle 验收安卓 APK")
+        self.assertEqual(names, [skill])
+        self.assertIn(local.as_posix(), context)
+        self.assertTrue((FRAMEWORK / "tools/Revolution.RevCLI/revautomation/offline_bundle.py").is_file())
+
     def test_native_ab_storybook_and_optional_extensions(self):
         """普通 AB、安卓出包和现有 StoryBook 各自保留原通道。"""
         build = "替换贴图并更新原生 AB，给安卓出测试包，项目不用 RevAsset"

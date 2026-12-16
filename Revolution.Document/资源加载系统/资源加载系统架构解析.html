@@ -533,7 +533,7 @@ Assets/StreamingAssets/PC/                  <span class="c">← 拷进来的运�
       <li><b>漏标会中止</b>：资源在资源根目录下、却没有任何 AB 标记 → 不进任何包，真机必然 <code>FileNotExist</code>。这是手动分包模式最常犯的错，工具会拦（详见 4.4）。</li>
       <li><b>空包会中止</b>：标了 AB 名但一个资源都没有（资源删了/改名了的残留），去把标记清掉。</li>
       <li><b>换平台必须重新打包</b>：AB <b>不跨平台</b>。把 Android 的包放到 PC 的目录里，加载会 <code>BundleLoadFail</code>。</li>
-      <li><b>压缩方式</b>：默认 <code>LZ4</code>（块压缩，加载快、体积中等，推荐）；首包/下载包可换 <code>LZMA</code>（更小、首次加载更慢）；<code>None</code> 只用于调试。</li>
+      <li><b>压缩方式</b>：默认 <code>LZ4</code>（块压缩，加载快、体积中等，推荐）；首包/下载包可换 <code>LZMA</code>（更小、首次加载更慢）；<code>None</code> 只用于调试。<br>Android 完整离线交付保留已验 AB，offline_bundle.py 只替换独立副本中有收益的容器。首启从 APK 提取并转成 LZ4，校验后在整批就绪时设置 RevABLoader.BundlePathResolver。普通 AB 和 RevAsset 各用原有入口。 <a href="../../Skills/revolution-offline-bundle/SKILL.md">离线首包技能</a></li>
       <li><b>增量是自动的</b>：<code>forceRebuild</code> 关闭时，Unity 按内容 Hash 跳过没变的包；只有怀疑产物脏了才勾它。</li>
       <li><b>编辑器默认不走 AB</b>：开发期 <code>RevEditorResPolicy</code> 直读工程（所有资源一律 <code>AssetDatabase</code> 读，不打包也能跑）。要验证 AB 链路，用菜单 <code>Revolution.Tools/资源/AB 加载模式（编辑器）</code> 切换，或直接出真机包验证。<br>
         <b>⚠️ "编辑器能跑"不代表"真机能跑"，AB 链路一定要在真机上验一次。</b></li>

@@ -7,6 +7,10 @@
 - **跟资源与原生库。** 资源改动按下文的本机首推和云端补包流程执行。原生 DLL 跟 `revgame-native-windows.yml`，核对实际回写提交和对应检查。
 - **跟游戏包及服务端产物。** 项目的手动 GameCI 入口区分平台、测试包与正式包。预检核对同 SHA 的检查，验包后核对 Build ID、资源摘要和实际下载项。WebGL 另有浏览器首屏，服务端另有双平台构建和标签发布。游戏出包按本轮明确授权执行。 [实际工作流](https://github.com/Yokino337088/RevGame/tree/main/.github/workflows)
 
+## Android 完整离线压缩
+
+仅 Android 测试包、正式包和总出包中的 Android 项可选 `offline_android`，默认关闭。普通构建、预热和三端自动补包不转换。按 [项目专题](https://github.com/Yokino337088/RevGame/blob/main/.codex/skills/revgame-development/references/offline-android.md) 查 `ui_loading`、`offline_delivery.py` 和双清单验包。检查是否回退，再读签名 APK 字节；100 MB 告警，80 MB 目标。真机缓存用无参 GM `资源/离线首包状态`。只在明确委托时触发出包或运行本地回归。
+
 ## 资源改动与同版 AB
 
 先从 RevGame 仓库读取 `.codex/skills/revgame-development/references/gameci-build-delivery.md`。命令在原工程执行。Windows 的 Unity 目标为 `StandaloneWindows64`，发布目录为 `PC`。Android 与 WebGL 的目标和目录同名。 [项目构建与验包命令](https://github.com/Yokino337088/RevGame/blob/main/.codex/skills/revgame-development/references/gameci-build-delivery.md#gameres-%E6%8E%A8%E9%80%81%E5%90%8E%E8%87%AA%E5%8A%A8%E8%A1%A5%E9%BD%90%E4%B8%89%E7%AB%AF-ab)
