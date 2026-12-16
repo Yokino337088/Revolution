@@ -184,7 +184,7 @@ def routing_context(prompt, plugin, source=None, revgame=False):
     reasons = {name: reason for name, reason, _ in ROUTES}
     lead = (
         "这轮按用户要做的工作识别适用 Skill。用户明确选择、排除、目标工程规则和授权优先。"
-        "按风险分级，保留全部适用门禁。只读当前主技能与必要参考，同一会话复用未变化的规则，优先核对本地源码。"
+        "按风险分级，保留全部适用门禁。只读当前主技能与必要参考，同一会话复用未变化的规则，有本地项目直接核对源码，不强制读 GitHub。需要先例时按症状选一条项目实践。"
         "下面的候选补充 Codex 自身的语义选择，未列出的意图仍可按技能说明判断。"
         f"{FEATURE_TEST_GUIDANCE}"
     )

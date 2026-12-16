@@ -21,7 +21,7 @@ Android APK 瘦身、资源无损压缩、`offline_android` 和首启缓存先�
 
 按项目 `.codex/skills/revolution-workflow/SKILL.md` 分级。L0 查询只读，L1 局部修改查直接依赖，L2 标准功能追踪完整相关流程，L3 复杂攻坚补风险、恢复和 Wiki。高风险语义自动升级。各级保留全部适用门禁。已读且未变的项目规范在同一会话复用，按当前阶段加载一个主技能。
 
-编写或验收业务时从本地项目实践地图和命中的实际源码查起，缺少资料再查本机框架与插件，必要时核对官方仓库。项目版本和约定优先。
+编写或验收业务时从本地项目实践地图和命中的实际源码查起，缺少资料再查本机框架与插件，必要时核对官方仓库。项目版本和约定优先。可从项目 `revolution-framework/references/revgame-practice-map.md` 按问题选一篇蒸馏案例，来源链接仅供追溯。
 
 从工作目录向上找到同时包含 `AGENTS.md` 与 `RevGame_Client/UnityProject/RevGame.Unity` 的仓库根。读取根 `AGENTS.md` 与 `.codex/skills/revgame-development/SKILL.md`，沿后者只加载当前任务需要的专题。它们随 RevGame 版本更新。开工查 references/code-knowledge.md 查询 C# 声明、真实目录、GM/action 地址和所有者。references/policy-knowledge.md 汇总代码、编辑器、数据、资源、性能和交付门禁。
 
@@ -35,7 +35,7 @@ Android APK 瘦身、资源无损压缩、`offline_android` 和首启缓存先�
 
 Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑器操作必须用相邻的 `Revolution.RevCLI/rev.py --mode live`，包括资源、Shader、场景、编译、构建和进出 Play。Play 里的业务测试必须由已绑定的官方 RevMCP 执行。禁止 AI 自写 Python 驱动、直连运行时或用 RevCLI 代跑游戏测试。项目自带的规范检查和资源工具沿用正式入口。使用 Revolution 插件内置 MCP 时，先用 `rev_bind` 绑定此工程的绝对路径，再 `rev_discover`。用 `rev_call` 检查单步业务，用 `rev_run` 执行内联计划和 finally。工具调用、业务断言和清理分别核对。
 
-日常 RevGame 开发使用 Revolution 工具链。最后一次影响编译的修改后，在同一在线工程确认编辑态，刷新并等导入稳定，执行 `editor recompile`、 `editor wait`、`editor compilation` 和 `editor console --severity error`，确认 requestId 匹配、finished=true、compiling=false、failed=false 且无 Error。按源码行列修错，改脚本后重跑完整编译。场景、资源和构建走 RevCLI，游戏业务走 RevMCP。桌面控制仅用于用户另行明确要求的任务。实际编译和验收口径见项目的 `.codex/skills/revgame-development/references/project-acceptance.md`。
+新版在线 RevCLI 支持 `editor read editor.status scene.list editor.compilation` 同帧只读查询，`--timeout 420 editor verify-compilation` 覆盖下方完整编译链。定向发现后，RevMCP 普通计划只需回执时可在 plan 同级传 receipt=true。最后一次影响编译的修改后，在同一在线工程确认编辑态，刷新并等导入稳定，执行 `editor recompile`、 `editor wait`、`editor compilation` 和 `editor console --severity error`，确认 requestId 匹配、finished=true、compiling=false、failed=false 且无 Error。按源码行列修错，改脚本后重跑完整编译。场景、资源和构建走 RevCLI，游戏业务走 RevMCP。桌面控制仅用于用户另行明确要求的任务。实际编译和验收口径见项目的 `.codex/skills/revgame-development/references/project-acceptance.md`。
 
 制作 Android 测试包前，读项目 `revgame-development` 的 Android 出包专题，并按 Revolution 插件的 Android 构建预检核对 SDK 清单和 Gradle 缓存。包名涉及 Android 应用 ID 时，从 APK 验证实际读出的显示名、应用 ID 和 ABI。
 

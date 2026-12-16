@@ -25,6 +25,8 @@ jobs:
           node-version: '22'
       - run: python Plugin/package_plugins.py --check
       - run: python Revolution.RevCLI/rev.py --no-daemon --full contract
+      # 组合查询只接收同步读动作，编译验收必须拒绝过期回执与错误诊断。
+      - run: python -m unittest discover -s Revolution.RevCLI/tests -p test_editor_checks.py
       - run: python -m unittest discover -s Plugin/tests
       - run: python -m unittest discover -s Revolution.RevMCP/tests
       - run: node --test Plugin/tests/test_edge_input.mjs Plugin/tests/test_edge_tabs.mjs Plugin/tests/test_edge_worker.mjs Plugin/tests/test_edge_revgame.mjs
