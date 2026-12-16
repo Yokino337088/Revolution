@@ -34,7 +34,12 @@ jobs:
       - name: 组装 skill 内容（Skills → 仓库根）
         run: |
           mkdir -p /tmp/skill
+          # 验证同版导出，将引用仓库外部文档的链接改成安装后可访问的地址。
+          python3 Plugin/package_plugins.py --check
           cp -r Skills/. /tmp/skill/
+          cp -r Plugin/revolution/skills/. /tmp/skill/
+          sed -i 's|(../Revolution.Document/|(https://github.com/Yokino337088/Revolution/blob/main/Revolution.Document/|g' /tmp/skill/README.md
+          python3 Skills/revolution-workflow/scripts/check_links.py /tmp/skill
           echo "文件数：$(find /tmp/skill -type f | wc -l)"
           echo "skill 目录：$(find /tmp/skill -maxdepth 1 -type d -not -path /tmp/skill | wc -l) 个"
 

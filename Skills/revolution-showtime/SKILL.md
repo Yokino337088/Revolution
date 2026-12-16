@@ -7,6 +7,8 @@ description: 在 Revolution 中编写、接入、热换和实测 ShowTime 的纯
 
 **本地自动化断言和回归按本轮明确委托执行。** 默认由 GitHub Actions 执行已配置的测试。本技能中的本地测试步骤用于用户委托的范围。 [框架最高开发规范](../revolution-framework/SKILL.md#最高开发规范)
 
+先查本机目标工程是否已有 ShowTime 扩展和相应注册。技能可用不代表运行时已安装。缺少扩展时沿用现有演出入口，安装或更新依赖按用户授权和项目准入执行。
+
 只控制演出拥有的场景对象和声音。业务流程用既有 FSM、RevScene、RevScope；视觉播放由 ShowTime 接管一份可归还的会话。已有导演系统也可以继续使用项目自己的正式运行路径。
 
 1. 读目标 AGENTS.md，确定平台、玩家入口、最终构图、阶段与退出政策。若从既有展示移植，先看 [技术美术分镜和验证](../revolution-ta/references/showcase-production.md)。
