@@ -77,6 +77,14 @@ class PolicyTests(unittest.TestCase):
         self.git("commit", "-qm", "bad material")
         self.assertIn("REV101", self.check(1, "--base", "HEAD^"))
 
+    def test_move_out_of_assets_keeps_old_path_gate(self):
+        """纯文档改动可省去目录索引，移出资产时旧路径的孤立元数据仍要报错。"""
+        self.put("Guide.md", "notes")
+        self.git("add", "Guide.md")
+        self.check(0, "--staged")
+        self.git("mv", self.material, "moved.mat")
+        self.assertIn("REV101", self.check(1, "--staged"))
+
     def test_untracked_duplicate_and_stable_moves(self):
         """Compare GUIDs against the destination snapshot and keep a valid move legal."""
         duplicate = "Unity/Assets/GameRes/Material/Board/duplicate.mat"
