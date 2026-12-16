@@ -1,5 +1,7 @@
 # Revolution 官方Skills
 
+[revolution-visual-settings](revolution-visual-settings/SKILL.md) 负责画面与特效偏好、推荐和保护、独立帧率请求与跨场景保存。
+
 说清要完成的工作即可选用技能。先由主技能查目标工程和实际入口，再按需要接编辑器、技术美术、性能、真机、业务验证或 Wiki。用户点名的技能可以直接进入。 [技能联动表](revolution-workflow/SKILL.md)
 
 C# 运行态控制 Shader 参数时，用 [RevShader 开发规范和模板](revolution-framework/references/revshader.md) 选写入范围、提交方式和归还时机。

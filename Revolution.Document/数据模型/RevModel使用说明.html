@@ -156,6 +156,8 @@ footer{max-width:1000px;margin:0 auto;padding:0 24px 60px;color:var(--text-sub);
 <p><strong>一份业务状态认一个写主。现实变化从同一份快照通知出去。</strong></p>
 <p>📖 “捉住了这个主要矛盾，一切问题就迎刃而解了。” —— 毛泽东《矛盾论》</p>
 <p>🔎 先查哪一步决定整个流程的成败。</p>
+<h2>🎛️ 画质与特效偏好</h2>
+<p>宿主用非空设备键创建 RevVisualSettings，隔离预览用空键。面板以 Choice 绘制选择，用 Effective 呈现实际档位。手动提交 Set，设备变化调用 SetDevice。临时上限只收紧生效值。界面关闭时退订 Changed 并 Flush，宿主退出时 Dispose。帧率请求由项目的显示服务持有。开发环境可用无参 GM「画面/预算规则检查」核对内存模型。 <a href="https://github.com/Yokino337088/Revolution/wiki/画质与特效偏好如何跟随设备">接入示例与排错</a></p>
 <h2>🧭 为什么这样设计</h2>
 <p>🛠️ RevModel 以强类型快照组织提交和观察。逻辑宿主决定谁可写，UI 只读 View。测试可用内存模型，正常运行可以接上检查点持久化。</p>
 <h2>🚀 照着做一遍</h2>

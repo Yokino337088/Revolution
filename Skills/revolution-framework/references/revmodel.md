@@ -1,5 +1,7 @@
 # RevModel 数据模型
 
+[画面与特效偏好](../../revolution-visual-settings/SKILL.md) 由 RevVisualSettings 保存 Choice，宿主用 SetDevice 计算 Effective。对照 RevGame 的 GameDisplaySettings、GameBattleDeviceSettings 和 GameFramePacing，检查保护解除、退出保存和帧率独立。
+
 先找到业务真正决定数据改变的入口，以及数据要活到哪个阶段。共享的小状态交给 `RevModel`，一个事务内联动的字段用同一份 `unmanaged, IEquatable<T>` 快照提交。业务服务持有 `RevModelStore<T>`，只读方拿 `RevModelView<T>`。同一类型的测试实例、正式实例和房间实例各自创建。
 
 ## 选入口

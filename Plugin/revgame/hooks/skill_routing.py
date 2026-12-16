@@ -16,6 +16,12 @@ FEATURE_TEST_GUIDANCE = (
 
 # 按职责排列。术语命中只是候选，主技能和实际执行顺序仍由本轮任务决定。
 ROUTES = (
+    ("revolution-visual-settings", "画质与特效的独立选择、临时保护、表现预算和帧率请求",
+     r"revvisual(?:settings|options|level|mute)|画面与特效|画面/(?:预算规则检查|档位保存检查|设置预算)|"
+     r"(?:画质|画面清晰度|特效)(?:档位|分档|选择|预算|设置|质量|推荐|开关|调节|调低|调高)|"
+     r"(?:高清|均衡|流畅)(?:画面|画质).{0,10}(?:低|中|高)特效|(?:关闭|开启|禁用).{0,5}(?:动态背景|伤害数字|屏幕震动|技能闪光)|"
+     r"(?:调高|调低|切换|恢复|自动|手动|设置).{0,5}(?:画质|特效档)|画质.{0,6}特效|特效.{0,6}画质|"
+     r"垂直同步|最高可用帧率|设备保护.{0,8}(?:档位|画质)|(?:graphics|visual|effects?) settings|effect budget"),
     ("revolution-offline-bundle", "Android 完整离线包、首启缓存与交付验包",
      r"offline_android|revab-lzma-1|offline_delivery\.py|offline_bundle\.py|revab[.-]offline|revofflinebundles|资源/离线首包状态|"
      r"资源压缩|离线(?:首包|压缩|转码|封装)|(?:首包|包体|安装包|apk|资源包|游戏资源|\bab\b).{0,10}(?:压缩|减肥|瘦身|减小|缩小|体积|大小|预算|无损)|"
@@ -78,6 +84,7 @@ NEGATIVE = (
     r"(?:\$(?:(?:revolution|revgame):)?)?"
 )
 ALIASES = {
+    "revolution-visual-settings": ("revvisualsettings", "画质设置", "画面与特效"),
     "revolution-offline-bundle": ("offline_android", "离线压缩", "离线资源压缩"),
     "revolution-revasset": ("revasset", "revolution.revasset"),
     "revolution-gal": ("gal", "revgal", "revolution.gal"),
@@ -90,7 +97,7 @@ DEVICE = re.compile(r"真机|手机|上机|连接设备|实包.{0,10}(?:跑|测|
                     r"实机|安装.{0,12}\bapk\b|real device|on[ -]device|handset", re.ASCII)
 STANDALONE = re.compile(
     r"plugin://revolution@|revolution\s*(?:框架|unity|插件|codex|skills?)|"
-    r"(?<![a-z0-9_-])(?:revcli|revmcp|revui|revscope|revmodel|revasset|revofflinebundles|revab\.offline-(?:preview|status)|revgal|"
+    r"(?<![a-z0-9_-])(?:revcli|revmcp|revui|revscope|revmodel|revvisualsettings|revvisualoptions|revasset|revofflinebundles|revab\.offline-(?:preview|status)|revgal|"
     r"revolution\.gal|fantasy\.config|fantasy\.net)(?![a-z0-9_-])"
 )
 

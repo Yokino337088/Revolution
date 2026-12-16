@@ -8,6 +8,10 @@
 
 🔎 先查哪一步决定整个流程的成败。
 
+## 🎛️ 画质与特效偏好
+
+宿主用非空设备键创建 RevVisualSettings，隔离预览用空键。面板以 Choice 绘制选择，用 Effective 呈现实际档位。手动提交 Set，设备变化调用 SetDevice。临时上限只收紧生效值。界面关闭时退订 Changed 并 Flush，宿主退出时 Dispose。帧率请求由项目的显示服务持有。开发环境可用无参 GM「画面/预算规则检查」核对内存模型。 [接入示例与排错](https://github.com/Yokino337088/Revolution/wiki/画质与特效偏好如何跟随设备)
+
 ## 🧭 为什么这样设计
 
 🛠️ RevModel 以强类型快照组织提交和观察。逻辑宿主决定谁可写，UI 只读 View。测试可用内存模型，正常运行可以接上检查点持久化。
