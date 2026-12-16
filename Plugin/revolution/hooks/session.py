@@ -63,7 +63,7 @@ def main():
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": name,
         "additionalContext": (
-            "Revolution 工程。按本轮用户意图通过 revolution-workflow 选相关技能。"
+            "Revolution 工程。按 revolution-workflow 的 L0 至 L3 分级选当前主技能，按需扩展，全部适用门禁保留。"
             "写业务前读 revolution-framework 的 RevGame 工程实践索引，"
             "先查职责相近的真实入口、提交和验收，再按当前安装版本、规则、平台及资源归属适配。"
             f"{FEATURE_TEST_GUIDANCE}"
@@ -73,8 +73,8 @@ def main():
             "FSM 管阶段，RevScope 管生命周期，业务异步用 RevTask。"
             "编写或修改战斗、逐帧更新、密集 UI 和特效等热路径时先读 revolution-performance，核对 CPU、GPU、内存与缓存，按同负载验收。"
             "Unity 操作先确认绝对工程路径与真实注册表，编辑器验证和运行期验收各用对应证据。"
-            "Unity 功能最后一次脚本改动后，先退出 Play，在目标编辑器主动完整重编并核对本次编译无错误，再进 Play 或交付。"
-            "功能验收或修 Bug 读 revolution-ai-automation，按需求覆盖和源码证据定位，授权修复后复跑原断言与相关回归。"
+            "Unity 功能最后一次脚本改动后，用户原有对局先交接，确认编辑态后在目标编辑器主动完整重编并核对本次编译无错误，再进 Play 或交付。"
+            "功能验收或修 Bug 读 revolution-ai-automation，按需求覆盖和源码证据定位，修复后由 CI 复跑原断言与相关回归，仅本轮明确委托时在本地执行。"
             "自动化默认在对话汇报。用户明确要求才出报告，优先用指定路径，省略时查项目文档目录。临时工单消费后立即永久删除。"
         ),
     }}))

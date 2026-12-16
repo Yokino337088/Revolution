@@ -17,11 +17,11 @@ Android APK 瘦身、资源无损压缩、`offline_android` 和首启缓存先�
 
 **验收通过后按授权直接推送。** 游戏出包由用户在 GitHub Actions 手动启动，GameCI 从所选提交读取目标平台的同版 AB。本地生成游戏包或代为触发游戏出包流水线须用户本轮明确委托。以项目根 `AGENTS.md` 的最高交付规范为准。
 
-**资源改动先在原 Unity 工程构建 AB，默认只验本机目标平台。** 按本轮验收平台构建，未指定时沿用当前 Unity 构建目标。目标为 PC 时可用 Windows Editor 验收真包。本机验收通过即可将目标平台产物、清单、映射和配套 `.meta` 随同版源码推送。GitHub Actions 接续补建、合验与回写其他缺版平台。 [本机 AB 与云端补包](references/github-actions.md#资源改动与同版-ab)
+**原工程先打本机目标 AB，验包后随同版源码推送。** 云端补齐缺版平台。具体步骤见下方构建入口。
 
-用户直接说玩法现象、画面目标或验收任务时，先确认本轮目标，从项目的 `.codex/skills/revgame-development/SKILL.md` 及 `.codex/skills/revolution-workflow/SKILL.md` 选择主技能和后续阶段。例如“低端安卓测六章的 P95 并写 Wiki”要接真机、跑业务断言、采性能并写 Wiki。只做原生 AB 时查项目分包与 RevCLI。明确点名、排除和授权按本轮要求，局内玩法用已装的功能。
+按项目 `.codex/skills/revolution-workflow/SKILL.md` 分级。L0 查询只读，L1 局部修改查直接依赖，L2 标准功能追踪完整相关流程，L3 复杂攻坚补风险、恢复和 Wiki。高风险语义自动升级。各级保留全部适用门禁。已读且未变的项目规范在同一会话复用，按当前阶段加载一个主技能。
 
-编写或验收业务前，先查目标仓库的 `.codex/skills/revolution-framework/references/revgame-practice-map.md` 和命中的实际源码。用 [框架参考](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-framework/references/revgame-practice-map.md) 找跨阶段、UI、内容、联机和交付先例，当前项目保持自己的规则和版本。自动交付在仓库同专题查看实际接口。
+编写或验收业务时从本地项目实践地图和命中的实际源码查起，缺少资料再查本机框架与插件，必要时核对官方仓库。项目版本和约定优先。
 
 从工作目录向上找到同时包含 `AGENTS.md` 与 `RevGame_Client/UnityProject/RevGame.Unity` 的仓库根。读取根 `AGENTS.md` 与 `.codex/skills/revgame-development/SKILL.md`，沿后者只加载当前任务需要的专题。它们随 RevGame 版本更新。开工查 references/code-knowledge.md 查询 C# 声明、真实目录、GM/action 地址和所有者。references/policy-knowledge.md 汇总代码、编辑器、数据、资源、性能和交付门禁。
 
@@ -35,17 +35,17 @@ Android APK 瘦身、资源无损压缩、`offline_android` 和首启缓存先�
 
 Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑器操作必须用相邻的 `Revolution.RevCLI/rev.py --mode live`，包括资源、Shader、场景、编译、构建和进出 Play。Play 里的业务测试必须由已绑定的官方 RevMCP 执行。禁止 AI 自写 Python 驱动、直连运行时或用 RevCLI 代跑游戏测试。项目自带的规范检查和资源工具沿用正式入口。使用 Revolution 插件内置 MCP 时，先用 `rev_bind` 绑定此工程的绝对路径，再 `rev_discover`。用 `rev_call` 检查单步业务，用 `rev_run` 执行内联计划和 finally。工具调用、业务断言和清理分别核对。
 
-日常 RevGame 开发使用 Revolution 工具链。编译时从同一在线工程执行 `editor wait`、`editor compilation` 和 `editor console --severity error`，按本次编译回执与源码行列修错并复测。场景、资源和构建走 RevCLI，游戏业务走 RevMCP。桌面控制仅用于用户另行明确要求的任务。实际编译和验收口径见项目的 `.codex/skills/revgame-development/references/project-acceptance.md`。
+日常 RevGame 开发使用 Revolution 工具链。最后一次影响编译的修改后，在同一在线工程确认编辑态，刷新并等导入稳定，执行 `editor recompile`、 `editor wait`、`editor compilation` 和 `editor console --severity error`，确认 requestId 匹配、finished=true、compiling=false、failed=false 且无 Error。按源码行列修错，改脚本后重跑完整编译。场景、资源和构建走 RevCLI，游戏业务走 RevMCP。桌面控制仅用于用户另行明确要求的任务。实际编译和验收口径见项目的 `.codex/skills/revgame-development/references/project-acceptance.md`。
 
 制作 Android 测试包前，读项目 `revgame-development` 的 Android 出包专题，并按 Revolution 插件的 Android 构建预检核对 SDK 清单和 Gradle 缓存。包名涉及 Android 应用 ID 时，从 APK 验证实际读出的显示名、应用 ID 和 ABI。
 
-每个需求开工前按项目的 `revolution-framework` 最高开发规范列验收用例。实现时交付测试接口，并注册调用这些接口的 GM 指令。用户用 GM 面板，AI 用 RevMCP 调用同名命令。写清完整命令名、参数、前置和使用示例。
+每个需求开工前按项目的 `revolution-framework` 最高开发规范列验收用例。现有测试接口和已注册的 GM 能覆盖操作、断言与清理时复用，缺项随需求补齐。用户用 GM 面板，AI 用 RevMCP 调用同名命令。写清完整命令名、参数、前置和使用示例。
 
 用户明确委托本地功能测试或修复回归时，沿 `revgame-development` 的验收入口加载 `revolution-ai-automation`。覆盖本次需求对应的玩家路径、失败与重入，保留首轮实测、`code_refs`、修改建议、原断言复测和相关回归。原始证据按项目约定放 `.codex/work/`。
 
 改远征规则、排查 CI 红灯或查 GitHub Actions 的入口，使用 [插件内的 CI 与回归指引](references/github-actions.md)。完整目录与命令以项目 `.codex/skills/revgame-development/references/github-actions.md` 为准。
 
-用户委托进游戏自动化验收时，等关键结果稳定后抓真实截图。交付回复直接展示图片，并写清改动和图中能看到的验收结果。
+用户委托进游戏自动化验收时，首次连接、切换实例和域重载后精确发现。优先读 `game.snapshot` 或 `RevGame/状态快照`，复用有效签名，稳定步骤合并到带断言和清理的计划中。视觉验收及关键结果稳定后抓真实截图，普通中间步骤用状态判断。交付回复直接展示图片，并写清改动和图中能看到的验收结果。
 
 写代码或移动资产后，从 RevGame 根运行 `python tools/RevPolicy/check.py`。准备提交时用 `--staged` 检查索引。资源改动经过 Unity 的 `GameResourceUsage.Validate` 和本轮约定的资源验收。用现有 AB 验收时，确认包中包含本次改动。
 

@@ -8,7 +8,7 @@ from pathlib import Path
 # 需求设计规则同时用于会话恢复和每轮提示，适用于用户只描述功能的请求。
 FEATURE_TEST_GUIDANCE = (
     "实现需求前先列验收用例、通过条件和清理方式。可执行需求要交付测试接口，并用 RevGM.Register 注册 GM 指令。"
-    "指令调用测试接口，供 AI 和用户使用。交付完整命令名、参数和执行示例。"
+    "指令调用测试接口，供 AI 和用户使用。已有入口覆盖操作、结果和复位时复用，只补缺项。交付完整命令名、参数和执行示例。"
     "自动化断言与回归默认由 GitHub Actions 执行。只有用户本轮明确要求才在本地执行，未指定次数时跑一轮。"
     "推荐把可重复执行的测试接入 GitHub Actions。用户委托本地进游戏验收时，截取关键真实画面，在交付回复中直接展示验收截图，说明改动和实测结果。"
 )
@@ -174,7 +174,7 @@ def skill_entry(name, plugin, source=None):
     for directory in directories:
         path = directory / name / "SKILL.md"
         if path.is_file():
-            return f"先读 `{path.as_posix()}`"
+            return f"入口 `{path.as_posix()}`"
     return "按已安装的 Skill 名称查找"
 
 
@@ -184,7 +184,7 @@ def routing_context(prompt, plugin, source=None, revgame=False):
     reasons = {name: reason for name, reason, _ in ROUTES}
     lead = (
         "这轮按用户要做的工作识别适用 Skill。用户明确选择、排除、目标工程规则和授权优先。"
-        "先读承担本轮工作的 SKILL.md，遇到新阶段再读其联动入口，只加载确实需要的参考。"
+        "按风险分级，保留全部适用门禁。只读当前主技能与必要参考，同一会话复用未变化的规则，优先核对本地源码。"
         "下面的候选补充 Codex 自身的语义选择，未列出的意图仍可按技能说明判断。"
         f"{FEATURE_TEST_GUIDANCE}"
     )

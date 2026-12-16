@@ -2,6 +2,7 @@
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -87,6 +88,10 @@ def main():
         print("插件导出已过期，请运行 python Plugin/package_plugins.py")
         print("\n".join(different))
         return 1
+    # 检查真实分发目录，避免源仓库存在的相对路径在插件里失效。
+    subprocess.run([sys.executable, str(ROOT / "Skills/revolution-workflow/scripts/check_links.py"),
+                    str(ROOT / "Skills"), str(PLUGIN / "skills"), str(REVGAME_PLUGIN / "skills")], check=True)
+
     print(f"插件导出文件 {len(expected)} 个，{'检查通过' if args.check else f'更新 {len(different)} 项'}。")
     return 0
 

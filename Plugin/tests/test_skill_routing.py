@@ -72,6 +72,14 @@ class SkillRoutingTests(unittest.TestCase):
                 self.assertIn("session.py", handler["commandWindows"])
                 self.assertTrue((plugin / "hooks/skill_routing.py").is_file())
 
+    def test_project_routing_preserves_gates(self):
+        """项目候选只引导按需阅读，已有命令复用与关键截图要求同时保留。"""
+        for plugin, cwd in ((FRAMEWORK, self.framework), (REVGAME, self.revgame)):
+            with self.subTest(plugin=plugin.name):
+                _, context = self.prompt(plugin, cwd, "修改远征玩法 UI")
+                for rule in ("本地源码", "保留全部适用门禁", "只补缺项", "GitHub Actions", "直接展示验收截图"):
+                    self.assertIn(rule, context)
+
     def test_natural_language_across_roles(self):
         """未点名技能时，从真实需求识别独立职责，覆盖两种语言和全角指标。"""
         cases = (
