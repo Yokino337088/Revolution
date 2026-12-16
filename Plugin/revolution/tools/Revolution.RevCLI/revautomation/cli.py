@@ -214,6 +214,11 @@ def _build_parser():
     for family, operations in families.items():
         group = sub.add_parser(family)
         ops = group.add_subparsers(dest="operation", required=True)
+        if family == "editor":
+            ops.add_parser("verify-compilation", help="在线刷新、完整重编并核对同会话诊断")
+            queries = ops.add_parser("read", help="同帧读取多个无参数只读动作")
+            queries.add_argument("queries", nargs="+", metavar="ACTION")
+
         for operation in operations:
             action = ops.add_parser(operation)
             action.add_argument("--json", type=Path, help="完整动作参数，见 commands.json")
@@ -779,7 +784,7 @@ def run_frame(args):
 
 
 def main(argv=None):
-    """分发 CLI 动作并输出 JSON。只有命令行明确指定的导出路径才会落盘。"""
+    """分发 CLI 动作并输出 JSON。在线组合查询保留完整数据，编译失败保留原始诊断。"""
     raw = list(sys.argv[1:] if argv is None else argv)
     cli_parser = parser()
     args = cli_parser.parse_args(raw)
@@ -904,7 +909,16 @@ def main(argv=None):
             result = pipelines.run(None, args.file, args.confirm, invoke_action, validate_action, read_json(ROOT / "commands.json"), validate_only=True)
         else:
             client = RevClient(args.project, args.mode, args.unity, args.timeout, not args.no_graphics)
-            if args.family == "job":
+            if args.family == "editor" and args.operation in ("verify-compilation", "read"):
+                from . import editor_checks
+                if args.mode != "live":
+                    raise RevError("组合操作只支持 --mode live")
+                action = "editor." + args.operation
+                if args.operation == "read":
+                    result = editor_checks.read_batch(client, args.queries, read_json(ROOT / "commands.json"))
+                else:
+                    result = editor_checks.verify_compilation(client, args.full)
+            elif args.family == "job":
                 result = client.job(args.id, args.cancel, args.wait)
                 result = editor_outcome(result.get("action"), result)
             elif args.family == "capture":
@@ -948,7 +962,7 @@ def main(argv=None):
         if args.output:
             atomic_json(args.output, result)
         # Console 已由 Unity 分页；编译结果的行列和整条报错用于直接修复，两者都保留完整响应。
-        visible = result if args.full or action in ("editor.console", "editor.compilation") else summarize(result)
+        visible = result if args.full or action in ("editor.console", "editor.compilation", "editor.verify-compilation", "editor.read") else summarize(result)
         # 默认摘要只从当前响应提取。只有显式 --output 才提供可再次打开的路径。
         if visible is not result and args.output:
             visible["detailsPath"] = str(args.output)
