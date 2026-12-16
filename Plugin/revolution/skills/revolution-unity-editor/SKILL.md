@@ -67,6 +67,10 @@ py -3 -c "import sys;print(sys.executable)"         找到 3.10+ 解释器，不
 
 本轮需要刷新目标平台 AB 时，执行 [增量 AB 配方](references/incremental-ab.md)。用同一目标构建、检查并发布，新版 AB、资源映射和构建清单随对应改动一起推送。已有合格产物时可单独发布。
 
+### Android 离线候选复核
+
+`revab.offline-preview` 仅校验固定的 `Library/RevOfflinePreview/Android`，轮询 `revab.offline-status` 等待全部 CRC 通过。制作候选和排错查 [Android 完整离线压缩](../revolution-offline-bundle/SKILL.md)。普通 AB 构建和 Player 出包分别遵循项目流程。
+
 ## 本机 Player 出包
 
 用户在本轮明确委托本机 Player 出包时，用当前打开的目标工程和 RevCLI `--mode live`。先用 `editor status` 核对实际工程路径，确认编辑态，检查已加载场景的保存状态。平台切换、资源包发布和 Player 构建顺序提交，通过 `editor wait` 与 `build settings` 核对切换后的状态。这个流程禁止另起后台 Unity、使用 batch 或转到临时工程副本。当前工程或工具链卡住时，保留真实报错和当前进度给用户。

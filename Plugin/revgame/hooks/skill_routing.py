@@ -16,6 +16,13 @@ FEATURE_TEST_GUIDANCE = (
 
 # 按职责排列。术语命中只是候选，主技能和实际执行顺序仍由本轮任务决定。
 ROUTES = (
+    ("revolution-offline-bundle", "Android 完整离线包、首启缓存与交付验包",
+     r"offline_android|revab-lzma-1|offline_delivery\.py|offline_bundle\.py|revab[.-]offline|revofflinebundles|资源/离线首包状态|"
+     r"资源压缩|离线(?:首包|压缩|转码|封装)|(?:首包|包体|安装包|apk|资源包|游戏资源|\bab\b).{0,10}(?:压缩|减肥|瘦身|减小|缩小|体积|大小|预算|无损)|"
+     r"(?:压缩|缩小|减小|精简|控制|优化).{0,10}(?:首包|包体|安装包|apk)|"
+     r"(?:首启|首次启动|冷启动).{0,8}(?:解压|转码)|(?:安装后|运行时|进游戏).{0,8}(?:无需|不想|不用|不要|不再).{0,6}下载.{0,5}资源|"
+     r"首包.{0,8}(?:离线|[0-9]+\s*mb)|(?:启动|离线|首包).{0,8}缓存.{0,8}转码|lzma.{0,20}lz4|lz4.{0,20}lzma|(?:unityfs|revab|首包|android|安卓|apk).{0,12}lzma|"
+     r"offline (?:apk|assetbundle)|apk (?:size|compression)|lossless (?:assetbundle|bundle) compression"),
     ("revolution-framework", "业务门面、状态所有者、离线回归与 CI 交付",
      r"rev(?:ui|scope|model|task|services|event|scene|pool|resmanager|initialize)\b|"
      r"\bgithub\s+actions\b|\.github[/\\]+workflows\b|流水线|离线(?:规则|回归)|发布门禁|"
@@ -71,6 +78,7 @@ NEGATIVE = (
     r"(?:\$(?:(?:revolution|revgame):)?)?"
 )
 ALIASES = {
+    "revolution-offline-bundle": ("offline_android", "离线压缩", "离线资源压缩"),
     "revolution-revasset": ("revasset", "revolution.revasset"),
     "revolution-gal": ("gal", "revgal", "revolution.gal"),
     "revolution-showtime": ("showtime", "revshowtime", "revolution.showtime"),
@@ -82,7 +90,7 @@ DEVICE = re.compile(r"真机|手机|上机|连接设备|实包.{0,10}(?:跑|测|
                     r"实机|安装.{0,12}\bapk\b|real device|on[ -]device|handset", re.ASCII)
 STANDALONE = re.compile(
     r"plugin://revolution@|revolution\s*(?:框架|unity|插件|codex|skills?)|"
-    r"(?<![a-z0-9_-])(?:revcli|revmcp|revui|revscope|revmodel|revasset|revgal|"
+    r"(?<![a-z0-9_-])(?:revcli|revmcp|revui|revscope|revmodel|revasset|revofflinebundles|revab\.offline-(?:preview|status)|revgal|"
     r"revolution\.gal|fantasy\.config|fantasy\.net)(?![a-z0-9_-])"
 )
 

@@ -14,7 +14,7 @@ PLUGIN = Path(__file__).resolve().parents[1]
 
 
 # 只匹配明确的 Unity 编辑操作。注册在 editor 目标上的 Play 验收夹具继续允许由 RevMCP 调用。
-EDITOR_PREFIXES = ("editor.", "asset.", "ab.", "build.", "scene.", "sceneview.", "gameobject.",
+EDITOR_PREFIXES = ("editor.", "asset.", "ab.", "revab.", "build.", "scene.", "sceneview.", "gameobject.",
                    "component.", "transform.", "prefab.", "material.", "shader.", "atlas.", "excel.",
                    "settings.", "package.", "script.", "clip.", "animator.", "lighting.", "bake.", "navmesh.")
 EDITOR_PROJECT_ACTIONS = {

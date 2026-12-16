@@ -16,7 +16,7 @@ SKILLS = (
     "revolution-android-testing", "revolution-revasset", "fantasy-net",
 )
 # 两个插件共用源 Skill，RevGame 插件的项目入口仍由各自目录维护。
-SHARED_SKILLS = ("revolution-wiki",)
+SHARED_SKILLS = ("revolution-wiki", "revolution-offline-bundle")
 # 源仓库相对文档链接在安装缓存里没有源目录。分发时转换为官方仓库链接。
 DOC_LINK = re.compile(rb"(?<=\()(?:(?:\.\./)+)(Revolution\.Document/[^)\s]+)")
 DOC_BASE = b"https://github.com/Yokino337088/Revolution/blob/main/"

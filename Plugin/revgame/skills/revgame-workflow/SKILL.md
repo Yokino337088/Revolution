@@ -1,9 +1,11 @@
 ---
 name: revgame-workflow
-description: 在 RevGame 围棋大作战仓库按需选用玩法、UI、技术美术、真机性能和回归技能。指导本机平台 AB 构建、同版源码推送、GitHub Actions 缺版补包和 Wiki 交付。
+description: 在 RevGame 围棋大作战仓库按需选用玩法、UI、技术美术、真机性能和回归技能。指导Android 离线压缩、包体预算、本机平台 AB 构建、同版源码推送、GitHub Actions 缺版补包和 Wiki 交付。
 ---
 
 # RevGame 项目入口
+
+Android APK 瘦身、资源无损压缩、`offline_android` 和首启缓存先查 [离线首包技能](../revolution-offline-bundle/SKILL.md)，再读工程 `.codex/skills/revgame-development/references/offline-android.md` 及 [项目云端入口](references/github-actions.md#android-完整离线压缩)。
 
 ## 最高交付规范
 

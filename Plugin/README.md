@@ -6,6 +6,12 @@ Revolution 插件包含框架、编辑器、AI 自动化、性能、scenario、[
 
 两个插件都随包提供 `$revolution-wiki`。攻坚和高技术含量任务用它写项目 Wiki，把读者看得见的问题、定位过程和实测证据讲给零基础读者。 [Wiki Skill](revolution/skills/revolution-wiki/SKILL.md)
 
+## Android 全资源离线压缩
+
+两个插件共用 [revolution-offline-bundle](revolution/skills/revolution-offline-bundle/SKILL.md)。可直接问“首包体积怎么压小且安装后不再下载资源”“offline_android 失败如何恢复”“revab.offline-status 怎么看”。普通 AB、RevAsset 标签分包和离线规则回归按各自入口处理。
+
+Revolution 插件随包提供 `tools/Revolution.RevCLI/revautomation/offline_bundle.py`。RevGame 优先使用工程相邻 RevCLI 和仓库的 `offline-android.md`。只安装插件不会向 Unity 注入缓存实现，也不会授权执行出包。
+
 ## 一句需求可以联动哪些技能
 
 直接说要做的事。比如“修 Boss 落地特效穿帮，用低端安卓测 P95，再写进 Wiki”。Codex 会按技能的描述选择技术美术、安卓真机、性能、实际回归和 Wiki，制作或编译时再用编辑器技能。用 `$技能名` 可以点名开工。 [技能联动表](revolution/skills/revolution-workflow/SKILL.md)

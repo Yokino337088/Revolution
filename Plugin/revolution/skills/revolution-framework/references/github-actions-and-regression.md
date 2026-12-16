@@ -4,6 +4,10 @@
 
 先在目标项目的 `.github/workflows` 找当前入口。核对触发事件、路径过滤、目标 SHA、runner、SDK、任务依赖和失败条件。对照同一个 SHA 的步骤日志和发布回执。已委托本地复现时，将其实测和 CI 日志对照。`success`、`failure`、`skipped` 与 `cancelled` 各有含义。保留原始非零退出码，恢复后再取目标版本的新结果。 [Actions 表达式](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions)
 
+## Android 可选离线出包
+
+用 [Android 完整离线压缩](../../revolution-offline-bundle/SKILL.md) 区分入库 AB、交付副本和本地缓存。参考 RevGame 的 `offline_android`，普通包不改验收，启用时验源文件、还原内容和最终 APK，异常收尾归还原件。只有候选准备阶段的可回退异常且原件复验通过时才退回普通包，实际成品损坏不得放行。
+
 ## 设计可调配置的规则回归
 
 1. 用项目真实程序集或链接的生产源码运行规则，宿主只提供测试环境缺失的 API。框架公共接口变更时搜索离线项目、兼容夹具和插件导出，核对编译符号、声明与行为。适配日志时保留源类型、严重级别、退出行为，不为测试另写战斗算法。
