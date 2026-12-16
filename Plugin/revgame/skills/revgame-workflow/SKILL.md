@@ -45,6 +45,8 @@ Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑
 
 改远征规则、排查 CI 红灯或查 GitHub Actions 的入口，使用 [插件内的 CI 与回归指引](references/github-actions.md)。完整目录与命令以项目 `.codex/skills/revgame-development/references/github-actions.md` 为准。
 
+同场景切页在画面交付后才算就绪。选关等待 game.snapshot 的 ready 并核对 LevelSelect、实际章节卡片和背景绑定。断线验收优先使用 `RevGame/限时选关 30` 与原编号释放，规则见项目 `revolution-ai-automation/references/practice-proof.md`。GM 慢时用 rev_call 的 timing 分段查，重连只查原工单，不重放业务提交。
+
 用户委托进游戏自动化验收时，首次连接、切换实例和域重载后精确发现。优先读 `game.snapshot` 或 `RevGame/状态快照`，复用有效签名，稳定步骤合并到带断言和清理的计划中。视觉验收及关键结果稳定后抓真实截图，普通中间步骤用状态判断。交付回复直接展示图片，并写清改动和图中能看到的验收结果。
 
 写代码或移动资产后，从 RevGame 根运行 `python tools/RevPolicy/check.py`。准备提交时用 `--staged` 检查索引。资源改动经过 Unity 的 `GameResourceUsage.Validate` 和本轮约定的资源验收。用现有 AB 验收时，确认包中包含本次改动。
