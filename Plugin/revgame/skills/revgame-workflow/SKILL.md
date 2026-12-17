@@ -11,6 +11,8 @@ Android APK 瘦身、资源无损压缩、`offline_android` 和首启缓存先�
 
 遇到旧回调、资源重试、切页或重连问题，按项目 revolution-framework 的 references/async-ownership.md 选择对应反例。先用 game.lifetime.state 观察，明确委托故障测试时再调用检查入口。
 
+选关等待优先使用真实注册的 `game.wait-ready` 或 game.snapshot 的 ready 条件。由 RevMCP 按目录配对，保留六张卡片、Shader 和退出断言。用 game.lifetime.state 看菜单持有数和图集热路径命中，离场或低内存回收后核对归零。在线操作走 HTTP 内存通道，禁止向项目写入工单。
+
 ## 最高交付规范
 
 **按任务范围取证和交付。** 已知工程、模块或文件时直接定位，只沿本次改动的依赖和实际报错扩大范围。日常开发不默认扫描全仓、拉取历史资源、重跑无关任务或等待无关流水线。用户明确委托的审计、项目规定的编译与发布门禁、确有依赖的完整性校验仍按要求执行。
