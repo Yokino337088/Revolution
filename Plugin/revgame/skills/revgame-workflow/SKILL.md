@@ -9,6 +9,8 @@ description: 在 RevGame 围棋大作战仓库按需选用玩法、UI、技术�
 
 Android APK 瘦身、资源无损压缩、`offline_android` 和首启缓存先查 [离线首包技能](../revolution-offline-bundle/SKILL.md)，再读工程 `.codex/skills/revgame-development/references/offline-android.md` 及 [项目云端入口](references/github-actions.md#android-完整离线压缩)。
 
+遇到旧回调、资源重试、切页或重连问题，按项目 revolution-framework 的 references/async-ownership.md 选择对应反例。先用 game.lifetime.state 观察，明确委托故障测试时再调用检查入口。
+
 ## 最高交付规范
 
 **按任务范围取证和交付。** 已知工程、模块或文件时直接定位，只沿本次改动的依赖和实际报错扩大范围。日常开发不默认扫描全仓、拉取历史资源、重跑无关任务或等待无关流水线。用户明确委托的审计、项目规定的编译与发布门禁、确有依赖的完整性校验仍按要求执行。
