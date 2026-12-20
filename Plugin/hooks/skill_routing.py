@@ -55,7 +55,7 @@ ROUTES = (
      r"\b(?:assetbundle|asset bundle|gameci|streamingassets)\b|(?<![a-z0-9_-])ab(?![a-z0-9_-])"),
     ("revolution-android-testing", "手机实包、ADB 与真机连接", None),
     ("revolution-performance", "慢帧、CPU/GPU、内存与同负载采样",
-     r"首击|开战预热|预热不足|首次齐射|RevDeadlineSlice|编辑器心跳|每秒卡|齐射装配|帧归因|单核.{0,8}时间片|帧预算|分片试算|RevFrameScheduler|IRevFrameWork|"
+     r"RevSliceCost|RunPredicted|整队试算|覆盖格预排|首击|开战预热|预热不足|首次齐射|RevDeadlineSlice|编辑器心跳|每秒卡|齐射装配|帧归因|单核.{0,8}时间片|帧预算|分片试算|RevFrameScheduler|IRevFrameWork|"
      r"性能|掉帧|慢帧|帧率|卡顿|内存涨|压测|逐帧|热路径|渲染优化|动态网格|顶点(?:上传|提交)|"
      r"\b(?:fps|p95|p99|gc|profiler|overdraw|frame[ -]?time|benchmark)\b|"
      r"(?:cpu|gpu)(?:\s*(?:time|cost|budget|负载|耗时|压力|开销))"),
