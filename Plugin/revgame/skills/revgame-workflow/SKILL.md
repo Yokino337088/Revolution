@@ -68,3 +68,5 @@ Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑
 构建本机目标 AB 时，先用 `local-input` 记录暂存资源指纹，经 RevCLI `--mode live` 在同一目标构建、检查映射并发布，再用 `stamp-local` 验包。需要真包冷启动时，在本机目标平台使用同版产物。本机验收通过和推送成功即完成默认交付，额外平台的人工验收按本轮明确委托执行。 [构建和验包入口](references/github-actions.md#资源改动与同版-ab)
 
 首击、齐射、预热不足和提前开战按性能技能的 frame-scheduling.md、ui-feedback.md 处理。隔离 GM `性能/首战开始 -1 0`、`性能/首战结果`、`性能/首战清理` 可独立测加载到首击；无尽用 11 或 0 限制布阵期借用，比较真实命中数、原始画面和退出归还。
+
+处理远征整队、无尽敌潮与领主、围棋扩张和决斗回放，查性能技能 frame-scheduling.md 的有成本预测的分片。用 `性能/分片状态` 核对 formationUsed、formationExpired、coverageRows、marchDeferred、rankUses、replayFrames。不同模式分局判断，未进入场景时的零值不能当作通过。
