@@ -1,9 +1,13 @@
 ---
 name: revgame-workflow
-description: 在 RevGame 围棋大作战仓库按需选用玩法、UI、技术美术、真机性能和回归技能。指导Android 离线压缩、包体预算、本机平台 AB 构建、同版源码推送、GitHub Actions 缺版补包和 Wiki 交付。
+description: 生成和替换 RevGame 晨光棋院风格的矢量 UI 素材、SVG、PNG 和设计稿。在 RevGame 围棋大作战仓库按需选用玩法、UI、技术美术、真机性能和回归技能。指导Android 离线压缩、包体预算、本机平台 AB 构建、同版源码推送、GitHub Actions 缺版补包和 Wiki 交付。
 ---
 
 # RevGame 项目入口
+
+## 默认 UI 美术风格
+
+生成或替换 UI 素材时，先读[晨光棋院矢量 UI](references/vector-ui.md)，以 `RevGame_Client/美术/6.3astra生成素材/矢量作图/03_PNG素材` 及配套 SVG 为准。默认使用青绿与奶油白、圆角单描边、短高光和轻下沿，按用户指定路径交付可编辑 SVG、透明 PNG 和设计稿。用户明确指定的风格与交付范围优先。
 
 编辑器周期性停顿先查 `性能/编辑器心跳` 和 `runtime.frame-budget.state` 的 `loopTiming`。无尽齐射用 `mathab.start` 的 `referenceFx` 独立切换，不改变行军开关。按工程性能技能的 frame-budget.md 与 ui-feedback.md 分开核对实际时序和回收。
 
