@@ -5,6 +5,8 @@ description: 在 RevGame 围棋大作战仓库按需选用玩法、UI、技术�
 
 # RevGame 项目入口
 
+编辑器周期性停顿先查 `性能/编辑器心跳` 和 `runtime.frame-budget.state` 的 `loopTiming`。无尽齐射用 `mathab.start` 的 `referenceFx` 独立切换，不改变行军开关。按工程性能技能的 frame-budget.md 与 ui-feedback.md 分开核对实际时序和回收。
+
 处理单核时间片、齐射准备、无尽行军或九路人机试算时，读项目 `.codex/skills/revolution-performance/references/frame-scheduling.md`。核对原业务期限和当前平台，使用隔离 GM `性能/单核固定输入`、`性能/分片状态` 和 `mathab.state` 区分单次尖峰、累计计算与真实交付时间。项目未接入时从 Revolution 插件中的性能技能查同名专题。
 
 设置界面画质、特效预算、设备保护和垂直同步先查 [画面与特效技能](../revolution-visual-settings/SKILL.md)，再按工程的显示服务和两个玩法核对实际额度。
