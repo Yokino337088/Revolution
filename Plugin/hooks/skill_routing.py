@@ -54,8 +54,11 @@ ROUTES = (
      r"(?:打|出|构建|build).{0,20}(?:apk|测试包|test package|android player)|"
      r"\b(?:assetbundle|asset bundle|gameci|streamingassets)\b|(?<![a-z0-9_-])ab(?![a-z0-9_-])"),
     ("revolution-android-testing", "手机实包、ADB 与真机连接", None),
-    ("revolution-performance", "慢帧、CPU/GPU、内存与同负载采样",
-     r"RevSliceCost|RunPredicted|整队试算|覆盖格预排|首击|开战预热|预热不足|首次齐射|RevDeadlineSlice|编辑器心跳|每秒卡|齐射装配|帧归因|单核.{0,8}时间片|帧预算|分片试算|RevFrameScheduler|IRevFrameWork|"
+    # normalize 已统一大小写。只匹配具体调度符号和场景，普通 offer / dispatch 不触发。
+    ("revolution-performance", "主线程预算、慢帧、CPU/GPU、内存与同负载采样",
+     r"\b(?:revslicecost|runpredicted|revdeadlineslice|revframescheduler|irevframework|revframepriority|beginadaptiveframe|optionalworklimitms)\b|"
+     r"调度自检|分片状态|期限调度|到期补算|主线程.{0,8}(?:预算|时间片|余量|分片)|跨帧(?:试算|续算)|"
+     r"整队试算|覆盖格预排|首击|开战预热|预热不足|首次齐射|编辑器心跳|每秒卡|齐射装配|帧归因|单核.{0,8}时间片|帧预算|分片试算|"
      r"性能|掉帧|慢帧|帧率|卡顿|内存涨|压测|逐帧|热路径|渲染优化|动态网格|顶点(?:上传|提交)|"
      r"\b(?:fps|p95|p99|gc|profiler|overdraw|frame[ -]?time|benchmark)\b|"
      r"(?:cpu|gpu)(?:\s*(?:time|cost|budget|负载|耗时|压力|开销))"),
@@ -98,7 +101,7 @@ DEVICE = re.compile(r"真机|手机|上机|连接设备|实包.{0,10}(?:跑|测|
                     r"实机|安装.{0,12}\bapk\b|real device|on[ -]device|handset", re.ASCII)
 STANDALONE = re.compile(
     r"plugin://revolution@|revolution\s*(?:框架|unity|插件|codex|skills?)|"
-    r"(?<![a-z0-9_-])(?:revcli|revmcp|revui|revscope|revmodel|revvisualsettings|revvisualoptions|revasset|revofflinebundles|revab\.offline-(?:preview|status)|revgal|"
+    r"(?<![a-z0-9_-])(?:revcli|revmcp|revui|revscope|revmodel|revvisualsettings|revvisualoptions|revframescheduler|revframepriority|revslicecost|revdeadlineslice|irevframework|revasset|revofflinebundles|revab\.offline-(?:preview|status)|revgal|"
     r"revolution\.gal|fantasy\.config|fantasy\.net)(?![a-z0-9_-])"
 )
 

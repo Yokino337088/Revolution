@@ -114,7 +114,7 @@ description: 使用或维护 Revolution Unity 框架时选择公开门面、FSM�
 | 游戏运行数据的状态、版本、通知、回收与保存 | `RevModel`、`RevModelStore<T>`、`RevModelView<T>` | [数据模型](references/revmodel.md) |
 | 给单个渲染器提交 Shader 数值与纹理 | `RevShader`、`RevShaderBinding`、`RevShaderBlock` | 按状态变化落屏，归还时恢复覆盖 | [参数规范](references/revshader.md) |
 | 跨界面共享的业务能力（注册 / 取用 / 用完注销） | `RevServices`（默认）/ `RevServiceLocator`（作用域·进阶） | 一行 `Register`、一行 `GetRequired`、一行 `Unregister`；每局一份才用 Builder | `modules-core.md` §6 |
-| 主线程空闲时间片与可中断计算 | `RevFrameScheduler`、`IRevFrameWork.Step` | 宿主按帧开窗、任务自己保存游标、权威逻辑按期提交 | [预算和失效边界](../revolution-performance/references/frame-scheduling.md) |
+| 主线程分片、动态预算与期限排序 | `RevFrameScheduler`、`RevSliceCost`、`IRevFrameWork.Step` | 唯一宿主开窗。需同帧排序的任务用 `Offer` 和 `Dispatch`，即用即算的工作保留直接入口。业务持有游标并按原时刻提交 | [预算、派发与失效](../revolution-performance/references/frame-scheduling.md#自适应开窗与同帧派发) |
 | await 一帧 / 等待 / 取消 | `RevTask` | 轻量单线程异步（框架唯一异步基建） | `modules-core.md` §7 |
 | 切场景 | `RevScene` | 进度永远 0~1，切前按约定清理 | `modules-core.md` §8 |
 | 键鼠 / 触屏 / 手柄 / 手势 | `RevInput` | 动作名绑定 + 屏蔽栈 | `modules-core.md` §9 |

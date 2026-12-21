@@ -11,7 +11,7 @@ description: 生成和替换 RevGame 晨光棋院风格的矢量 UI 素材、SVG
 
 编辑器周期性停顿先查 `性能/编辑器心跳` 和 `runtime.frame-budget.state` 的 `loopTiming`。无尽齐射用 `mathab.start` 的 `referenceFx` 独立切换，不改变行军开关。按工程性能技能的 frame-budget.md 与 ui-feedback.md 分开核对实际时序和回收。
 
-处理单核时间片、齐射准备、无尽行军或九路人机试算时，读项目 `.codex/skills/revolution-performance/references/frame-scheduling.md`。核对原业务期限和当前平台，使用隔离 GM `性能/单核固定输入`、`性能/分片状态` 和 `mathab.state` 区分单次尖峰、累计计算与真实交付时间。项目未接入时从 Revolution 插件中的性能技能查同名专题。
+处理单核时间片、主线程预算、申报排序、齐射准备或到期补算时，查[调度入口与检查方法](references/cpu-scheduling.md)。项目内先读 `.codex/skills/revolution-performance/references/frame-scheduling.md`，缺失时从 Revolution 插件读取同名专题。
 
 设置界面画质、特效预算、设备保护和垂直同步先查 [画面与特效技能](../revolution-visual-settings/SKILL.md)，再按工程的显示服务和两个玩法核对实际额度。
 
@@ -69,4 +69,4 @@ Unity 目标是该仓库的 `RevGame_Client/UnityProject/RevGame.Unity`。编辑
 
 首击、齐射、预热不足和提前开战按性能技能的 frame-scheduling.md、ui-feedback.md 处理。隔离 GM `性能/首战开始 -1 0`、`性能/首战结果`、`性能/首战清理` 可独立测加载到首击；无尽用 11 或 0 限制布阵期借用，比较真实命中数、原始画面和退出归还。
 
-处理远征整队、无尽敌潮与领主、围棋扩张和决斗回放，查性能技能 frame-scheduling.md 的有成本预测的分片。用 `性能/分片状态` 核对 formationUsed、formationExpired、coverageRows、marchDeferred、rankUses、replayFrames。不同模式分局判断，未进入场景时的零值不能当作通过。
+远征整队、无尽行军、围棋排名和决斗回放要分局查 `性能/分片状态`。按 `dispatchFrame` 比同一派发窗口的超支、过期和等待，再看业务实际采用。未进入场景或未派发时的零值不能当作通过。

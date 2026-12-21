@@ -80,6 +80,19 @@ class SkillRoutingTests(unittest.TestCase):
                 for rule in ("本地源码", "保留全部适用门禁", "只补缺项", "GitHub Actions", "直接展示验收截图"):
                     self.assertIn(rule, context)
 
+    def test_frame_budget_routes(self):
+        """两个插件统一识别大小写和实际调度语句，不截获普通英文任务。"""
+        for plugin, cwd in ((FRAMEWORK, self.framework), (REVGAME, self.game_project)):
+            for prompt in ("RevFrameScheduler.Shared.Offer", "REVSLICECOST", "IRevFrameWork.Step", "RevDeadlineSlice",
+                           "RunPredicted", "BeginAdaptiveFrame", "RevFramePriority.Due", "主线程动态预算", "跨帧续算与到期补算"):
+                with self.subTest(plugin=plugin.name, prompt=prompt):
+                    names, _ = self.prompt(plugin, cwd, prompt)
+                    self.assertIn("revolution-performance", names)
+            names, _ = self.prompt(plugin, cwd, "dispatch an offer")
+            self.assertNotIn("revolution-performance", names)
+        names, _ = self.prompt(FRAMEWORK, self.unrelated, "RevFrameScheduler 如何处理迟帧")
+        self.assertIn("revolution-performance", names)
+
     def test_natural_language_across_roles(self):
         """未点名技能时，从真实需求识别独立职责，覆盖两种语言和全角指标。"""
         cases = (
