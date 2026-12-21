@@ -97,3 +97,7 @@
 ## 弹道静态几何缓存
 
 隔离编辑器 `性能/交火采样 false 3` 为远征，true 3 为后期无尽。层一为重建，层三启用缓存。读 projectileGeometryHits、projectileStaticSegments、BuildMs、OriginalMs、TrialMs 与 images。缓存命中不代表实战提速。
+
+## 伤害数字正文和四向描边预烘焙
+
+`性能/交火采样 false 4` 对比原文字与分层预烘焙。远征和无尽后期绘制中位数均上升，六帧边缘均不一致，保留原文字。检查 unsupportedText、bakeMs 和 images，跳过的输入不计为通过。
