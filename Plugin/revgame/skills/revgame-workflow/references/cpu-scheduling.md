@@ -89,3 +89,7 @@
 ## 三层弹道同帧合批对照
 
 `性能/交火采样 false 1` 为远征，true 1 为无尽。观察 images、projectileInputs、projectileSegments、projectileBuildMs、projectileTrialMs 和 projectileOriginalMs。检查第一帧与末段淡出，不能根据显式段数直接启用。
+
+## 战斗数字与描边同帧对照
+
+`性能/交火采样 false 2` 对照第三章数字，true 2 为隔离无尽。查看 textInputs、textSegments、textBuildMs、textOriginalMs、textTrialMs、unsupportedText、images。用 `性能/交火停止` 取消，不修改正式文字和动画。
