@@ -45,3 +45,7 @@
 ## 驻场棋子增量同步
 
 无尽 `测试/无尽/endless.feedback` 的 arena.stationarySkips 是稳定分支跳过次数。配合 `测试/无尽/endless.guard-view-check` 核对移位、原位升星、受击、锁定和离场后的绑定。按同负载比较 SyncPieces 耗时。
+
+## 无尽手牌按槽刷新
+
+`测试/无尽/endless.feedback` 的 stableCardSlots 统计跳过重绑的槽次。检查同名卡前移、拖动松手、金边恢复、升级、图集迟到和停留一秒后的完整复核。不要延后离散事件或重置进行中的动画。
