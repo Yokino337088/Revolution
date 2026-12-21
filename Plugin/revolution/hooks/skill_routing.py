@@ -57,7 +57,7 @@ ROUTES = (
     # normalize 已统一大小写。只匹配具体调度符号和场景，普通 offer / dispatch 不触发。
     ("revolution-performance", "主线程预算、慢帧、CPU/GPU、内存与同负载采样",
      r"\b(?:revburstreserve|revslicecost|runpredicted|revdeadlineslice|revframescheduler|irevframework|revframepriority|beginadaptiveframe|optionalworklimitms)\b|"
-     r"下一固定步|阻挡行|行军预排|草稿采用率|分片成本|recentfit|剑气分层|剑刃缓存|空间桶|反馈环|备用池|hud.{0,6}刷新|调度自检|分片状态|期限调度|到期补算|主线程.{0,8}(?:预算|时间片|余量|分片)|跨帧(?:试算|续算)|"
+     r"下一固定步|阻挡行|行军预排|草稿采用率|分片成本|recentfit|剑气分层|逐刃采样|四向采样|长相位|剑刃缓存|空间桶|反馈环|备用池|hud.{0,6}刷新|调度自检|分片状态|期限调度|到期补算|主线程.{0,8}(?:预算|时间片|余量|分片)|跨帧(?:试算|续算)|"
      r"整队试算|覆盖格预排|首击|开战预热|预热不足|首次齐射|编辑器心跳|每秒卡|齐射装配|帧归因|单核.{0,8}时间片|帧预算|分片试算|"
      r"性能|掉帧|慢帧|帧率|卡顿|内存涨|压测|逐帧|热路径|渲染优化|动态网格|顶点(?:上传|提交)|"
      r"\b(?:fps|p95|p99|gc|profiler|overdraw|frame[ -]?time|benchmark)\b|"
