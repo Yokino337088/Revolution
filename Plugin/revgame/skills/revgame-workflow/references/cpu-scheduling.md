@@ -25,3 +25,7 @@
 ## 无尽战斗对照
 
 在已获委托的隔离实局用 `测试/无尽/endless.feedback` 查 sampleFrame、arena.feedbackFrame 和三类 Written / Read 序号。比较 ringOverwritten、textPeak、refilled、labelFormats 和 spatialBuilds，区分环溢出、待显示文字、额外备用和实际复用。`测试/无尽/endless.ecs-rules` 覆盖同桶击杀与复活。两条均无参数。原帧处理死亡、弹道、受击，只有备用补充走后续低优先级。按项目门禁清理，返回大厅核对 volleyHeld。
+
+## 下一固定步
+
+远征仅轻载提前一轮试盘，无尽只预读有来敌的行，实时复核存活和阻挡。编辑器 `性能/分片状态` 查看 formation 与 march 的 P95Ms、Risk、RecentFit、Probe、AcceptedBatches、DiscardedBatches。未满二十块时不要解释覆盖率。`测试/无尽/endless.march-blockers-check` 无参数，对照逐格扫描和移动失效。详情查项目性能专题的「下一固定步与成本反馈」。
