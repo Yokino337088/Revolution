@@ -29,3 +29,7 @@
 ## 下一固定步
 
 远征仅轻载提前一轮试盘，无尽只预读有来敌的行，实时复核存活和阻挡。编辑器 `性能/分片状态` 查看 formation 与 march 的 P95Ms、Risk、RecentFit、Probe、AcceptedBatches、DiscardedBatches。未满二十块时不要解释覆盖率。`测试/无尽/endless.march-blockers-check` 无参数，对照逐格扫描和移动失效。详情查项目性能专题的「下一固定步与成本反馈」。
+
+## 准备成本与正式补算
+
+编辑器 `性能/分片状态` 无参数。按同一局起止差值读取 formation 和 march 的 WorkMs、DiscardedMs、TailMs。整队计完整回退或试盘尾部，行军计核对与补排。`性能/调度自检` 的 costs 覆盖作废、取消、补算与复位。
