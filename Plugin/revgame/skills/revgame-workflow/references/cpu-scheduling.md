@@ -33,3 +33,7 @@
 ## 准备成本与正式补算
 
 编辑器 `性能/分片状态` 无参数。按同一局起止差值读取 formation 和 march 的 WorkMs、DiscardedMs、TailMs。整队计完整回退或试盘尾部，行军计核对与补排。`性能/调度自检` 的 costs 覆盖作废、取消、补算与复位。
+
+## 活跃特效统一寿命检查
+
+`BattleEffectView.CheckLifetimes` 覆盖投射物和范围效果，`性能/分片状态` 的 watchedEffects 只统计活动检查项。检查提前结束、暂停、同帧复借和退场清零。用 `性能/齐射画面对照` 核对原时刻的三个图层与回池。
