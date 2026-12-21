@@ -41,3 +41,7 @@
 ## 共享字体版本与飘字缓存失效
 
 `BattleEffectView` 按实际字体共享版本。`性能/分片状态` 的 trackedFonts 包含池中存活实例使用的字体。检查同帧新增字形、相机变化、旧文字回池及换字体复借，不得延迟飘字。
+
+## 驻场棋子增量同步
+
+无尽 `测试/无尽/endless.feedback` 的 arena.stationarySkips 是稳定分支跳过次数。配合 `测试/无尽/endless.guard-view-check` 核对移位、原位升星、受击、锁定和离场后的绑定。按同负载比较 SyncPieces 耗时。
