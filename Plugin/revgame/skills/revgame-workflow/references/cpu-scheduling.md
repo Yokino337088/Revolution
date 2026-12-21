@@ -85,3 +85,7 @@
 ## 透明绘制的连续分段与复用
 
 隔离编辑器 GM `性能/保序网格检查` 无参数，五个四边形预期四个连续段，清空后一个。诊断排序按相机层次与深度，保留原序号处理同分，遇到未知属性或排序组必须保守回退。
+
+## 三层弹道同帧合批对照
+
+`性能/交火采样 false 1` 为远征，true 1 为无尽。观察 images、projectileInputs、projectileSegments、projectileBuildMs、projectileTrialMs 和 projectileOriginalMs。检查第一帧与末段淡出，不能根据显式段数直接启用。
