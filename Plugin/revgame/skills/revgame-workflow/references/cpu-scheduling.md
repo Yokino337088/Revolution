@@ -1,0 +1,23 @@
+# RevGame 主线程准备和交付
+
+先读项目规则，再查 `GameBootstrap.Update/LateUpdate` 与 `Assets/Revolution/Runtime/RevTask/RevFrameScheduler.cs`。新插件不能替旧项目安装运行时代码。以 [RevGame 36672d96](https://github.com/Yokino337088/RevGame/commit/36672d96) 和 [Revolution f8c4456](https://github.com/Yokino337088/Revolution/commit/f8c4456) 为追溯起点，按目标工程版本适配。
+
+## 先找正式结果的所有者
+
+- 远征 `BattleLogic` 复核域与遮挡，`BattleService.PrepareTactics` 申报射界、覆盖和整队。`Draft.Take` 到点复核版本、眼气与冷却，输入不符整份重算。第一章首回合布阵只准备静态文字，保留首击和预警时刻。
+- 无尽 `EndlessLogic` 复核局次与换景，`PrepareMarch` 提前整理出生序和行军前缀。低位槽复用仍按出生编号排队。射线只缓存静态矩形，备用对象不足不得阻塞开战。
+- 九路 `PollComputer` 在原等待期用 `RunPredicted` 试算，`AdaptWidth` 在每块一至八点间调整。`FinishSlices` 到原定时刻补尾。只求冠军的剪枝不能用于完整排名。权威帧、棋钟、输入发送、伤害与真实表现不能延后。
+
+## 观察与清理
+
+已有断言交给 GitHub Actions。用户明确委托本地时，先通过项目 RevMCP 发现实际注册和环境，调用同名 GM，用 `finally` 清理隔离会话及临时状态。
+
+| 命令示例 | 核对与清理 |
+|---|---|
+| `性能/调度自检` | 无参数，独立实例预期 passed 为真、trace 为 123，结束自动关闭 |
+| `性能/分片状态` | 无参数，dispatchFrame 对应最近完成的派发。查 limitMs、peakBlockMs、overruns、invalidated 和 longestWait。用 formationPartial、marchImmediate 和编辑器 lastSearchNeededTail 查到期补算 |
+| `性能/单核固定输入` | 无参数，仅隔离 Editor。先比整队名单和冷却作废，再看相同输入的局部耗时 |
+| `测试/无尽/endless.save-recovery-check` | 无参数，临时存档检查连续出生和低槽复用，核对自动清理 |
+| `性能/首战开始 -1 0` | 编辑器隔离大厅，借用上限负一不限、停留零帧。正式开战后读 `性能/首战结果`，最后调用 `性能/首战清理`，后两条均无参数 |
+
+不要混用查询帧和派发帧。独立自检、规则对照和真实设备成绩分开报告。操作顺序、图例与诊断见 [项目 CPU 案例](https://github.com/Yokino337088/RevGame/wiki/备战时先算什么，开战时怎样准时交付) 和 [框架教程](https://github.com/Yokino337088/Revolution/wiki/怎样按帧负载和使用期限调度主线程任务)。
