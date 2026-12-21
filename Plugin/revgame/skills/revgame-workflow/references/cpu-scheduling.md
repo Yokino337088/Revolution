@@ -21,3 +21,7 @@
 | `性能/首战开始 -1 0` | 编辑器隔离大厅，借用上限负一不限、停留零帧。正式开战后读 `性能/首战结果`，最后调用 `性能/首战清理`，后两条均无参数 |
 
 不要混用查询帧和派发帧。独立自检、规则对照和真实设备成绩分开报告。操作顺序、图例与诊断见 [项目 CPU 案例](https://github.com/Yokino337088/RevGame/wiki/备战时先算什么，开战时怎样准时交付) 和 [框架教程](https://github.com/Yokino337088/Revolution/wiki/怎样按帧负载和使用期限调度主线程任务)。
+
+## 无尽战斗对照
+
+在已获委托的隔离实局用 `测试/无尽/endless.feedback` 查 sampleFrame、arena.feedbackFrame 和三类 Written / Read 序号。比较 ringOverwritten、textPeak、refilled、labelFormats 和 spatialBuilds，区分环溢出、待显示文字、额外备用和实际复用。`测试/无尽/endless.ecs-rules` 覆盖同桶击杀与复活。两条均无参数。原帧处理死亡、弹道、受击，只有备用补充走后续低优先级。按项目门禁清理，返回大厅核对 volleyHeld。

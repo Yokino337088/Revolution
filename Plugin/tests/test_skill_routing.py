@@ -83,7 +83,7 @@ class SkillRoutingTests(unittest.TestCase):
     def test_frame_budget_routes(self):
         """两个插件统一识别大小写和实际调度语句，不截获普通英文任务。"""
         for plugin, cwd in ((FRAMEWORK, self.framework), (REVGAME, self.game_project)):
-            for prompt in ("RevFrameScheduler.Shared.Offer", "REVSLICECOST", "IRevFrameWork.Step", "RevDeadlineSlice",
+            for prompt in ("RevBurstReserve", "反馈环与空间桶", "RevFrameScheduler.Shared.Offer", "REVSLICECOST", "IRevFrameWork.Step", "RevDeadlineSlice",
                            "RunPredicted", "BeginAdaptiveFrame", "RevFramePriority.Due", "主线程动态预算", "跨帧续算与到期补算"):
                 with self.subTest(plugin=plugin.name, prompt=prompt):
                     names, _ = self.prompt(plugin, cwd, prompt)
