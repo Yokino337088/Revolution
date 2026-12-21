@@ -93,3 +93,7 @@
 ## 战斗数字与描边同帧对照
 
 `性能/交火采样 false 2` 对照第三章数字，true 2 为隔离无尽。查看 textInputs、textSegments、textBuildMs、textOriginalMs、textTrialMs、unsupportedText、images。用 `性能/交火停止` 取消，不修改正式文字和动画。
+
+## 弹道静态几何缓存
+
+隔离编辑器 `性能/交火采样 false 3` 为远征，true 3 为后期无尽。层一为重建，层三启用缓存。读 projectileGeometryHits、projectileStaticSegments、BuildMs、OriginalMs、TrialMs 与 images。缓存命中不代表实战提速。
