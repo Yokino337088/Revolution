@@ -77,7 +77,7 @@ class SkillRoutingTests(unittest.TestCase):
         for plugin, cwd in ((FRAMEWORK, self.framework), (REVGAME, self.revgame)):
             with self.subTest(plugin=plugin.name):
                 _, context = self.prompt(plugin, cwd, "修改远征玩法 UI")
-                for rule in ("本地源码", "保留全部适用门禁", "只补缺项", "GitHub Actions", "直接展示验收截图"):
+                for rule in ("有本地项目直接核对源码", "保留全部适用门禁", "只补缺项", "GitHub Actions", "直接展示验收截图"):
                     self.assertIn(rule, context)
 
     def test_frame_budget_routes(self):
@@ -125,6 +125,20 @@ class SkillRoutingTests(unittest.TestCase):
                 self.assertEqual(names, list(expected))
                 for name in expected:
                     self.assertIn((FRAMEWORK / "skills" / name / "SKILL.md").as_posix(), context)
+
+    def test_revgame_art(self):
+        """用真实用户短句检查安装包、工程覆盖和普通 UI 修复的边界。"""
+        skill = "revgame-ui-art"
+        for prompt in ("生成UI素材", "帮我画一个邀请弹窗", "重绘按钮三态", "生成 ＵＩ 素材"):
+            names, context = self.prompt(REVGAME, self.game_project, prompt)
+            self.assertIn(skill, names)
+            self.assertIn((REVGAME / "skills" / skill / "SKILL.md").as_posix(), context)
+            self.assertIn("拍板", context)
+        for prompt in ("修复按钮点击穿透", "不要生成UI素材", "不使用 $revgame:revgame-ui-art 生成UI素材"):
+            self.assertNotIn(skill, self.prompt(REVGAME, self.game_project, prompt)[0])
+        local = self.revgame / ".codex/skills" / skill / "SKILL.md"
+        self.write(local, "晨光棋院")
+        self.assertIn(local.as_posix(), self.prompt(REVGAME, self.game_project, "生成UI素材")[1])
 
     def test_visual_settings_discovery(self):
         """两个插件都能独立找到画面设置，区分一般材质需求并尊重本地入口和排除。"""

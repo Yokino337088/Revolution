@@ -187,7 +187,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(
             {path.parent.name for path in (ROOT / "revgame/skills").glob("*/SKILL.md")},
-            {"revgame-workflow", "revolution-wiki", "revolution-offline-bundle", "revolution-visual-settings"},
+            {"revgame-workflow", "revgame-ui-art", "revolution-wiki", "revolution-offline-bundle", "revolution-visual-settings"},
         )
 
     def test_mcp_binds_explicitly_and_retains_binding_on_error(self):
