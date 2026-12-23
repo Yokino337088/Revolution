@@ -6,11 +6,35 @@ import re
 import sys
 from pathlib import Path
 
-from skill_routing import FEATURE_TEST_GUIDANCE, revgame_root, roots_for, routing_context
+from skill_routing import (FEATURE_TEST_GUIDANCE, NEGATIVE, ONLY_EXPLICIT, normalize,
+                           revgame_root, roots_for, routing_context, skill_entry)
 
 
 # 即使只安装 RevGame 插件，也优先读取工作区中随工程同步的 Skill。
 PLUGIN = Path(__file__).resolve().parents[1]
+
+# 仅 RevGame 项目采用这套美术默认值，普通 UI 逻辑修复不触发出稿。
+ART_REQUEST = re.compile(
+    r"(?:生成|画|补绘|补齐|设计|绘制|做|制作|替换|重绘|烘[焙培]|导出|切图).{0,20}"
+    r"(?:ui\s*(?:界面|美术)?\s*(?:素材|资产|设计稿|效果图|切图)|界面设计稿|矢量(?:稿|图|素材|控件)|"
+    r"(?:按钮|面板|弹窗|进度条|图标|血条|hud).{0,6}(?:素材|底板|三态|切图|设计稿|矢量|svg|png))"
+    r"|(?:画|绘制|重绘|补画|设计|生成).{0,10}(?:图标|按钮|底板|弹窗|进度条|界面|hud)"
+    r"|(?:ui\s*素材|矢量作图).{0,12}(?:生成|绘制|补画|烘[焙培]|切图)"
+    r"|(?:generate|create|draw|design|bake)\s+.{0,20}ui\s+assets?"
+)
+
+
+def project_context(prompt, root):
+    """保留共享候选，按工程副本、安装副本的顺序定位项目专属画稿技能。"""
+    context = routing_context(prompt, PLUGIN, root, revgame=True)
+    text = normalize(prompt)
+    named = "revgame-ui-art" in text
+    if re.search(NEGATIVE + r"(?:revgame-ui-art|生成\s*ui\s*素材|矢量作图)", text):
+        return context
+    if not named and (ONLY_EXPLICIT.search(text) or not ART_REQUEST.search(text)):
+        return context
+    entry = skill_entry("revgame-ui-art", PLUGIN, root)
+    return context + "\n- `revgame-ui-art` · 默认对照同类模板，先给整页设计稿拍板，确认后拆 SVG 并烘焙 PNG。纯美术稿无需 Unity 或 GM。用户指定风格和免审要求优先。 " + entry
 
 
 # 只匹配明确的 Unity 编辑操作。注册在 editor 目标上的 Play 验收夹具继续允许由 RevMCP 调用。
@@ -130,7 +154,7 @@ def main():
     if name == "UserPromptSubmit":
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": name,
-            "additionalContext": routing_context(event.get("prompt"), PLUGIN, root, revgame=True),
+            "additionalContext": project_context(event.get("prompt"), root),
         }}))
         return
     if name == "SessionStart":

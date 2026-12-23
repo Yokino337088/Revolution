@@ -7,7 +7,7 @@ description: 生成和替换 RevGame 晨光棋院风格的矢量 UI 素材、SVG
 
 ## 默认 UI 美术风格
 
-生成或替换 UI 素材时，先读[晨光棋院矢量 UI](references/vector-ui.md)，以 `RevGame_Client/美术/6.3astra生成素材/矢量作图/03_PNG素材` 及配套 SVG 为准。默认使用青绿与奶油白、圆角单描边、短高光和轻下沿，按用户指定路径交付可编辑 SVG、透明 PNG 和设计稿。用户明确指定的风格与交付范围优先。
+生成 UI 素材、设计稿、矢量控件或切图时默认使用 [revgame-ui-art](../revgame-ui-art/SKILL.md)。先看随包参考册和同类 SVG，出整页 PNG 设计稿给用户拍板，确认后再拆 SVG、烘焙透明 PNG。用户指定风格、路径或明确免审时按本轮要求。
 
 编辑器周期性停顿先查 `性能/编辑器心跳` 和 `runtime.frame-budget.state` 的 `loopTiming`。无尽齐射用 `mathab.start` 的 `referenceFx` 独立切换，不改变行军开关。按工程性能技能的 frame-budget.md 与 ui-feedback.md 分开核对实际时序和回收。
 
