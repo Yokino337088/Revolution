@@ -66,6 +66,8 @@ namespace Revolution
             public long size;
             /// <summary>需要此包的入口列表。</summary>
             public string[] groups;
+            /// <summary>当前目录中通过摘要校验的文件时间，只在本次运行中有效。</summary>
+            [NonSerialized] public long verifiedTicks;
         }
 
         /// <summary>只有整组通过复核才写入主线程路由。</summary>
@@ -359,6 +361,29 @@ namespace Revolution
         }
 #endif
 
+        /// <summary>只有当前目录已挂载且文件未变化时，玩法入口才能直接使用整组资源。</summary>
+        public static bool IsGroupReady(string group)
+        {
+            bool found = false;
+            foreach (var file in Select(group))
+            {
+                found = true;
+                if (!Routes.TryGetValue(file.name, out string path) || path != Local(file) || !IsVerified(path, file))
+                {
+                    return false;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>用文件长度与写入时间识别缓存失效，跨组共享文件复用首次校验结果。</summary>
+        private static bool IsVerified(string path, Entry file)
+        {
+            var info = new FileInfo(path);
+            return file.verifiedTicks != 0 && info.Exists && info.Length == file.size &&
+                info.LastWriteTimeUtc.Ticks == file.verifiedTicks;
+        }
+
         /// <summary>预估未下载的字节数，实际启用前还要检查内容摘要。</summary>
         public static long MissingBytes(string group)
         {
@@ -415,7 +440,18 @@ namespace Revolution
                     foreach (var file in entries)
                     {
                         string path = Local(file);
-                        if (!Valid(path, file))
+                        // 已挂载的共享包只查元数据，首次使用或文件变化时再读完整摘要。
+                        if (Routes.ContainsKey(file.name) && IsVerified(path, file))
+                        {
+                            continue;
+                        }
+                        file.verifiedTicks = 0;
+                        long ticks = File.GetLastWriteTimeUtc(path).Ticks;
+                        if (Valid(path, file))
+                        {
+                            file.verifiedTicks = ticks;
+                        }
+                        else
                         {
                             pending.Add(file);
                             total += file.size;
@@ -552,6 +588,8 @@ namespace Revolution
                     {
                         File.Delete(final);
                         File.Move(part, final);
+                        // 临时文件已通过 SHA-256，原子改名后直接记录最终文件的时间。
+                        file.verifiedTicks = File.GetLastWriteTimeUtc(final).Ticks;
                         installed = true;
                     }
                     else if (response == 416 || File.Exists(part) && new FileInfo(part).Length >= file.size)
