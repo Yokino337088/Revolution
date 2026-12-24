@@ -81,7 +81,8 @@ namespace Revolution
             }
             string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../Library/RevGroupPreview", platform));
             string index = Path.Combine(folder, "catalog.json");
-            string url = source + "game-assets/" + platform + "/latest.json";
+            // Raw 分支指针可能在边缘节点缓存五分钟。预览连接每次读取新指针，AB 地址仍按内容复用。
+            string url = source + "game-assets/" + platform + "/latest.json?preview=" + DateTime.UtcNow.Ticks;
             Busy = true;
             try
             {
