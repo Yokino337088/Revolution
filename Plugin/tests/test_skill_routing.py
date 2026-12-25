@@ -126,6 +126,19 @@ class SkillRoutingTests(unittest.TestCase):
                 for name in expected:
                     self.assertIn((FRAMEWORK / "skills" / name / "SKILL.md").as_posix(), context)
 
+    def test_revgame_resource_delivery(self):
+        """不说分包也能发现交付规则，优先项目正本，缺失则选插件副本。"""
+        guide = "references/resource-groups.md"
+        fallback = REVGAME / "skills/revgame-workflow" / guide
+        self.assertTrue(fallback.is_file())
+        for prompt in ("给第二章换背景", "新增玩法", "把新 AB 放进下载组"):
+            context = self.prompt(REVGAME, self.game_project, prompt)[1]
+            self.assertIn(fallback.as_posix(), context)
+        local = self.revgame / ".codex/skills/revgame-development" / guide
+        self.write(local, "项目分包")
+        self.assertIn(local.as_posix(), self.prompt(REVGAME, self.game_project, "补配音")[1])
+        self.assertNotIn(guide, self.prompt(REVGAME, self.game_project, "解释一下这个排序算法")[1])
+
     def test_revgame_art(self):
         """用真实用户短句检查安装包、工程覆盖和普通 UI 修复的边界。"""
         skill = "revgame-ui-art"

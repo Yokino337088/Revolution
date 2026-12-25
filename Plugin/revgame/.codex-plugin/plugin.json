@@ -1,6 +1,6 @@
 {
   "name": "revgame",
-  "version": "0.1.78",
+  "version": "0.1.79",
   "description": "生成 UI 素材默认使用晨光棋院矢量参考册，整页拍板后烘焙 PNG。识别 RevGame 玩法、UI、资源、画质与特效预算、APK 包体优化与离线压缩、真机和攻坚需求，选用对应项目技能并落实 RevCLI 与 RevMCP 验收规则。",
   "author": { "name": "Revolution" },
   "license": "MIT",

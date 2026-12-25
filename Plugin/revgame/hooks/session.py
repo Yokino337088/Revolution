@@ -24,10 +24,28 @@ ART_REQUEST = re.compile(
 )
 
 
+# 覆盖只提玩法或美术的请求，实际是否改动资源由工作区和需求共同决定。
+DELIVERY_REQUEST = re.compile(
+    r"分包|首包|资源下载|按需下载|预取|预加载|热更|game-assets|resource_groups|revbundlegroups|assetbundle|\bab\b|ab包|"
+    r"(?:新增|增加|添加|接入|替换|更换|换|补|新做|重做|调整|迁移|移除|删除|加|改|做).{0,32}"
+    r"(?:玩法|模式|章节|第.{1,3}章|关卡|boss|角色|皮肤|资源|素材|图集|贴图|图片|背景|插画|立绘|动画|特效|场景|"
+    r"界面|面板|弹窗|入口|音效|音乐|配音|音频|配置表|预制体|材质|prefab|shader|ui|bgm)|"
+    r"(?:第.{1,3}章|玩法|角色|关卡|场景|无尽|决斗|小屋|回忆|围棋).{0,16}(?:换图|换皮|补图|配音|新资源|新技能)"
+)
+
+
 def project_context(prompt, root):
     """保留共享候选，按工程副本、安装副本的顺序定位项目专属画稿技能。"""
     context = routing_context(prompt, PLUGIN, root, revgame=True)
     text = normalize(prompt)
+    if DELIVERY_REQUEST.search(text) and not ONLY_EXPLICIT.search(text):
+        guide = root / ".codex/skills/revgame-development/references/resource-groups.md"
+        if not guide.is_file():
+            guide = PLUGIN / "skills/revgame-workflow/references/resource-groups.md"
+        context += (
+            "\n涉及正式资源或入口变化时，先查首次读取、物理 AB 和 Lite 分组，"
+            "核对核心反向引用及 Full 离线可用性。按项目规则验收。 " + guide.as_posix()
+        )
     named = "revgame-ui-art" in text
     if re.search(NEGATIVE + r"(?:revgame-ui-art|生成\s*ui\s*素材|矢量作图)", text):
         return context
@@ -163,6 +181,7 @@ def main():
             "additionalContext": (
                 "RevGame 规则入口是根目录 AGENTS.md 与 .codex/skills/revgame-development/SKILL.md。"
                 "先查代码搜索库定位模块所有者，需交接状态时看 RevGame 工程实践索引和业务自动交付契约。"
+                "玩法或正式资源变更先按项目 resource-groups.md 核对首包与下载组，检查实际依赖和体积。"
                 f"{FEATURE_TEST_GUIDANCE}"
                 "按 revolution-workflow 的 L0 至 L3 分级，按需加载专题，保留全部适用门禁。Unity 编辑、资源、编译和构建用项目 RevCLI live。"
                 "Play 业务验收用 RevMCP 在首次连接、切换实例及域重载后精确发现，优先读 game.snapshot，按真实入口、精确断言和 finally 清理。"
