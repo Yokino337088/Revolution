@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from skill_routing import FEATURE_TEST_GUIDANCE, framework_intent, revgame_root, roots_for, routing_context
+from skill_routing import FEATURE_TEST_GUIDANCE, PATCH_GUIDANCE, framework_intent, revgame_root, roots_for, routing_context
 
 
 # 插件离开源码树安装后，从随包 skills 读取与当前版本相同的入口。
@@ -67,6 +67,7 @@ def main():
             "写业务前读 revolution-framework 的 RevGame 工程实践索引，"
             "先查职责相近的真实入口、提交和验收，再按当前安装版本、规则、平台及资源归属适配。"
             f"{FEATURE_TEST_GUIDANCE}"
+            f"{PATCH_GUIDANCE}"
             "场景交接、域内异步、界面命令、启动、保存和校验交付依业务自动交付契约使用已安装的入口。"
             "按 revolution-framework 最高开发规范中的新手注释规范验收。类型、接口成员、字段、属性、方法、构造函数和回调逐项写中文说明，私有成员同样覆盖。"
             "简单行为写清用途，关键实现解释原因、顺序、边界与失败收尾。交付前逐项核对 diff 和完整的新文件，只改方法体也核对声明。"

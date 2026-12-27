@@ -14,8 +14,21 @@ FEATURE_TEST_GUIDANCE = (
 )
 
 
+# 每轮只保留一句业务选型规则，具体清单在命中逻辑补丁需求时再给出项目入口。
+PATCH_GUIDANCE = (
+    "性能敏感路径一律禁止接入 RevPatch。仅频繁改动、低频触发、无副作用且已登记的业务规则可热更，未列默认原生 C#。"
+)
+# RevGame 的发布门禁维护实际允许项，避免把示例或微基准当作业务授权。
+REVGAME_PATCH_GUIDANCE = PATCH_GUIDANCE + "RevGame 核对 tools/RevPolicy/revpatch_allowlist.json 的编号与调用点。"
+
+
 # 按职责排列。术语命中只是候选，主技能和实际执行顺序仍由本轮任务决定。
 ROUTES = (
+    ("revolution-revpatch", "低频纯业务逻辑补丁、调用桥、兼容检查与回退",
+     r"\brevpatch\w*|\brevolution\.patch(?:compiler)?\b|\brvp1\b|\.rvp\b|\bpatch\.(?:build|benchmark)\b|"
+     r"\b(?:menu\.recommend|campaign\.(?:outnumbered|offereyestone)|endless\.openingorder|story\.chapterintro)\b|"
+     r"(?:代码|逻辑|业务规则).{0,6}(?:热更|热补丁|增量更新|动态更新)|(?:热更|增量更新).{0,6}(?:代码|逻辑)|"
+     r"增量热更|逻辑补丁|代码补丁|资源与代码更新|(?:code|logic) (?:hot[ -]?(?:update|reload|patch)|patches?\b)"),
     ("revolution-visual-settings", "画质与特效的独立选择、临时保护、表现预算和帧率请求",
      r"revvisual(?:settings|options|level|mute)|画面与特效|画面/(?:预算规则检查|档位保存检查|设置预算)|"
      r"(?:画质|画面清晰度|特效)(?:档位|分档|选择|预算|设置|质量|推荐|开关|调节|调低|调高)|"
@@ -88,6 +101,7 @@ NEGATIVE = (
     r"(?:\$(?:(?:revolution|revgame):)?)?"
 )
 ALIASES = {
+    "revolution-revpatch": ("revpatch", "revolution.patch", "代码热更", "逻辑热更", "增量热更", "代码补丁", "逻辑补丁"),
     "revolution-visual-settings": ("revvisualsettings", "画质设置", "画面与特效"),
     "revolution-offline-bundle": ("offline_android", "离线压缩", "离线资源压缩"),
     "revolution-revasset": ("revasset", "revolution.revasset"),
@@ -101,7 +115,7 @@ DEVICE = re.compile(r"真机|手机|上机|连接设备|实包.{0,10}(?:跑|测|
                     r"实机|安装.{0,12}\bapk\b|real device|on[ -]device|handset", re.ASCII)
 STANDALONE = re.compile(
     r"plugin://revolution@|revolution\s*(?:框架|unity|插件|codex|skills?)|"
-    r"(?<![a-z0-9_-])(?:revcli|revmcp|revui|revscope|revmodel|revvisualsettings|revvisualoptions|revframescheduler|revframepriority|revburstreserve|revslicecost|revdeadlineslice|irevframework|revasset|revofflinebundles|revab\.offline-(?:preview|status)|revgal|"
+    r"(?<![a-z0-9_-])(?:revcli|revmcp|revui|revscope|revmodel|revvisualsettings|revvisualoptions|revframescheduler|revframepriority|revburstreserve|revslicecost|revdeadlineslice|irevframework|revasset|revpatch\w*|revolution\.patch(?:compiler)?|revofflinebundles|revab\.offline-(?:preview|status)|revgal|"
     r"revolution\.gal|fantasy\.config|fantasy\.net)(?![a-z0-9_-])"
 )
 
@@ -191,9 +205,17 @@ def routing_context(prompt, plugin, source=None, revgame=False):
         "按风险分级，保留全部适用门禁。只读当前主技能与必要参考，同一会话复用未变化的规则，有本地项目直接核对源码，不强制读 GitHub。需要先例时按症状选一条项目实践。"
         "下面的候选补充 Codex 自身的语义选择，未列出的意图仍可按技能说明判断。"
         f"{FEATURE_TEST_GUIDANCE}"
+        f"{REVGAME_PATCH_GUIDANCE if revgame else PATCH_GUIDANCE}"
     )
     if revgame:
         lead = "RevGame 内先读根 AGENTS.md 和 revgame-development。RevCLI 编辑，RevMCP 测试 Play。 " + lead
+        if "revolution-revpatch" in hints:
+            guide = plugin / "skills/revolution-revpatch/references/revgame.md"
+            if source is not None:
+                local = source / ".codex/skills/revgame-development/references/revpatch.md"
+                if local.is_file():
+                    guide = local
+            lead += f" 项目接入范围见 `{guide.as_posix()}`。"
     if hints:
         options = []
         for name in hints:

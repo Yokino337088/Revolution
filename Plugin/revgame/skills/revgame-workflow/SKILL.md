@@ -1,9 +1,11 @@
 ---
 name: revgame-workflow
-description: 新增玩法、资源或 AB 时判定 Full/Lite 首包归属、分包下载、章节预取与发布。生成和替换 RevGame 晨光棋院风格的矢量 UI 素材、SVG、PNG 和设计稿。在 RevGame 围棋大作战仓库按需选用玩法、UI、技术美术、真机性能和回归技能。指导Android 离线压缩、包体预算、本机平台 AB 构建、同版源码推送、GitHub Actions 缺版补包和 Wiki 交付。
+description: 判断 RevPatch 规则热更范围。新增玩法、资源或 AB 时判定 Full/Lite 首包归属、分包下载、章节预取与发布。生成和替换 RevGame 晨光棋院风格的矢量 UI 素材、SVG、PNG 和设计稿。在 RevGame 围棋大作战仓库按需选用玩法、UI、技术美术、真机性能和回归技能。指导Android 离线压缩、包体预算、本机平台 AB 构建、同版源码推送、GitHub Actions 缺版补包和 Wiki 交付。
 ---
 
 # RevGame 项目入口
+
+**性能敏感路径一律禁止接入 RevPatch。** 仅频繁改动、低频触发且无副作用的已登记规则可热更。开工先查真实调用上界和原生状态归属，未列默认原生 C#。涉及逻辑补丁时读 [RevPatch](../revolution-revpatch/SKILL.md)，以项目 `.codex/skills/revgame-development/references/revpatch.md` 与 `tools/RevPolicy/revpatch_allowlist.json` 为准，核对编号、签名和调用点。
 
 ## 玩法和资源需求先做分包判断
 
