@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);0649</NoWarn>
+    <DefineConstants Condition="'$(Preview)' != 'false'">$(DefineConstants);REV_AUTOMATION</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 链接生产源码，避免 CI 只验证重复实现的状态机。仅替换 Unity 引擎、物理资源和网络响应。 -->
+    <Compile Include="../../../Assets/Revolution/Runtime/RevTask/RevTask.cs" Link="Runtime/RevTask.cs" />
+    <Compile Include="../../../Assets/Revolution.Patch/Runtime/Core/*.cs" Link="Runtime/Core/%(Filename)%(Extension)" />
+    <Compile Include="../../../Assets/Revolution.Patch/Runtime/Delivery/*.cs" Link="Runtime/Delivery/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

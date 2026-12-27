@@ -1,0 +1,107 @@
+name: RevPatch 编译、回归与扩展包
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'RevolutionFrameWork_Unity/Assets/Revolution.Patch/**'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo/**'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Facade/RevBundleGroups*.cs'
+      - 'RevolutionFrameWork_Unity/Tests/RevPatch/**'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevTask/RevTask.cs'
+      - 'Revolution.PatchCompiler/**'
+      - '.github/workflows/revpatch.yml'
+  pull_request:
+    paths:
+      - 'RevolutionFrameWork_Unity/Assets/Revolution.Patch/**'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo/**'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Facade/RevBundleGroups*.cs'
+      - 'RevolutionFrameWork_Unity/Tests/RevPatch/**'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevTask/RevTask.cs'
+      - 'Revolution.PatchCompiler/**'
+      - '.github/workflows/revpatch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    name: 规则与交付检查 / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Revolution.PatchCompiler
+            RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevTask
+            RevolutionFrameWork_Unity/Assets/Revolution.Patch
+            RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo
+            RevolutionFrameWork_Unity/Tests/RevPatch
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - name: 同一解释器验证白名单、字节码、方法表和原生回退
+        working-directory: Revolution.PatchCompiler
+        run: |
+          dotnet build -c Release
+          dotnet run --no-build -c Release -- test
+          dotnet run --no-build -c Release -- demo
+      - name: 对照安装包中的示例、生成桥和更新载荷
+        working-directory: Revolution.PatchCompiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          demo=../RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo
+          dotnet run --no-build -c Release -- build --source "$demo/Rules" --out "$RUNNER_TEMP/rules" --bridge "$RUNNER_TEMP/DemoRulesPatch.g.cs" --aot "$RUNNER_TEMP/DemoRulesAot.g.cs"
+          git diff --no-index --ignore-cr-at-eol "$demo/DemoRulesAot.g.cs" "$RUNNER_TEMP/DemoRulesAot.g.cs"
+          git diff --no-index --ignore-cr-at-eol "$demo/DemoRulesPatch.g.cs" "$RUNNER_TEMP/DemoRulesPatch.g.cs"
+          dotnet run --no-build -c Release -- build --source ../RevolutionFrameWork_Unity/Tests/RevPatch/After --out "$RUNNER_TEMP/after"
+          dotnet run --no-build -c Release -- build --source ../RevolutionFrameWork_Unity/Tests/RevPatch/Bench --out "$RUNNER_TEMP/bench"
+          python ../RevolutionFrameWork_Unity/Tests/RevPatch/check_demo.py "$RUNNER_TEMP/rules" "$RUNNER_TEMP/after" "$demo/RevPatchDemo.cs" "$RUNNER_TEMP/bench" ../RevolutionFrameWork_Unity/Assets/Revolution.Patch/Runtime/RevPatchPerformance.cs
+      - name: 受控网络替身下的签名、失败恢复与回滚
+        run: |
+          dotnet run -c Release --project RevolutionFrameWork_Unity/Tests/RevPatch/Delivery/RevPatch.Delivery.csproj
+          dotnet run -c Release --project RevolutionFrameWork_Unity/Tests/RevPatch/Delivery/RevPatch.Delivery.csproj -p:Preview=false
+      - name: 对照原生方法与实际命中路径（非 IL2CPP Player）
+        working-directory: Revolution.PatchCompiler
+        run: dotnet run --no-build -c Release -- bench
+
+  export:
+    name: 快进发布 patch 扩展包
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: rules
+    concurrency: revolution-patch-export
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: RevolutionFrameWork_Unity/Assets/Revolution.Patch
+      - name: 仅导出当前主线版本，不改写已发布历史
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags --depth=1 origin main
+          if [[ "$(git rev-parse FETCH_HEAD:RevolutionFrameWork_Unity/Assets/Revolution.Patch)" != "$(git rev-parse HEAD:RevolutionFrameWork_Unity/Assets/Revolution.Patch)" ]]; then
+            echo "主线已有新版扩展，跳过旧任务"
+            exit 0
+          fi
+          tree=$(git rev-parse HEAD:RevolutionFrameWork_Unity/Assets/Revolution.Patch)
+          parent=()
+          if [[ -n "$(git ls-remote origin refs/heads/patch)" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/patch
+            if [[ "$(git rev-parse FETCH_HEAD^{tree})" == "$tree" ]]; then exit 0; fi
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Publish RevPatch from $GITHUB_SHA")
+          git push origin "$commit:refs/heads/patch"

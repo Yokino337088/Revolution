@@ -1,0 +1,6 @@
+{
+    "name": "Revolution.Demo.Patch",
+    "rootNamespace": "Revolution.Demo.Patch",
+    "references": ["Revolution.Runtime", "Revolution.Patch.Runtime"],
+    "autoReferenced": false
+}
