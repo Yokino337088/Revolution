@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from skill_routing import (FEATURE_TEST_GUIDANCE, NEGATIVE, ONLY_EXPLICIT, normalize,
+from skill_routing import (FEATURE_TEST_GUIDANCE, NEGATIVE, ONLY_EXPLICIT, REVGAME_PATCH_GUIDANCE, normalize,
                            revgame_root, roots_for, routing_context, skill_entry)
 
 
@@ -183,6 +183,7 @@ def main():
                 "先查代码搜索库定位模块所有者，需交接状态时看 RevGame 工程实践索引和业务自动交付契约。"
                 "玩法或正式资源变更先按项目 resource-groups.md 核对首包与下载组，检查实际依赖和体积。"
                 f"{FEATURE_TEST_GUIDANCE}"
+                f"{REVGAME_PATCH_GUIDANCE}"
                 "按 revolution-workflow 的 L0 至 L3 分级，按需加载专题，保留全部适用门禁。Unity 编辑、资源、编译和构建用项目 RevCLI live。"
                 "Play 业务验收用 RevMCP 在首次连接、切换实例及域重载后精确发现，优先读 game.snapshot，按真实入口、精确断言和 finally 清理。"
                 "禁止自写 Python 驱动 Play 测试。类型、接口成员、字段、属性、方法和回调均按新手注释守则补中文说明。"

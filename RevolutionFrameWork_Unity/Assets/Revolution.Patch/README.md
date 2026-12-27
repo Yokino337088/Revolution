@@ -1,15 +1,17 @@
 # RevPatch · 可撤销的 C# 规则补丁
 
-RevPatch 用一组只读输入计算一个值。游戏仍负责实际修改角色、账本和存档。例如，升级模块从屏幕上显示的三项中选出一个下标，原来的领取服务再核对资格并提交一次。**没有补丁时调用原生 C#，补丁失败时也能安全调用这份原函数。**
+RevPatch 用一组只读输入计算一个值。游戏仍负责实际修改角色、账本和存档。例如，章末奖励页先由宿主检查眼位石是否已经解锁，通过后再请规则决定它这次能否列入候选。**没有补丁时调用原生 C#，补丁失败时也能安全调用这份原函数。**
 
 ## 工程边界
 
 - Unity 2022.3，程序集 `Revolution.Patch.Runtime` 依赖同版 `Revolution.Runtime`。先安装 Revolution 的 package，再从 patch 分支取扩展到 `Assets/Revolution.Patch`。编译工具在源仓库 `Revolution.PatchCompiler/`，需要 .NET 8 SDK。Roslyn 只在构建机运行。
 - PC 和 Android 使用同一种 RVP1 格式，按平台、渠道、宿主、规则表和资源版本分别确认。下载工具不接收外部 DLL、动态 C# 或原生机器码。受支持的纯函数可增加分支，注册新入口、改变参数、增加 Unity 组件或更改基础依赖需要新客户端。
 - 业务层接入时先把可变计算抽到独立目录。只允许公开静态规则类和标记的方法，ID 不随显示名变化。只读参数和返回值使用 int、float、bool，最多 8 个参数。离线工具遇到不支持的内容会报告源码位置并停止。
-- 不对一帧内每颗子弹调用解释器。用一次规则决定这波刷多少只怪、横幅要放多大，位置更新和动画执行交给原生代码。
+- **性能敏感路径一律禁止热更新。** 仅允许开发中常调整、运行时低频、只读输入且已获项目登记的业务决策。逐帧、刷怪、经验、实时计分、布局、渲染与动画均走宿主。即使能命中预编译模板也不例外。RevGame 的五项范围看 [项目登记](https://github.com/Yokino337088/RevGame/blob/main/tools/RevPolicy/revpatch_allowlist.json)。
 
 ## 从一个例子开始
+
+**下面的经验公式仅用于独立教材和编译实验，不能把 RevGame 的升级、战斗或渲染代码接进补丁。** 新项目先读 [RevPatch 专项技能](https://github.com/Yokino337088/Revolution/blob/main/Skills/revolution-revpatch/SKILL.md)。
 
 在 Revolution 源仓库进入 `Revolution.PatchCompiler`。以下调用仅生成编译结果，不发布。
 

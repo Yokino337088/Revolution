@@ -2,6 +2,8 @@
 
 从[任务分级](revolution-workflow/SKILL.md#按任务分级)按风险选入口。框架通用技能在本目录维护，插件项目入口在 `Plugin/revgame/skills/revgame-workflow` 维护。修改后更新受影响插件版本，执行 `python Plugin/package_plugins.py` 和带 `--check` 的同一命令，核对源与导出、本地链接及下游项目差异。
 
+[revolution-revpatch](revolution-revpatch/SKILL.md) 负责业务规则热更新的适用性判断、调用桥、增量发布与恢复。性能敏感路径禁止接入，未登记业务保持原生。
+
 [revolution-visual-settings](revolution-visual-settings/SKILL.md) 负责画面与特效偏好、推荐和保护、独立帧率请求与跨场景保存。
 
 说清要完成的工作即可选用技能。先由主技能查目标工程和实际入口，再按需要接编辑器、技术美术、性能、真机、业务验证或 Wiki。用户点名的技能可以直接进入。 [技能联动表](revolution-workflow/SKILL.md)

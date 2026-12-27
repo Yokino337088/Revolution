@@ -126,6 +126,47 @@ class SkillRoutingTests(unittest.TestCase):
                 for name in expected:
                     self.assertIn((FRAMEWORK / "skills" / name / "SKILL.md").as_posix(), context)
 
+    def test_revpatch_guard_and_discovery(self):
+        """双插件开工即说明边界，只有相关请求给出技能，资源更新和用户排除不误路由。"""
+        skill = "revolution-revpatch"
+        for plugin, cwd in ((FRAMEWORK, self.framework), (REVGAME, self.game_project)):
+            with self.subTest(plugin=plugin.name):
+                start = self.invoke(plugin, cwd, "SessionStart")["additionalContext"]
+                ordinary = self.prompt(plugin, cwd, "修改 UI 布局")[1]
+                for context in (start, ordinary):
+                    self.assertIn("性能敏感路径一律禁止接入 RevPatch", context)
+                    self.assertIn("频繁改动、低频触发、无副作用", context)
+                    self.assertIn("未列默认原生 C#", context)
+                for text in ("维护 RevPatchable 方法", "检查逻辑热更新", "构建补丁.rvp", "Campaign.OfferEyeStone"):
+                    names, context = self.prompt(plugin, cwd, text)
+                    self.assertIn(skill, names)
+                    self.assertIn((plugin / "skills" / skill / "SKILL.md").as_posix(), context)
+                for text in ("修复资源热更新下载", "仅更新图片", "不用 RevPatch，排查逻辑热更新"):
+                    self.assertNotIn(skill, self.prompt(plugin, cwd, text)[0])
+                names, _ = self.prompt(plugin, cwd, "能不能让逐帧战斗接入 RevPatch")
+                self.assertIn(skill, names)
+                self.assertIn("revolution-performance", names)
+        self.assertIn(skill, self.prompt(FRAMEWORK, self.unrelated, "解释 RevPatch")[0])
+        self.assertNotIn(skill, self.prompt(FRAMEWORK, self.unrelated, "解释网页补丁")[0])
+
+    def test_revpatch_project_ownership(self):
+        """RevGame 只注入一次，优先工作区副本与允许清单，缺少说明时用随包指南。"""
+        skill = "revolution-revpatch"
+        name = "只用 $revgame:revolution-revpatch 检查逐帧回调中的逻辑热更新"
+        self.assertEqual(self.prompt(FRAMEWORK, self.game_project, name), ([], ""))
+        fallback = REVGAME / "skills" / skill / "references/revgame.md"
+        self.assertIn(fallback.as_posix(), self.prompt(REVGAME, self.game_project, name)[1])
+        guide = self.revgame / ".codex/skills/revgame-development/references/revpatch.md"
+        entry = self.revgame / ".codex/skills" / skill / "SKILL.md"
+        self.write(guide, "项目补丁范围")
+        self.write(entry, "工程入口")
+        names, context = self.prompt(REVGAME, self.game_project, name)
+        self.assertEqual(names, [skill])
+        self.assertIn(entry.as_posix(), context)
+        self.assertIn(guide.as_posix(), context)
+        self.assertNotIn(fallback.as_posix(), context)
+        self.assertIn("tools/RevPolicy/revpatch_allowlist.json", context)
+
     def test_revgame_resource_delivery(self):
         """不说分包也能发现交付规则，优先项目正本，缺失则选插件副本。"""
         guide = "references/resource-groups.md"
