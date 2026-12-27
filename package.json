@@ -1,0 +1,8 @@
+{
+  "name": "com.revolution.patch",
+  "displayName": "Revolution Patch (RevPatch)",
+  "version": "0.1.0",
+  "unity": "2022.3",
+  "description": "RevPatch 为提前编译的游戏提供受限 C# 规则编译、验证、解释执行和资源联合更新。需要配套的 Revolution.Runtime。",
+  "dependencies": {}
+}
