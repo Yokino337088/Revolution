@@ -184,6 +184,13 @@ internal static class Program
         Publish(Basis);
         var initial = await session.CheckAsync();
         Check(!initial.Available && initial.TotalBytes == 0, "同版不应提示更新");
+        // 新版安装包来自文档提交，远端内容未变化。允许读这个说明，不接受同一旧批次上的不同逻辑。
+        Publish(Make(1, 99, 'a'));
+        var unchanged = await session.CheckAsync();
+        Check(!unchanged.Available && !session.Pending, "同版旧说明不该误报降级");
+        await Reject<InvalidOperationException>(async () => { await session.DownloadAsync(unchanged); });
+        Publish(Make(3, 99, 'a'));
+        await Reject<InvalidDataException>(async () => { await session.CheckAsync(); });
         Publish(Make(2, 101, 'b'), Lan);
         await Reject<InvalidDataException>(async () => { await session.CheckAsync(); });
         foreach (Action<RevPatchRelease> mutate in new Action<RevPatchRelease>[]
@@ -338,7 +345,7 @@ internal static class Program
         Check(session.Pending && !session.IsTrial, "离开安全位置后不能切换预览");
         Active(1, 'a');
         await session.ActivatePreviewAsync(() => true);
-        Check(session.IsTrial, "预览仍须等待宿主确认");
+        Check(session.IsTrial && session.IsPreviewTrial, "预览仍须等待宿主确认");
         Active(9, 'a');
         session.ConfirmReady();
         session = await Boot();
