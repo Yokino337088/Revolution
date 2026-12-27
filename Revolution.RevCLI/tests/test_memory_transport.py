@@ -35,11 +35,19 @@ class Handler(BaseHTTPRequestHandler):
         raw = json.dumps(result).encode()
         self.send_response(200); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
     def do_POST(self):
+        """HTTP/1.1 共用连接，连确认请求也要按 Content-Length 消费完整的正文。"""
+        body = self.rfile.read(int(self.headers["Content-Length"]))
         if self.path.endswith("/ack"):
-            Handler.acknowledgements += 1; self.send({"success": True}); return
+            # 不读取空对象的两个字节，下一条方法名就会被误解析为 {}POST。
+            if json.loads(body) != {}:
+                self.send_error(400, "Unexpected ACK body")
+                return
+            Handler.acknowledgements += 1
+            self.send({"success": True})
+            return
         Handler.posts += 1
         Handler.submit_paths.append(self.path)
-        self.body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.body = json.loads(body)
         Handler.ident = self.body["id"]
         if Handler.mode == "drop-submit":
             self.close_connection = True
