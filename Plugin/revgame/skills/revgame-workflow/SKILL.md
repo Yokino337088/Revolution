@@ -7,6 +7,10 @@ description: 判断 RevPatch 规则热更范围。新增玩法、资源或 AB �
 
 **性能敏感路径一律禁止接入 RevPatch。** 仅频繁改动、低频触发且无副作用的已登记规则可热更。开工先查真实调用上界和原生状态归属，未列默认原生 C#。涉及逻辑补丁时读 [RevPatch](../revolution-revpatch/SKILL.md)，以项目 `.codex/skills/revgame-development/references/revpatch.md` 与 `tools/RevPolicy/revpatch_allowlist.json` 为准，核对编号、签名和调用点。
 
+## 游戏启动与增量更新
+
+原生 PC/Android 启动只恢复本机，禁止自动查询版本或下载。玩家在空闲大厅手动检查、确认才传输。Core 始终内置且能兼容覆盖，Lite 只补已安装组。 开工先读 [RevPatch 资源目录](../revolution-revpatch/references/catalog-v2.md)，再查项目的资源首包规则和业务白名单。不要代用户触发游戏打包。
+
 ## 玩法和资源需求先做分包判断
 
 **触发看改动影响。** 新玩法、新章节、换美术或音频、调整 AB、图集、预制体、场景、材质、配置、动态路径、按钮入口和预加载时，先读[新增资源如何划分首包与下载组](references/resource-groups.md)。用户没有提分包也要查。先定首次读取点和离线可玩边界，再定图集和物理 AB，最后检查 Lite 分组、下载门禁、失败恢复与实际包体。纯文案讨论和美术评审不触发资源构建。

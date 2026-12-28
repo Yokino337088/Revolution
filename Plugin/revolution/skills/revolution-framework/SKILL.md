@@ -9,6 +9,10 @@ description: 使用或维护 Revolution Unity 框架时选择公开门面、FSM�
 
 涉及跨帧提交、作用域关闭、UI 复用、对象归还或重连时按需查[异步交付与退出检查](references/async-ownership.md)。
 
+## 原生资源目录 V2 与手动检查
+
+原生 PC/Android 启动只恢复本机，禁止自动查询版本或下载。玩家在空闲大厅手动检查、确认才传输。Core 始终内置且能兼容覆盖，Lite 只补已安装组。 先读[核心覆盖、启动顺序与回退](../revolution-revpatch/references/catalog-v2.md)。安装范围和可更新范围分别判断。不能把可替换的美术表现当成扩展代码白名单的理由。
+
 ## 最高开发规范
 
 **业务默认原生 C#。性能敏感路径一律禁止接入 RevPatch。** 仅开发中频繁改动、运行时低频触发、无副作用且在项目允许清单中的业务规则可接入。沿调用方检查最坏频次、原生资格检查和提交边界。未列规则保留原生。见 [RevPatch 选型与执行](../revolution-revpatch/SKILL.md)。

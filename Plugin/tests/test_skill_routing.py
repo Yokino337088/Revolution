@@ -137,11 +137,12 @@ class SkillRoutingTests(unittest.TestCase):
                     self.assertIn("性能敏感路径一律禁止接入 RevPatch", context)
                     self.assertIn("频繁改动、低频触发、无副作用", context)
                     self.assertIn("未列默认原生 C#", context)
-                for text in ("维护 RevPatchable 方法", "检查逻辑热更新", "构建补丁.rvp", "Campaign.OfferEyeStone"):
+                    self.assertIn("版本更新由玩家手动检查", context)
+                for text in ("核心资源增量更新", "修复资源热更新下载", "资源目录 V2", "维护 RevPatchable 方法", "检查逻辑热更新", "构建补丁.rvp", "Campaign.OfferEyeStone"):
                     names, context = self.prompt(plugin, cwd, text)
                     self.assertIn(skill, names)
                     self.assertIn((plugin / "skills" / skill / "SKILL.md").as_posix(), context)
-                for text in ("修复资源热更新下载", "仅更新图片", "不用 RevPatch，排查逻辑热更新"):
+                for text in ("仅更新图片", "不用 RevPatch，排查逻辑热更新"):
                     self.assertNotIn(skill, self.prompt(plugin, cwd, text)[0])
                 names, _ = self.prompt(plugin, cwd, "能不能让逐帧战斗接入 RevPatch")
                 self.assertIn(skill, names)
