@@ -120,7 +120,7 @@ internal static class Program
     }
 
     /// <summary>每次都重新构建会话，只保留磁盘，明确断言初始化没有发出任何网络请求。</summary>
-    private static async Task<RevPatchDelivery> Boot(Func<bool> cancel = null)
+    private static async Task<RevPatchDelivery> Boot(Func<bool> cancel = null, bool rescue = false)
     {
         RevPatch.Reset();
         RevBundleGroups.RestoreBuiltin();
@@ -135,7 +135,7 @@ internal static class Program
             CacheRoot = Cache
         };
         var session = new RevPatchDelivery(config);
-        await session.InitializeAsync(cancel);
+        await session.InitializeLocalAsync(rescue, cancel);
         Check(before == Web.Requests && !session.Busy, "启动进行了联网或没有完成");
         return session;
     }
@@ -375,5 +375,17 @@ internal static class Program
         session = await CheckBroken(session);
         session = await CheckRollback(session);
         await CheckPreview(session);
+
+        // 已有活动版时再准备候选，模拟正式加载页不能打开。救援不得联网或降低已接受的批次。
+        session = await Boot();
+        Publish(Make(7, 108, 'b'));
+        await session.DownloadAsync(await session.CheckAsync());
+        session = await Boot(rescue: true);
+        Check(session.IsBuiltin && !session.Pending && !session.IsTrial && session.CanRollback, "本机救援没有保留上一版");
+        Active(1, 'a');
+        session = await Boot();
+        Active(1, 'a');
+        Publish(Make(6, 107, 'f'));
+        await Reject<InvalidDataException>(async () => { await session.CheckAsync(); });
     }
 }
