@@ -7,7 +7,7 @@ on:
       - 'RevolutionFrameWork_Unity/Assets/Revolution.Patch/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Facade/RevBundleGroups*.cs'
-      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevBundleCatalog.cs'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevBundle*.cs'
       - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevResMap*.cs'
       - 'RevolutionFrameWork_Unity/Tests/RevPatch/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevTask/RevTask.cs'
@@ -15,7 +15,7 @@ on:
       - '.github/workflows/revpatch.yml'
   pull_request:
     paths:
-      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevBundleCatalog.cs'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevBundle*.cs'
       - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevResMap*.cs'
       - 'RevolutionFrameWork_Unity/Assets/Revolution.Patch/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo/**'

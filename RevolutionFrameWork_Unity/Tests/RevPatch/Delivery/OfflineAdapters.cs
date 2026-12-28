@@ -263,13 +263,46 @@ namespace Revolution
         public RevBundleChange[] Changes = Array.Empty<RevBundleChange>();
     }
 
+    /// <summary>仅记录交付层传入的保护范围，不模拟真实磁盘占用。</summary>
+    public sealed class RevBundleCacheStats
+    {
+        public long FreedBytes;
+    }
+
     /// <summary>仅替代资源系统边界，独立记录已准备资源与已挂载资源，检查代码切换时机。</summary>
     internal static class RevBundleGroups
     {
+        /// <summary>断言启动指针指向的目录都受保护。</summary>
+        internal static string[] Protected;
+
+        /// <summary>保存跨层交接的目录供测试读取。</summary>
+        internal static RevTask<RevBundleCacheStats> GetCacheStatsAsync(string[] keep)
+        {
+            Protected = keep;
+            return RevTask<RevBundleCacheStats>.FromResult(new RevBundleCacheStats());
+        }
+
+        /// <summary>代替历史目录回收，只记录传入的受保护目录。</summary>
+        internal static RevTask<RevBundleCacheStats> ClearUnusedAsync(string[] keep, Func<bool> cancel)
+        {
+            return GetCacheStatsAsync(keep);
+        }
+
+        /// <summary>代替可选文件清理，不能触碰真实玩家缓存。</summary>
+        internal static RevTask<long> ClearOptionalAsync(string[] keep, Func<bool> cancel)
+        {
+            Protected = keep;
+            return RevTask<long>.FromResult(0L);
+        }
+
         /// <summary>已下载的模拟资源版本，可跨启动复用。</summary>
         private static readonly HashSet<string> Staged = new HashSet<string>();
         /// <summary>是否有竞争中的分包任务。</summary>
         internal static bool Busy;
+        /// <summary>云端回到内置内容时也模拟准备上一版已安装的可选组。</summary>
+        internal static bool UsesCatalogV2;
+        /// <summary>返回内置目录时记录有几次实际计划请求。</summary>
+        internal static int BuiltinPlans;
         /// <summary>当前生效的资源，空表示使用内置版本。</summary>
         internal static string Mounted;
         /// <summary>模拟下载失败，确认不会提交半套更新。</summary>
@@ -279,6 +312,11 @@ namespace Revolution
         /// <summary>测试签名信封与资源版本绑定。真实 RSA 资源校验由 RevBundleGroups 自身负责。</summary>
         internal static RevTask<long> PlanUpdateAsync(string resources, string version, Func<bool> cancel)
         {
+            if (UsesCatalogV2 && version == new string('a', 64))
+            {
+                BuiltinPlans++;
+                return RevTask<long>.FromResult(0L);
+            }
             if (resources != "asset-proof-" + version)
             {
                 throw new InvalidDataException("测试资源版本不一致");

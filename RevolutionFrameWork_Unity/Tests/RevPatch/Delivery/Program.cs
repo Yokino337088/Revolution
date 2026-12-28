@@ -245,6 +245,12 @@ internal static class Program
         long received = 0;
         await session.DownloadAsync(update, (done, total) => received = done);
         Check(session.Pending && received == 73, "未正确写入待激活记录");
+        int beforeCleanup = Web.Requests;
+        await session.GetCacheStatsAsync();
+        Check(RevBundleGroups.Protected.Length == 1 && RevBundleGroups.Protected[0] == "asset-proof-" + new string('b', 64),
+            "统计漏掉了待启用的资源");
+        await Reject<InvalidOperationException>(async () => { await session.ClearUnusedAsync(); });
+        Check(session.Pending && Web.Requests == beforeCleanup, "清理不应联网或改变挂起指针");
         Active(1, 'a');
     }
 
@@ -271,6 +277,8 @@ internal static class Program
         session.ConfirmReady();
         session = await Boot();
         Check(!session.IsTrial && session.CanRollback && !session.IsBuiltin, "进入大厅后应可稳定重启");
+        await session.ClearUnusedAsync();
+        Check(RevBundleGroups.Protected.Length == 1 && RevBundleGroups.Protected[0] == string.Empty, "没有保护随包版的已安装内容");
         Active(2, 'b');
         return session;
     }
@@ -376,9 +384,19 @@ internal static class Program
         session = await CheckRollback(session);
         await CheckPreview(session);
 
+        // 纯代码变更可能同时回到安装目录，V2 仍应在确认前核对历史组的资源缺口。
+        session = await Boot();
+        RevBundleGroups.UsesCatalogV2 = true;
+        Publish(Make(8, 108, 'a'));
+        var returnToBase = await session.CheckAsync();
+        Check(RevBundleGroups.BuiltinPlans == 1, "漏算了回到内置目录的已装玩法");
+        await session.DownloadAsync(returnToBase);
+        Check(RevBundleGroups.BuiltinPlans >= 2, "下载前没有复算已装玩法");
+        session.CancelPending();
+
         // 已有活动版时再准备候选，模拟正式加载页不能打开。救援不得联网或降低已接受的批次。
         session = await Boot();
-        Publish(Make(7, 108, 'b'));
+        Publish(Make(7, 109, 'b'));
         await session.DownloadAsync(await session.CheckAsync());
         session = await Boot(rescue: true);
         Check(session.IsBuiltin && !session.Pending && !session.IsTrial && session.CanRollback, "本机救援没有保留上一版");

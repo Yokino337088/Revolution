@@ -15,5 +15,6 @@
     <!-- 直接编译线上目录和映射校验器，离线用例不能用近似实现替代兼容性判断。 -->
     <Compile Include="../../../Assets/Revolution/Runtime/RevResourceSystem/Core/RevResMap*.cs" Link="Runtime/Catalog/%(Filename)%(Extension)" />
     <Compile Include="../../../Assets/Revolution/Runtime/RevResourceSystem/Core/RevBundleCatalog.cs" Link="Runtime/Catalog/RevBundleCatalog.cs" />
+    <Compile Include="../../../Assets/Revolution/Runtime/RevResourceSystem/Core/RevBundleStorage.cs" Link="Runtime/Catalog/RevBundleStorage.cs" />
   </ItemGroup>
 </Project>
