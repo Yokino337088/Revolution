@@ -9,6 +9,8 @@
 
 **这条链不是架在一个空壳上。** Revolution 自带资源、UI/动效、输入、音频、计时、事件、池、异步、状态机、作用域、服务、配置和存档等常用客户端能力，业务通过同源公开入口组合它们；编程规范再约定谁拥有、谁能提交、谁收尾、怎样验。[门面覆盖矩阵](#facade-coverage)、[编程合同](#programming-contracts)和[依赖成本对比](#dependency-cost)一起看，才能看懂它为什么不仅是“给 Unity 接了几个 AI 工具”。
 
+🔥 **[RevPatch · 自研轻量级 C# 代码热更新框架](#revpatch)** 支持 Android 和 Windows。游戏安装后，开发者仍可修改已登记的低频业务规则，并与游戏资源一起增量发布。RevGame 玩家在大厅手动检查、确认下载，重启后使用新版。启动只读本机，离线也能进入已安装的内容。
+
 🎮 **[RevGame（围棋大作战）](https://github.com/Yokino337088/RevGame) 是公开的实践工程，不是一张商业案例海报。** 六章远征、棋盘、Boss、无尽和剧情都有对应源码；怎么接框架、怎么测、哪里失败、怎样回到框架修复，都有入口可追。你既可以[先玩游戏](https://yokino337088.github.io/RevGame/)，也可以沿[新手代码导读][rg-code-guide]学习。 [RevGame 项目与作者说明][rg-project]
 
 [![框架面向 Unity 2021.3 及以上](https://img.shields.io/badge/Unity-2021.3%2B-blue?logo=unity&logoColor=white)](RevolutionFrameWork_Unity/Assets/Revolution/package.json)
@@ -77,7 +79,7 @@
 
 🔨 **Revolution 的选择是把常用底座、调用入口和收尾合同集中维护。** `RevResManager` 管资源，`RevTask` 管业务异步，`RevUI`/`RevUIAnim` 管界面与动效，自带 Excel 导表接运行时表；这些职责不要求先安装同职责的第三方框架。核心包未声明第三方包依赖，核心运行时程序集未引用第三方程序集，仍依赖 Unity 与 .NET。**关键不是“名字都姓 Rev”，而是项目能沿同一套入口查调用、归属、失败和回归。** [核心包清单](RevolutionFrameWork_Unity/Assets/Revolution/package.json) · [运行时程序集](RevolutionFrameWork_Unity/Assets/Revolution/Runtime/Revolution.Runtime.asmdef) · [UI 动效设计](Revolution.Document/UI系统/UI系统架构解析.md)
 
-⚖️ **同源意味着控制点更集中，不意味着自研天然更快、更稳。** 内核维护与兼容性由 Revolution 自己承担；核心不提供 HybridCLR 式代码热更，必须热更 C# 时仍可考虑 TEngine。安卓 HTTPS 用 `cryptography`，云发布工具用 COS SDK，业务也可按需用第三方。**少一套强绑定，少一层组合治理；不是少一套依赖，就自动多一张质量合格证。**
+⚖️ **同源意味着控制点更集中，不意味着自研天然更快、更稳。** 内核维护与兼容性由 Revolution 自己承担；Revolution 通过可选扩展 [RevPatch](#revpatch) 更新预先登记的 C# 规则。需要整套托管程序集热更时，可进一步评估 TEngine 的 HybridCLR 集成。安卓 HTTPS 用 `cryptography`，云发布工具用 COS SDK，业务也可按需用第三方。**少一套强绑定，少一层组合治理；不是少一套依赖，就自动多一张质量合格证。**
 
 ### 📏 QFramework：分层能整理代码，不能替生命周期签字
 
@@ -101,7 +103,7 @@
 | 🧱 分工与业务寿命 | 已有模块、程序集和流程；热更启动流程不替代玩法许可与退出策略。 | 已有分层与 Command；业务跨场景活多久、退出后还能否提交，仍须项目规定。 | 面板、局内 Logic、长期服务按寿命分工，FSM 与域明确进入、准备和退出。 |
 | 🧹 所有权与资源释放 | UI 有自动清理；核对其他模块如何随玩法结案。 | 有事件解绑与加载器回收；局部机制不能代替全部工作的退出顺序。 | owner、域与资源租约（本次持有的引用）配对；回读关域报告与失败交接结果。 |
 | 🚦 失败与取消后置结果 | 业务状态、外部等待与加载合同在失败时必须一致。 | Command/Query 组织调用，不自动提供业务拒绝、补偿与迟到结果处理。 | 对应句柄、结果、GM、域请求和场景交接反馈；项目声明提交与恢复。 |
-| 📦 代码、配置与资源版本一致性 | Luban、YooAsset 产物要与程序集和最终包配套。 | 加载能力已有；版本发布与跨表校验按实际工具和项目方案确认。 | Excel → 强类型表 → 业务校验 → 同平台 AB（资源包）/映射 → 真包回读，资源热更可选。 |
+| 📦 代码、配置与资源版本一致性 | Luban、YooAsset 产物要与程序集和最终包配套。 | 加载能力已有；版本发布与跨表校验按实际工具和项目方案确认。 | Excel → 强类型表 → 业务校验 → 同平台 AB（资源包）/映射 → 真包回读。[RevPatch](#revpatch) 可将规则与资源绑定到同一签名版本。 |
 | 📏 规范能否实际执行 | 有 AGENTS/Skill/验证工作流；部署了什么检查、覆盖什么范围须确认。 | 分层规则可调整；须固化团队最终规范并验证，不只靠口头约定。 | 门面、规则、Skill、Hook 提醒与已配置的 Git/CI 检查共同落实，运行语义另验。 |
 | 📱 测试能否抵达目标设备 | Editor/桌面工具有明确边界，不等于已有安卓测试台。 | 架构与工具箱不等于默认交付 AI 真玩和真机验收。 | RevCLI 制作与构建，RevMCP 验业务后置，安卓测试台连接实际测试 Player。 |
 | 📖 能否独立审查与复现 | Demo 可参考，未公开的商业游戏接法与测试仍不可查。 | 示例和 CrazyCar 可参考，不能代替默认工具能力与全模块验证。 | RevGame 的源码、规则、历史失败、实测条件和构建身份可沿入口追查。 |
@@ -568,7 +570,7 @@ finally
 
 ## 🧩 通用能力矩阵：从启动到退出，不只交一套分层接口
 
-**Revolution 覆盖的是游戏客户端反复要用的基础设施：装配 → 加载 → 交互与演出 → 规则编排 → 保存 → 退场与诊断。** 下表列出 21 类常见需求，公开入口、使用合同和 RevGame 落点都能查。UI、资源、音频、配置、池和场景并非互不相干的孤岛：它们沿同一套加载入口、业务寿命和失败反馈协作，AI 制作与测试也使用这些真实入口。
+**Revolution 覆盖的是游戏客户端反复要用的基础设施：装配 → 加载 → 交互与演出 → 规则编排 → 保存 → 退场与诊断。** 下表列出 23 类常见需求，公开入口、使用合同和 RevGame 落点都能查。UI、资源、音频、配置、池和场景并非互不相干的孤岛：它们沿同一套加载入口、业务寿命和失败反馈协作，AI 制作与测试也使用这些真实入口。
 
 | 常见通用需求 | Revolution 的入口与合同 | 在 RevGame 里怎么看 |
 | --- | --- | --- |
@@ -591,11 +593,12 @@ finally
 | BGM、音效与分类音量 | `RevSound` 提供 BGM、2D/3D 音效与音量控制，媒体生命周期按宿主管理。 [使用说明](Revolution.Document/音效系统/音效系统使用说明.md) | 章节音乐与玩家音量设置复用对应服务和加载合同。 |
 | 多步演出与取消收尾 | `RevSequence` 组织顺序、等待、并行及收尾，不要求另引一套序列框架。 [使用说明](Revolution.Document/动作序列/动作序列使用说明.md) | Boss 入退场与剧情演出结束或取消时归还显示和资源。 |
 | 配置生产与强类型读取 | 自带 Excel 导表工具生成代码/数据，`RevDataTableManager` 读取；业务校验由项目声明。 [使用说明](Revolution.Document/导表工具/导表工具使用说明.md) | 棋子、章节、奖励与台词由[GameConfig][rg-config] 校验装配，[台词案例][rg-export-report]追到真实包与画面。 |
+| 代码与资源增量热更新 | [RevPatch](#revpatch) 编译受限 C#、验证补丁、按文件补缺，支持启动试用与回退。 | [五条业务规则](https://github.com/Yokino337088/RevGame/blob/main/RevGame_Client/UnityProject/RevGame.Unity/Assets/GameScripts/Core/Patches/GameRules.cs) · [设置与维护](https://github.com/Yokino337088/RevGame/wiki/增量热更新V2-手动更新与资源维护) |
 | 本机保存与检查点 | `RevFileSave` 处理文件槽、备份与读回校验，`RevSaveCheckpoint` 合并脏数据提交；编码/迁移由项目决定。 [合同](Skills/revolution-framework/references/automatic-delivery.md) | 参考项目的隔离存档与退出重进要求；不同存储后端仍按平台适配。 |
 | 日志、GM 与业务自动验收 | `RevLog` 统一日志，`RevGM` 提供受控命令，`RevRuntimeAutomation`/RevMCP 回读真实状态。 [日志](Revolution.Document/日志系统/日志系统使用说明.md) · [GM](Revolution.Document/GM指令/GM指令使用说明.md) | [真实 GM][rg-gm]、第一章与收藏书报告把动作、失败、后置与清理放在一起。 |
 | 后台、裁剪与设备诊断 | `RevAppLifecycle` 提供前后台事件，`RevStripGuard` 启动自检，自动化桥采帧时和有效设备指标。 [生命周期](Revolution.Document/应用生命周期/应用生命周期使用说明.md) · [裁剪](Revolution.Document/代码裁剪/代码裁剪使用说明.md) | 目标包核对裁剪、显示、失焦、运行错误与资源回收，不以 Editor 成绩代替手机。 |
 
-**「全面」指常见客户端通用需求有现成入口、合同和实践，不指“任何品类、任何规模、任何平台都自动满足”。** 联网协议、服务器权威、支付与平台 SDK、游戏玩法仍由项目设计；C# 代码热更不是核心能力。Gal、RevAsset、资源热更按需装，不把没用的能力强塞进核心。大规模配置 schema、全项目本地化或特殊渲染管线须按实际要求核对，不因有一个表系统或 UI 模块就宣称全覆盖。
+**「全面」指常见客户端通用需求有现成入口、合同和实践，不指“任何品类、任何规模、任何平台都自动满足”。** 联网协议、服务器权威、支付与平台 SDK、游戏玩法仍由项目设计。需要更新 C# 业务规则时安装 [RevPatch](#revpatch)。Gal、RevAsset 和 RevHotUpdate 也可按项目需要选装。大规模配置 schema、全项目本地化或特殊渲染管线须按实际要求核对，不因有一个表系统或 UI 模块就宣称全覆盖。
 
 **模块齐的价值在于能组合，不在于数量。** 例如做一个关卡入口：`RevInput`/`RevUI` 接点击，业务核对许可，FSM 与域编排，`RevResManager`/`RevScene` 等到资源和首屏就绪，`RevLogic` 推规则，`RevEvent` 通知 HUD，配置/保存记录进度，退出沿原 owner 收尾，最后 RevMCP 查真实后置。这正是 RevGame 的[流程][rg-flow]与[交接][rg-flow-scenes]可供学习的原因。
 
@@ -611,9 +614,49 @@ finally
 
 RevAsset 将资源采集、原生 AB、首包分配与签名热更新装在同一个可选扩展中。项目可以在编辑器面板选择后端，并用 RevCLI 预览、分包和发布。业务接着用 RevResManager、RevUI 和 RevScope 持有、预热与释放资源。 [安装与使用](RevolutionFrameWork_Unity/Assets/Revolution.RevAsset/README.md) · [开发 Skill](Skills/revolution-revasset/SKILL.md)
 
+<a id="revpatch"></a>
+
+### 🔥 RevPatch · 自研轻量级 C# 代码热更新框架
+
+假设你想让某个阵容在开局时先拿到盾牌。游戏已经安装到手机上，还要重打 APK 吗？**如果基础包已经登记了“起手牌排列”这条规则，只改它支持的方法体，就可以发一份小补丁。** 玩家下次开新局时会看到新的顺序，已经保存的对局仍沿用原来的手牌。
+
+#### 🧠 已经编译好的游戏怎样执行新判断？
+
+**RevPatch 让原生游戏负责操作，让可更新的规则负责计算。** 游戏传入阵容编号，规则只返回排列建议。原生代码检查结果是否在允许范围内，再把已有的牌排好。规则没有发牌或修改存档的权限，计算失败时可以安全地回到包内原函数。
+
+1. **首次出包**。项目用 `[RevPatchable]` 标记获准的方法。工具生成强类型调用桥，也就是业务调用规则的固定入口。原函数、调用桥、可选的预编译模板和执行器一起编入客户端。
+2. **以后修改**。开发机用 .NET 8 SDK 自带的 Roslyn 分析 C#，把支持的操作编译成 `.rvp` 文件。文件里是客户端能读懂的有限指令。项目发布器核对兼容性、签名并发布，设备按内容摘要只下载缺少的文件。
+3. **本机执行**。没有补丁时走原生 C#。只改常量且指令结构匹配时，可以复用基础包里的预编译代码。新增分支可能改走带步数上限的寄存器解释器。不同路径开销不同，见[原生性能对照](https://github.com/Yokino337088/Revolution/wiki/增量热更新分论07-和原生代码相差多少)。
+
+这条路径适用于预先编译的 IL2CPP 客户端，设备无需安装 C# 编译器或下载新的 DLL。RevPatch 自行实现了规则翻译、验证、执行和回退，不依赖 HybridCLR、Puerts 或 XLua。
+
+#### 🧭 哪些改动能发补丁？
+
+| 你想改什么 | 怎样交付 |
+|---|---|
+| 经常调整、运行时低频、无副作用且已登记的判断 | 保持编号、参数、返回类型和调用位置兼容。支持 `int`、`float`、`bool` 及受限的运算、分支和循环。无法完整翻译时构建会停止。 |
+| 正式加载背景、大厅图集、首章资源、已安装玩法 | V2 目录将资源映射、依赖与代码一起切换。完整包复用全部内置内容，精简包只补核心和已安装玩法的缺口。 |
+| 新增入口、组件类型、原生能力或不兼容的数据结构 | 更新基础客户端。系统启动画面、最小救援界面与信任材料也随包交付。 |
+| 逐帧、战斗循环、渲染、动画采样等性能敏感逻辑 | **一律保留原生 C#**。替换战斗图片不开放战斗代码的热更新权限。 |
+
+📱 [RevGame](https://github.com/Yokino337088/RevGame/wiki/增量热更新) 的 Android 和 Windows 客户端使用同一套手动更新流程。玩家进入 **设置 → 资源与更新 → 版本更新**，点击检查后查看明细，确认才下载。普通更新重启后试用，进入可操作的大厅再确认。试用中断时，下次启动恢复稳定版本。项目负责提供发布服务、签名环境和首屏就绪判断。
+
+#### 🧪 不开 Unity，先看一次启用和撤销
+
+在完整源仓库根目录用安装了 .NET 8 SDK 的终端执行以下命令。
+
+```powershell
+Set-Location -LiteralPath Revolution.PatchCompiler
+dotnet run -c Release -- demo
+```
+
+看[同一个调用入口](Revolution.PatchCompiler/Demo/Showcase.cs#L25-L46)的四次输出。内置值为 **1100**，候选准备好后仍为 **1100**，激活后是 **700**，撤销后恢复 **1100**。这个独立教学公式用来观察切换时机，RevGame 的战斗经验计算仍走原生代码。
+
+📚 [框架原理与源码课](https://github.com/Yokino337088/Revolution/wiki/增量热更新) · [给自己的 Unity 项目接入](https://github.com/Yokino337088/Revolution/wiki/增量热更新接入-从目录到第一次业务调用) · [V2 离线启动与示例](https://github.com/Yokino337088/Revolution/wiki/增量热更新V2-在正式加载画面前恢复本地版本) · [运行时源码](RevolutionFrameWork_Unity/Assets/Revolution.Patch/README.md) · [编译器与语法范围](Revolution.PatchCompiler/README.md) · [开发 Skill](Skills/revolution-revpatch/SKILL.md)
+
 ### 🔄 RevHotUpdate · 把资源更新送到客户端
 
-📡 **RevHotUpdate** 是可选的资源热更新扩展。它读取远端清单，比对版本与包的变化，下载需要的 AB，核对尺寸与 SHA-256，再按完整性检查激活资源版本。已有的 `RevResManager` 逻辑路径继续使用，图、音频和配置因此可以随资源版本更新。客户端 C# 代码仍按自己的构建交付流程发布。 [资源热更使用说明](Revolution.Document/热更新/RevHotUpdate使用说明.md)
+📡 **RevHotUpdate** 是可选的资源热更新扩展。它读取远端清单，比对版本与包的变化，下载需要的 AB，核对尺寸与 SHA-256，再按完整性检查激活资源版本。已有的 `RevResManager` 逻辑路径继续使用，图、音频和配置因此可以随资源版本更新。RevHotUpdate 负责资源交付。需要同时更新已登记的 C# 规则和资源时，选用 [RevPatch 联合更新](#revpatch)，由一套流程管理版本切换。 [资源热更使用说明](Revolution.Document/热更新/RevHotUpdate使用说明.md)
 
 🗃️ 下载支持断点续传、多源与重试策略，版本目录记录可用资源和历史版本。校验或激活失败时，沿已有可用版本收尾。做发布的人还能在清单工具里自检包、映射、依赖和版本。想先理解整条链，仓库有本地假 CDN Demo，电脑上就能看完「打包 → 清单 → 下载 → 加载新资源」。🔁 [资源热更 Demo](RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevHotUpdate.Demo/README.md)
 
@@ -821,11 +864,13 @@ git clone https://github.com/Yokino337088/RevGame.git RevGame
 | Skill / Codex 插件 | [skill](https://github.com/Yokino337088/Revolution/tree/skill) · [codex-plugin](https://github.com/Yokino337088/Revolution/tree/codex-plugin) | 规则与工具安装，不替代核心。 |
 | 安卓测试台、电脑服务、完整教程与 Demo | [main](https://github.com/Yokino337088/Revolution/tree/main) · [测试台安装](Revolution.Android/Android_APP/README.md) | 第 5 步；手机 APK 也可从对应 Actions 制品取得。 |
 | 可选演出与技术美术 | [showtime](https://github.com/Yokino337088/Revolution/tree/showtime) · [接入教程](Revolution.Document/演出系统/演出系统使用说明.md) | 在核心之上只装这一个扩展。纯代码轨道、可拖动卡片、三点布光、时域历史都从 `RevShowTime` 开启，自动化使用 `rev.py showtime`。 |
+| 可选 RevPatch 代码与资源联合更新 | [patch 分支](https://github.com/Yokino337088/Revolution/tree/patch) · [离线编译工具](Revolution.PatchCompiler/README.md) | 扩展面向 Unity 2022.3，配套同版框架本体。工具放在 Assets 外，首次出包前生成调用桥。 |
 | 可选 Gal / 资源热更 | [gal](https://github.com/Yokino337088/Revolution/tree/gal) · [hotupdate](https://github.com/Yokino337088/Revolution/tree/hotupdate) | 游戏确实需要再装到 `Assets/Revolution.Gal`、`Assets/Revolution.HotUpdate`；与核心版本配对。 |
 
-扩展的首次安装命令同样在自己的 Unity 工程根执行，按需选，不是每个项目都要两条全跑：
+首次安装时，在自己的 Unity 工程根目录执行所需扩展对应的命令。RevPatch V2 要在首次正式资源加载前完成本地装配，避免让两套更新器同时接管资源路径。
 
 ```powershell
+git clone -b patch --depth 1 https://github.com/Yokino337088/Revolution.git Assets/Revolution.Patch
 git clone -b gal --depth 1 https://github.com/Yokino337088/Revolution.git Assets/Revolution.Gal
 git clone -b hotupdate --depth 1 https://github.com/Yokino337088/Revolution.git Assets/Revolution.HotUpdate
 ```
