@@ -120,7 +120,7 @@ internal static class Program
     }
 
     /// <summary>每次都重新构建会话，只保留磁盘，明确断言初始化没有发出任何网络请求。</summary>
-    private static async Task<RevPatchDelivery> Boot(Func<bool> cancel = null, bool rescue = false)
+    private static async Task<RevPatchDelivery> Boot(Func<bool> cancel = null, bool rescue = false, bool installedOnly = false)
     {
         RevPatch.Reset();
         RevBundleGroups.RestoreBuiltin();
@@ -135,7 +135,14 @@ internal static class Program
             CacheRoot = Cache
         };
         var session = new RevPatchDelivery(config);
-        await session.InitializeLocalAsync(rescue, cancel);
+        if (installedOnly)
+        {
+            session.AttachInstalled();
+        }
+        else
+        {
+            await session.InitializeLocalAsync(rescue, cancel);
+        }
         Check(before == Web.Requests && !session.Busy, "启动进行了联网或没有完成");
         return session;
     }
@@ -376,9 +383,17 @@ internal static class Program
     private static async Task Run()
     {
         CatalogChecks.Run();
-        var session = await Boot();
+        // 初次安装先使用随包的首屏。只登记后续检查能力，不读远端、不挂载外部目录。
+        Check(!RevPatchStore.HasJournal(Cache, Basis), "新安装不应进入冷恢复路径");
+        var session = await Boot(installedOnly: true);
+        Check(session.IsBuiltin && !session.Pending && !session.IsTrial, "首次登记应保持内置版本");
         await CheckTrust(session);
         await CheckDownload(session);
+        // 探测后若出现待启用版本，晚登记也不能在已有 Loading 句柄的进程里试装，更不能丢掉待启用指针。
+        Check(RevPatchStore.HasJournal(Cache, Basis), "已下载版本必须在下一次首屏前恢复");
+        await Reject<InvalidOperationException>(async () => { await Boot(installedOnly: true); });
+        Check(RevPatchStore.HasJournal(Cache, Basis), "晚登记不应清除待启用指针");
+        Active(1, 'a');
         session = await CheckRecovery();
         session = await CheckBroken(session);
         session = await CheckRollback(session);
