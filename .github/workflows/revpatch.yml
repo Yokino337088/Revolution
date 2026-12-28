@@ -7,12 +7,16 @@ on:
       - 'RevolutionFrameWork_Unity/Assets/Revolution.Patch/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Facade/RevBundleGroups*.cs'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevBundleCatalog.cs'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevResMap*.cs'
       - 'RevolutionFrameWork_Unity/Tests/RevPatch/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevTask/RevTask.cs'
       - 'Revolution.PatchCompiler/**'
       - '.github/workflows/revpatch.yml'
   pull_request:
     paths:
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevBundleCatalog.cs'
+      - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core/RevResMap*.cs'
       - 'RevolutionFrameWork_Unity/Assets/Revolution.Patch/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo/**'
       - 'RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Facade/RevBundleGroups*.cs'
@@ -41,6 +45,7 @@ jobs:
           sparse-checkout: |
             Revolution.PatchCompiler
             RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevTask
+            RevolutionFrameWork_Unity/Assets/Revolution/Runtime/RevResourceSystem/Core
             RevolutionFrameWork_Unity/Assets/Revolution.Patch
             RevolutionFrameWork_Unity/Assets/Revolution.Demo/RevPatch.Demo
             RevolutionFrameWork_Unity/Tests/RevPatch

@@ -251,6 +251,18 @@ namespace Revolution
         }
     }
 
+    /// <summary>展示明细不参与这个替身的文件写入。</summary>
+    public sealed class RevBundleChange { }
+
+    /// <summary>离线测试使用一份核心资源，保持总预算、分项与生产接口一致。</summary>
+    public sealed class RevBundleUpdatePlan
+    {
+        public long Bytes;
+        public long CoreBytes;
+        public long InstalledBytes;
+        public RevBundleChange[] Changes = Array.Empty<RevBundleChange>();
+    }
+
     /// <summary>仅替代资源系统边界，独立记录已准备资源与已挂载资源，检查代码切换时机。</summary>
     internal static class RevBundleGroups
     {
@@ -274,11 +286,18 @@ namespace Revolution
             return RevTask<long>.FromResult(Staged.Contains(version) ? 0L : 73L);
         }
 
-        /// <summary>只把资源放入缓存，不能提前切换。</summary>
-        internal static async RevTask StageUpdateAsync(string resources, string version, Action<long, long> progress, Func<bool> cancel)
+        /// <summary>保留两次检查同一资源时缺口归零的实际含义。</summary>
+        internal static async RevTask<RevBundleUpdatePlan> PlanUpdateDetailsAsync(string resources, string version, Func<bool> cancel)
         {
             long size = await PlanUpdateAsync(resources, version, cancel);
-            if (RejectStage)
+            return new RevBundleUpdatePlan { Bytes = size, CoreBytes = size };
+        }
+
+        /// <summary>只把资源放入缓存，不能提前切换。</summary>
+        internal static async RevTask StageUpdateAsync(string resources, string version, Action<long, long> progress, Func<bool> cancel, long approvedBytes)
+        {
+            long size = await PlanUpdateAsync(resources, version, cancel);
+            if (RejectStage || size > approvedBytes)
             {
                 throw new IOException("模拟资源准备失败");
             }

@@ -239,6 +239,8 @@ internal static class Program
         RevBundleGroups.RejectStage = false;
         Active(1, 'a');
         update = await session.CheckAsync();
+        Check(update.CoreBytes == 73 && update.InstalledBytes == 0 && update.ChangedIds.Count == 1 &&
+            update.ChangedIds[0] == Slot.Id, "核心资源与规则的显示预算错误");
         Check(update.CodeBytes == 0 && update.ResourceBytes == 73, "不应重复下载已校验方法");
         long received = 0;
         await session.DownloadAsync(update, (done, total) => received = done);
@@ -365,6 +367,7 @@ internal static class Program
     /// <summary>按真实用户阶段串行推进。一次失败即可定位未履行的边界条件。</summary>
     private static async Task Run()
     {
+        CatalogChecks.Run();
         var session = await Boot();
         await CheckTrust(session);
         await CheckDownload(session);
