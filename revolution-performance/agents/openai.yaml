@@ -1,0 +1,4 @@
+interface:
+  display_name: "Revolution 性能优化"
+  short_description: "从玩家卡住的操作定位瓶颈，按玩法、设备与平台选择改法并用完整画面复测"
+  default_prompt: "使用 $revolution-performance 在我的目标设备上复现卡顿，设计一次只改一项的对照，按这个游戏的玩法和画质要求验证改后的帧间隔、操作反馈与游戏结果。"
