@@ -10,6 +10,10 @@ Revolution 插件包含框架、编辑器、AI 自动化、性能、scenario、[
 
 两个插件都随包提供 `$revolution-wiki`。攻坚和高技术含量任务用它写项目 Wiki，把读者看得见的问题、定位过程和实测证据讲给零基础读者。 [Wiki Skill](revolution/skills/revolution-wiki/SKILL.md)
 
+## 资源与代码联合更新
+
+原生 PC/Android 启动只恢复本机，禁止自动查询版本或下载。玩家在空闲大厅手动检查、确认才传输。Core 始终内置且能兼容覆盖，Lite 只补已安装组。 两个插件共用 [RevPatch V2 指南](../Skills/revolution-revpatch/references/catalog-v2.md)，会话钩子先说明手动检查与五项规则的边界。
+
 ## Android 全资源离线压缩
 
 两个插件共用 [revolution-offline-bundle](revolution/skills/revolution-offline-bundle/SKILL.md)。可直接问“首包体积怎么压小且安装后不再下载资源”“offline_android 失败如何恢复”“revab.offline-status 怎么看”。普通 AB、RevAsset 标签分包和离线规则回归按各自入口处理。

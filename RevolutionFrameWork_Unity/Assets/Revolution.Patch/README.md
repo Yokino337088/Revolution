@@ -26,11 +26,11 @@ dotnet run -c Release -- build --source ../RevolutionFrameWork_Unity/Assets/Revo
 
 ## 接入生命周期
 
-1. 启动时注册 `RevPatchCatalog.RegisterAll()`。先让可读的离线包和 RevBundleGroups 就绪。用 `RevBundleGroups.ConfigureUpdates` 传入**安装包内的基线**，再构造 RevPatchDelivery。WebGL 等未接入的平台继续使用原生规则。
-2. 在首次读业务表之前等待 `InitializeAsync`，这里不联网。进到真实可用的首屏后再调用 `ConfirmReady()`。若在确认前中断，下次启动将恢复前一版本。
+1. 新原生工程先显示独立的启动保障页，调用 `RevPatchPlayer.PrepareLocalAsync(RevPatchCatalog.RegisterAll, latest, rootTemplate, rescue, progress, token)`。此时不能提前初始化资源后端、图集或正式 Loading。只恢复随包离线内容和本地已签版本。WebGL 沿用网页交付。
+2. 等待上一步后执行 `RevInitialize.Initialize()`，正式 Loading、中文字体、共享图集和第一份数据表共同使用当前版本。进入可操作大厅后调用 `ConfirmReady()`。先前装配的版本若没有通过试用，下次启动恢复原稳定版。旧 V1 的单独 OpenAsync 不能照搬成 V2 的首屏后挂载。
 3. 仅在大厅空闲且用户主动选择时 `CheckAsync`。显示新增方法字节数、资源缺口和变动说明。用户同意后，将原检查结果传给同一实例的 `DownloadAsync`。失效、取消或失败不会切换活动表。进战斗前等待所有下载和文件写入收尾。
 4. 下载成功后进入 pending。下次启动按同一版本挂载代码和资源。可用 `CancelPending()`、`Rollback()` 和 `RestoreBuiltin()` 管理下一次启动。运行中仅允许带独立预览签名、未改资源且宿主两次许可的开发态局域网快速预览。
-5. 首包与 Lite 依赖闭包改变时保留旧客户端并提示升级。旧签名版本降级、同版本替换、损坏文件、跨渠道和错误方法签名一律拒绝。资源目录仍需通过独立资源公钥验证。
+5. V2 允许核心内容变化、兼容的新增包和合法依赖图迁移。禁止已知路径失效、权限缩小、核心依赖可选、未知组、环和缺失依赖。旧签名版本降级、同版本替换、损坏文件、跨渠道和错误方法签名一律拒绝。资源目录仍需通过独立资源公钥验证。
 
 ## 设计取舍和出处
 
@@ -40,3 +40,8 @@ dotnet run -c Release -- build --source ../RevolutionFrameWork_Unity/Assets/Revo
 - [Bazel 远程缓存](https://bazel.build/remote/caching) 的内容寻址适合多个版本共用同一方法文件。[TUF 更新规范](https://theupdateframework.github.io/specification/latest/) 里的降级防护用于区分网络重放和玩家主动退回。这里实现的是本项目的双签名协议，未实现 TUF 的整套角色、过期和密钥轮换机制。
 
 更多实操参阅 [Revolution Wiki · 增量热更新](https://github.com/Yokino337088/Revolution/wiki/增量热更新)。
+
+
+## 全量资源目录与手动更新
+
+原生 PC/Android 启动只恢复本机，禁止自动查询版本或下载。玩家在空闲大厅手动检查、确认才传输。Core 始终内置且能兼容覆盖，Lite 只补已安装组。 代码信封 schema 1 负责配套版本，资源信封 schema 2 提供完整文件、直接依赖与 RVMP 索引。业务不直接读远端字节。V2 下载缓存单独放在各平台 HotUpdate 子目录的 v2 下，旧 V1 缓存不自动迁入。技术细节见 [V2 指南](../../../Skills/revolution-revpatch/references/catalog-v2.md)。

@@ -7,6 +7,12 @@
 - **跟资源与原生库。** 资源改动按下文的本机首推和云端补包流程执行。原生 DLL 跟 `revgame-native-windows.yml`，核对实际回写提交和对应检查。
 - **跟游戏包及服务端产物。** 项目的手动 GameCI 入口区分平台、测试包与正式包。预检核对同 SHA 的检查，验包后核对 Build ID、资源摘要和实际下载项。WebGL 另有浏览器首屏，服务端另有双平台构建和标签发布。游戏出包按本轮明确授权执行。 [实际工作流](https://github.com/Yokino337088/RevGame/tree/main/.github/workflows)
 
+## 原生资源与代码联合发布 V2
+
+Android、PC 的 Full/Lite 共用已提交的原始 AB。普通游戏包仍由用户手动选择游戏构建工作流，Both 才会产出同平台两种包。不要用预热或规则检查冒充 Player。代码或资源输入经 main 规范路由触发资源发布，双签通过才可切换 V2 入口。核对 tools/UnityCI/resource_catalog.py、resource_groups.py、revpatch.py 与 gameci_release.py 的同版状态。
+
+新客户端手动查 game-assets/{PC|Android}/updates/v2/{preview|release}/latest.json，资源单独签名在 updates/v2/resources.json。V1 入口继续保留。核对平台、渠道、宿主、规则约定与源 AB，检查 URL 固定的下载许可、原始文件与发布先后关系。Cloudflare 限流和月度预算同时覆盖核心与可选资源。普通内容更新不需要重新部署 Worker，修改验证逻辑才同步网关。首次业务读取前只能使用本机签名目录，不能因 GitHub 不可达而阻止离线进入。
+
 ## Android 完整离线压缩
 
 仅 Android 测试包、正式包和总出包中的 Android 项可选 `offline_android`，默认关闭。普通构建、预热和三端自动补包不转换。按 [项目专题](https://github.com/Yokino337088/RevGame/blob/main/.codex/skills/revgame-development/references/offline-android.md) 查 `ui_loading`、`offline_delivery.py` 和双清单验包。检查是否回退，再读签名 APK 字节；100 MB 告警，80 MB 目标。真机缓存用无参 GM `资源/离线首包状态`。只在明确委托时触发出包或运行本地回归。

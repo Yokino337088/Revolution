@@ -17,6 +17,7 @@ FEATURE_TEST_GUIDANCE = (
 # 每轮只保留一句业务选型规则，具体清单在命中逻辑补丁需求时再给出项目入口。
 PATCH_GUIDANCE = (
     "性能敏感路径一律禁止接入 RevPatch。仅频繁改动、低频触发、无副作用且已登记的业务规则可热更，未列默认原生 C#。"
+    "PC/Android 启动只恢复本机，版本更新由玩家手动检查并确认。核心资源覆盖不扩大代码权限。"
 )
 # RevGame 的发布门禁维护实际允许项，避免把示例或微基准当作业务授权。
 REVGAME_PATCH_GUIDANCE = PATCH_GUIDANCE + "RevGame 核对 tools/RevPolicy/revpatch_allowlist.json 的编号与调用点。"
@@ -24,10 +25,11 @@ REVGAME_PATCH_GUIDANCE = PATCH_GUIDANCE + "RevGame 核对 tools/RevPolicy/revpat
 
 # 按职责排列。术语命中只是候选，主技能和实际执行顺序仍由本轮任务决定。
 ROUTES = (
-    ("revolution-revpatch", "低频纯业务逻辑补丁、调用桥、兼容检查与回退",
+    ("revolution-revpatch", "低频纯规则、核心资源覆盖、版本兼容与回退",
      r"\brevpatch\w*|\brevolution\.patch(?:compiler)?\b|\brvp1\b|\.rvp\b|\bpatch\.(?:build|benchmark)\b|"
      r"\b(?:menu\.recommend|campaign\.(?:outnumbered|offereyestone)|endless\.openingorder|story\.chapterintro)\b|"
      r"(?:代码|逻辑|业务规则).{0,6}(?:热更|热补丁|增量更新|动态更新)|(?:热更|增量更新).{0,6}(?:代码|逻辑)|"
+     r"资源目录\s*v2|revbundlecatalog|revbundlegroups|资源(?:增量|热更)|核心(?:内置)?资源.{0,8}(?:更新|覆盖)|(?:启动|大厅|图集).{0,6}热更新|"
      r"增量热更|逻辑补丁|代码补丁|资源与代码更新|(?:code|logic) (?:hot[ -]?(?:update|reload|patch)|patches?\b)"),
     ("revolution-visual-settings", "画质与特效的独立选择、临时保护、表现预算和帧率请求",
      r"revvisual(?:settings|options|level|mute)|画面与特效|画面/(?:预算规则检查|档位保存检查|设置预算)|"
