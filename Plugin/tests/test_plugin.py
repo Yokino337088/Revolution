@@ -170,7 +170,7 @@ class PluginTests(unittest.TestCase):
     """Use the installed layout and the real RevMCP stdio worker."""
 
     def test_manifests_and_packaged_components(self):
-        """检查两个插件的清单入口与安装后实际能发现的 Skill。"""
+        """检查市场中各插件的清单入口与安装后实际能发现的 Skill。"""
         market = json.loads((ROOT.parent / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
         for entry in market["plugins"]:
             root = ROOT.parent / entry["source"]["path"]
