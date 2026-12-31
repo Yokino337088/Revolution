@@ -1,4 +1,6 @@
-# Revolution 与 RevGame Codex 插件
+# Revolution Codex 插件
+
+[建议下一句](next-prompt/README.md) 可单独安装。它为任意 Codex 对话生成一条可复制的追问草稿，默认使用 GPT-6.2 Sol，支持按次选择模型以及 OpenAI 兼容中转站。
 
 两个插件均提供 [`$revolution-revpatch`](revolution/skills/revolution-revpatch/SKILL.md)。会话启动和每轮开发提示都强调性能敏感路径禁止接入，未列规则保留原生 C#。只有频繁改动、低频触发、无副作用且获项目登记的业务规则可热更。RevGame 项目规则与允许清单优先。
 
@@ -30,7 +32,7 @@ Revolution 插件随包提供 `tools/Revolution.RevCLI/revautomation/offline_bun
 
 ## 安装和使用
 
-官方 `codex-plugin` 分支发布两个可安装插件及市场清单。开发在 `main` 进行，GitHub Actions 将验证过的插件副本同步到发布分支。可直接用 Codex CLI 添加发布分支：
+官方 `codex-plugin` 分支发布插件及市场清单。开发在 `main` 进行，GitHub Actions 将验证过的插件副本同步到发布分支。可直接用 Codex CLI 添加发布分支：
 
 ```powershell
 codex plugin marketplace add Yokino337088/Revolution --ref codex-plugin

@@ -1,0 +1,12 @@
+{
+  "name": "next-prompt",
+  "version": "0.1.0",
+  "description": "按需预测当前对话的下一条用户消息，支持 Codex 配置中的渠道和 OpenAI 兼容中转站。",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "建议下一句",
+    "shortDescription": "用可选模型生成一条可复制的追问草稿"
+  }
+}

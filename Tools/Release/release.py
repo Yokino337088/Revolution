@@ -47,7 +47,8 @@ PRODUCTS = {
     "revcli": Product("Revolution.RevCLI.zip", ("Revolution.RevCLI",)),
     "revmcp": Product("Revolution.RevMCP.zip", ("Revolution.RevMCP", "Revolution.RevCLI")),
     "skills": Product("Revolution.Skills.zip", ("Skills",)),
-    "plugins": Product("Revolution.Codex-Plugins.zip", ("Plugin/revolution", "Plugin/revgame", "Plugin/README.md")),
+    "plugins": Product("Revolution.Codex-Plugins.zip", (
+        ".agents/plugins/marketplace.json", "Plugin/revolution", "Plugin/revgame", "Plugin/next-prompt", "Plugin/README.md")),
     "android-tools": Product("Revolution.Android-Tools.zip", (
         "Revolution.Android/README.md", "Revolution.Android/rev_android.py", "Revolution.Android/revandroid",
         "Revolution.Android/examples", "Revolution.Android/Android_APP/connect.py",
@@ -66,7 +67,9 @@ ZIP_ENTRIES = {
     "Revolution.RevCLI.zip": ("Revolution.RevCLI/rev.py", "Revolution.RevCLI/commands.json"),
     "Revolution.RevMCP.zip": ("Revolution.RevMCP/rev_mcp.py", "Revolution.RevCLI/rev.py"),
     "Revolution.Skills.zip": ("Skills/revolution-framework/SKILL.md",),
-    "Revolution.Codex-Plugins.zip": ("Plugin/revolution/.codex-plugin/plugin.json", "Plugin/revgame/.codex-plugin/plugin.json"),
+    "Revolution.Codex-Plugins.zip": (
+        ".agents/plugins/marketplace.json", "Plugin/revolution/.codex-plugin/plugin.json", "Plugin/revgame/.codex-plugin/plugin.json",
+        "Plugin/next-prompt/.codex-plugin/plugin.json", "Plugin/next-prompt/server/serve.py"),
     "Revolution.Android-Tools.zip": ("Revolution.Android/rev_android.py", "Revolution.Android/Android_APP/connect.py"),
 }
 

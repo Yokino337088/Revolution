@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python Plugin/package_plugins.py --check
-      - name: 发布两个插件及市场清单
+      - name: 发布插件及市场清单
         run: |
           set -euo pipefail
           source_sha="$(git rev-parse HEAD)"
@@ -39,13 +39,17 @@ jobs:
             previous="$(git rev-parse FETCH_HEAD)"
             parents=(-p "$previous")
             # 插件安装缓存按版本取文件。插件目录有改动时，发布必须使用新版本号。
-            for plugin in revolution revgame; do
+            for plugin in revolution revgame next-prompt; do
               if git diff --quiet "$previous" "$source_sha" -- "Plugin/$plugin"; then
                 continue
               fi
               manifest="Plugin/$plugin/.codex-plugin/plugin.json"
-              old_version="$(git show "$previous:$manifest" | python -c 'import json, sys; print(json.load(sys.stdin)["version"])')"
               new_version="$(git show "$source_sha:$manifest" | python -c 'import json, sys; print(json.load(sys.stdin)["version"])')"
+              # 首次发布只校验源码版本，已有发布版本才需要递增检查。
+              if ! git cat-file -e "$previous:$manifest" 2>/dev/null; then
+                continue
+              fi
+              old_version="$(git show "$previous:$manifest" | python -c 'import json, sys; print(json.load(sys.stdin)["version"])')"
               if [ "$old_version" = "$new_version" ]; then
                 echo "::error file=$manifest::$plugin 内容已变更，请先更新版本号（当前 $new_version）。"
                 exit 1

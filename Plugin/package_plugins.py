@@ -10,6 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "Plugin/revolution"
 REVGAME_PLUGIN = ROOT / "Plugin/revgame"
+# 建议下一句直接在独立插件目录维护，只复用仓库许可证。
+NEXT_PROMPT_PLUGIN = ROOT / "Plugin/next-prompt"
 # 插件按显式清单分发完整 Skill 目录，保证主题入口和相对引用一同安装。
 SKILLS = (
     "revolution-workflow", "revolution-framework", "revolution-unity-editor", "revolution-ai-automation",
@@ -51,6 +53,7 @@ def sources():
     # 两个安装目录相互独立，各带一份同源提示词路由。
     for target in (PLUGIN, REVGAME_PLUGIN):
         yield ROOT / "Plugin/hooks/skill_routing.py", target / "hooks/skill_routing.py"
+    for target in (PLUGIN, REVGAME_PLUGIN, NEXT_PROMPT_PLUGIN):
         yield ROOT / "LICENSE", target / "LICENSE"
 
 
